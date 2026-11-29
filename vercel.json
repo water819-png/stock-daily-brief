@@ -2,6 +2,11 @@
   "version": 2,
   "name": "stock-daily-brief",
   "cleanUrls": true,
+  "functions": {
+    "api/line-webhook.js": {
+      "includeFiles": "data/line_bot_index.json"
+    }
+  },
   "headers": [
     {
       "source": "/data/(.*)",
