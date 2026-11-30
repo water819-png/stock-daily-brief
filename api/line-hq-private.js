@@ -556,50 +556,48 @@ function buildEsbFlex(idx) {
   };
 }
 
-function buildTofuFlex(idx) {
+function buildTofuFlex(idx, showAll = false) {
   const list = idx.tofu_top || [];
   if (!list.length) return { type: "text", text: "尚無吃豆腐前哨資料。", quickReply: quickReplyItems() };
-  const rows = list.slice(0, 5).map((x, i) => ({
-    type: "box",
-    layout: "vertical",
-    margin: i === 0 ? "none" : "sm",
-    paddingAll: "10px",
-    backgroundColor: "#F8FAFC",
-    cornerRadius: "8px",
-    action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
-    contents: [
-      {
-        type: "box",
-        layout: "horizontal",
-        contents: [
-          { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
-          { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
-        ],
-      },
-      {
-        type: "text",
-        text: `股本 ${x.cap_yi}億 ｜ 預估息 ${x.yield_pct}% ｜ 鎖定 ${x.etfs}`,
-        size: "xxs",
-        color: "#B45309",
-        weight: "bold",
-        margin: "xs",
-        wrap: true,
-      },
-      {
-        type: "text",
-        text: `勝率評級：${x.win_badge}`,
-        size: "xxs",
-        color: "#334155",
-        margin: "xs",
-      },
-    ],
-  }));
 
-  return {
-    type: "flex",
-    altText: `🧈 12月 ETF 吃豆腐前哨 TOP 5 (${idx.trade_date})`,
-    quickReply: quickReplyItems(),
-    contents: {
+  const makeBubble = (slice, startIdx, titleText, subText, includeExpandBtn = false) => {
+    const rows = slice.map((x, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${startIdx + i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+            { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
+          ],
+        },
+        {
+          type: "text",
+          text: `股本 ${x.cap_yi}億 ｜ 預估息 ${x.yield_pct}% ｜ 鎖定 ${x.etfs}`,
+          size: "xxs",
+          color: "#B45309",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `勝率評級：${x.win_badge}`,
+          size: "xxs",
+          color: "#334155",
+          margin: "xs",
+        },
+      ],
+    }));
+
+    const bubble = {
       type: "bubble",
       size: "mega",
       header: {
@@ -608,12 +606,66 @@ function buildTofuFlex(idx) {
         backgroundColor: "#78350F",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "🧈 12月 ETF 吃豆腐前哨 TOP 5", color: "#FEF3C7", weight: "bold", size: "lg" },
-          { type: "text", text: "12/04 0056公告 ➔ 12/16 00919/00918 ｜ 點選開診股卡", color: "#FDE68A", size: "xxs", margin: "xs", wrap: true },
+          { type: "text", text: titleText, color: "#FEF3C7", weight: "bold", size: "md" },
+          { type: "text", text: subText, color: "#FDE68A", size: "xxs", margin: "xs", wrap: true },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
-    },
+    };
+
+    if (includeExpandBtn && list.length > 5) {
+      bubble.footer = {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#B45309",
+            height: "sm",
+            action: { type: "message", label: `📋 展開完整 ${list.length} 檔吃豆腐前哨池`, text: "吃豆腐20" },
+          },
+        ],
+      };
+    }
+    return bubble;
+  };
+
+  if (!showAll) {
+    return {
+      type: "flex",
+      altText: `🧈 12月 ETF 吃豆腐前哨 TOP 5 (${idx.trade_date})`,
+      quickReply: quickReplyItems(),
+      contents: makeBubble(
+        list.slice(0, 5),
+        0,
+        "🧈 12月 ETF 吃豆腐前哨 TOP 5",
+        "12/04 0056公告 ➔ 12/16 00919/00918 ｜ 點選開診股卡",
+        true
+      ),
+    };
+  }
+
+  // 完整 20 檔：分成 4 張左右滑動 Carousel（每張 5 檔，手機閱讀最舒適！）
+  const bubbles = [];
+  for (let start = 0; start < list.length; start += 5) {
+    const end = Math.min(start + 5, list.length);
+    bubbles.push(
+      makeBubble(
+        list.slice(start, end),
+        start,
+        `🧈 12月吃豆腐前哨 #${start + 1}～#${end} (共${list.length}檔)`,
+        "左右滑動瀏覽全部 20 檔 ｜ 點選任一列直開診股卡",
+        false
+      )
+    );
+  }
+  return {
+    type: "flex",
+    altText: `🧈 12月 ETF 吃豆腐前哨完整 ${list.length} 檔 (${idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
   };
 }
 
@@ -733,19 +785,20 @@ module.exports = async function handler(req, res) {
     }
 
     let msgObj;
-    if (["大盤", "盤勢", "市場"].includes(q)) {
+    if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
       msgObj = buildMarketFlex(idx);
-    } else if (["TOP3", "TOP 3", "精選", "推薦"].includes(qUpper)) {
+    } else if (["吃豆腐", "豆腐", "換股"].some((k) => q.includes(k))) {
+      const wantAll = qUpper.includes("20") || q.includes("全") || q.includes("有誰") || q.includes("全部") || q.includes("明細");
+      msgObj = buildTofuFlex(idx, wantAll);
+    } else if (["TOP3", "TOP 3", "精選", "推薦"].some((k) => qUpper.includes(k))) {
       msgObj = buildTop3Flex(idx);
-    } else if (["黑馬", "雷達"].includes(q)) {
+    } else if (["黑馬", "雷達"].some((k) => q.includes(k))) {
       msgObj = buildDarkHorseFlex(idx);
-    } else if (["吃豆腐", "豆腐", "ETF", "換股"].includes(qUpper)) {
-      msgObj = buildTofuFlex(idx);
-    } else if (["CB", "可轉債"].includes(qUpper)) {
+    } else if (["CB", "可轉債"].some((k) => qUpper.includes(k))) {
       msgObj = buildCbFlex(idx);
-    } else if (["興櫃", "ESB"].includes(qUpper)) {
+    } else if (["興櫃", "ESB"].some((k) => qUpper.includes(k))) {
       msgObj = buildEsbFlex(idx);
-    } else if (["模擬倉", "戰績", "1000萬"].includes(q)) {
+    } else if (["模擬倉", "戰績", "1000萬"].some((k) => q.includes(k))) {
       msgObj = buildTournamentFlex(idx);
     } else {
       const codeMatch = qUpper.match(/^([0-9]{4,6}[A-Z]?)$/);
