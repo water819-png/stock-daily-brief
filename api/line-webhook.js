@@ -187,27 +187,31 @@ function buildStockFlex(code, s, live, tradeDate) {
 
   // Technical Analysis (if cached)
   if (s.ta) {
-    bodyContents.push({ type: "separator", margin: "md" });
-    bodyContents.push({
-      type: "text",
-      text: `📈 技術結構 (技術分 ${s.ta.sc ?? "--"}/100)`,
-      size: "xs",
-      weight: "bold",
-      color: "#7C3AED",
-      margin: "md",
-    });
     const taLines = [];
     if (s.ta.tr) taLines.push(`趨勢：${s.ta.tr}`);
-    if (s.ta.kc) taLines.push(`關鍵K：${s.ta.kc}${s.ta.df ? ` (防守 ${s.ta.df} 元)` : ""}`);
+    if (s.ta.kc) taLines.push(`關鍵K：${s.ta.kc}`);
+    else if (s.ta.df) taLines.push(`關鍵K防守：${s.ta.df} 元`);
     if (s.ta.mc) taLines.push(`MACD：${s.ta.mc}`);
-    bodyContents.push({
-      type: "text",
-      text: taLines.join("\n"),
-      size: "xs",
-      color: "#334155",
-      margin: "xs",
-      wrap: true,
-    });
+    if (s.ta.ma) taLines.push(`均線：${s.ta.ma}`);
+    if (taLines.length > 0) {
+      bodyContents.push({ type: "separator", margin: "md" });
+      bodyContents.push({
+        type: "text",
+        text: `📈 技術結構 (技術分 ${s.ta.sc ?? "--"}/100)`,
+        size: "xs",
+        weight: "bold",
+        color: "#7C3AED",
+        margin: "md",
+      });
+      bodyContents.push({
+        type: "text",
+        text: taLines.join("\n"),
+        size: "xs",
+        color: "#334155",
+        margin: "xs",
+        wrap: true,
+      });
+    }
   }
 
   // Chips (Institutional + Margin + Active ETF)
