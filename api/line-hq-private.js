@@ -74,6 +74,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "📊 大盤戰情", text: "大盤" } },
       { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
       { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
+      { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
       { type: "action", action: { type: "message", label: "💎 CB雷達", text: "CB" } },
       { type: "action", action: { type: "message", label: "🚀 興櫃飆股", text: "興櫃" } },
       { type: "action", action: { type: "message", label: "💰 千萬模擬倉", text: "模擬倉" } },
@@ -555,6 +556,67 @@ function buildEsbFlex(idx) {
   };
 }
 
+function buildTofuFlex(idx) {
+  const list = idx.tofu_top || [];
+  if (!list.length) return { type: "text", text: "尚無吃豆腐前哨資料。", quickReply: quickReplyItems() };
+  const rows = list.slice(0, 5).map((x, i) => ({
+    type: "box",
+    layout: "vertical",
+    margin: i === 0 ? "none" : "sm",
+    paddingAll: "10px",
+    backgroundColor: "#F8FAFC",
+    cornerRadius: "8px",
+    action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
+    contents: [
+      {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+          { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
+        ],
+      },
+      {
+        type: "text",
+        text: `股本 ${x.cap_yi}億 ｜ 預估息 ${x.yield_pct}% ｜ 鎖定 ${x.etfs}`,
+        size: "xxs",
+        color: "#B45309",
+        weight: "bold",
+        margin: "xs",
+        wrap: true,
+      },
+      {
+        type: "text",
+        text: `勝率評級：${x.win_badge}`,
+        size: "xxs",
+        color: "#334155",
+        margin: "xs",
+      },
+    ],
+  }));
+
+  return {
+    type: "flex",
+    altText: `🧈 12月 ETF 吃豆腐前哨 TOP 5 (${idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#78350F",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "🧈 12月 ETF 吃豆腐前哨 TOP 5", color: "#FEF3C7", weight: "bold", size: "lg" },
+          { type: "text", text: "12/04 0056公告 ➔ 12/16 00919/00918 ｜ 點選開診股卡", color: "#FDE68A", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+    },
+  };
+}
+
 function buildTournamentFlex(idx) {
   const t = idx.tournament || {};
   const list = t.standings || [];
@@ -657,7 +719,7 @@ module.exports = async function handler(req, res) {
     // 查詢自己 LINE User ID（方便鎖定白名單）
     if (["MYID", "我的ID", "UID"].includes(qUpper)) {
       if (accessToken) {
-        await replyLine(ev.replyToken, [{ type: "text", text: `🔐 您的專屬 LINE User ID：\n${uid}\n\n(可設定於 Vercel 環境變數 LINE_HQ_ALLOWED_USER_ID 鎖定僅限本人使用)` }], accessToken);
+        await replyLine(ev.replyToken, [{ type: "text", text: `🔐 您的專屬 LINE User ID：\n${uid}\n\n(可設定於 Vercel 環境變數 LINE_HQ_ALLOWED_USER_ID 鎖定僅限本人使用)`, quickReply: quickReplyItems() }], accessToken);
       }
       continue;
     }
@@ -677,6 +739,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildTop3Flex(idx);
     } else if (["黑馬", "雷達"].includes(q)) {
       msgObj = buildDarkHorseFlex(idx);
+    } else if (["吃豆腐", "豆腐", "ETF", "換股"].includes(qUpper)) {
+      msgObj = buildTofuFlex(idx);
     } else if (["CB", "可轉債"].includes(qUpper)) {
       msgObj = buildCbFlex(idx);
     } else if (["興櫃", "ESB"].includes(qUpper)) {
