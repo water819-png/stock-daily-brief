@@ -71,9 +71,9 @@ async function fetchLiveYahooQuote(code, market) {
 function quickReplyItems() {
   return {
     items: [
-      { type: "action", action: { type: "message", label: "📊 今日大盤", text: "大盤" } },
-      { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
-      { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
+      { type: "action", action: { type: "message", label: "📊 今日大盤數據", text: "大盤" } },
+      { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "TOP3" } },
+      { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "黑馬" } },
       { type: "action", action: { type: "message", label: "🔍 台積電 2330", text: "2330" } },
       { type: "action", action: { type: "message", label: "🔍 鴻海 2317", text: "2317" } },
     ],
@@ -91,10 +91,9 @@ function buildStockFlex(code, s, live, tradeDate) {
   const chg = live ? live.chgPct : s.c;
   const priceLabel = live ? "⚡ 即時報價" : `📅 收盤 (${tradeDate})`;
   const chgColor = chg > 0 ? "#DC2626" : chg < 0 ? "#16A34A" : "#475569";
-  const headerBg =
-    s.st >= 4.5 ? "#0F172A" : s.st >= 3.5 ? "#1E3A5F" : "#334155";
+  const headerBg = "#0F172A";
 
-  const stars = s.st > 0 ? `${"★".repeat(Math.round(s.st))} ${s.st.toFixed(1)}星 (${s.sc}分)` : "ETF / 追蹤標的";
+  const subTitle = s.ind ? `公開財報與技術位階統計 ｜ ${s.ind}` : "公開行情與籌碼數據統計";
 
   const bodyContents = [
     // Price Row
@@ -109,11 +108,11 @@ function buildStockFlex(code, s, live, tradeDate) {
     },
   ];
 
-  // Valuation & Fundamentals
+  // Valuation & Fundamentals (100% 公開客觀財報數據)
   if (s.pe || s.yd || s.yoy) {
     bodyContents.push({
       type: "text",
-      text: `PE ${s.pe || "--"}x ｜ 殖利率 ${s.yd || "--"}% ｜ 月營收 YoY ${fmtSigned(s.yoy, "%")}`,
+      text: `本益比 ${s.pe || "--"}x ｜ 殖利率 ${s.yd || "--"}% ｜ 月營收 YoY ${fmtSigned(s.yoy, "%")}`,
       size: "xs",
       color: "#475569",
       margin: "sm",
@@ -121,12 +120,12 @@ function buildStockFlex(code, s, live, tradeDate) {
     });
   }
 
-  // Buy zone / Target / Stop Loss
+  // Objective Valuation & Technical Reference Levels (純統計公式與技術位階，無買賣指令)
   if (s.bl > 0 && s.tp > 0) {
     bodyContents.push({ type: "separator", margin: "md" });
     bodyContents.push({
       type: "text",
-      text: "🎯 總部實戰價位與估值尺規",
+      text: "📐 歷史估值統計與技術位階參考",
       size: "xs",
       weight: "bold",
       color: "#1E40AF",
@@ -142,62 +141,51 @@ function buildStockFlex(code, s, live, tradeDate) {
           type: "box",
           layout: "horizontal",
           contents: [
-            { type: "text", text: "建議買進區間", size: "xs", color: "#64748B", flex: 4 },
-            { type: "text", text: `${s.bl} ~ ${s.bh} 元`, size: "xs", weight: "bold", color: "#059669", align: "end", flex: 6 },
+            { type: "text", text: "歷史 PE 區間 (低/中/高)", size: "xs", color: "#64748B", flex: 5 },
+            { type: "text", text: `${s.cp} / ${s.fp} / ${s.ep}`, size: "xs", weight: "bold", color: "#334155", align: "end", flex: 5 },
           ],
         },
         {
           type: "box",
           layout: "horizontal",
           contents: [
-            { type: "text", text: "波段目標價", size: "xs", color: "#64748B", flex: 4 },
-            { type: "text", text: `${s.tp} 元 (${fmtSigned(s.up, "%")})`, size: "xs", weight: "bold", color: "#B45309", align: "end", flex: 6 },
+            { type: "text", text: "上方壓力參考 (區間上緣)", size: "xs", color: "#64748B", flex: 5 },
+            { type: "text", text: `${s.tp} 元`, size: "xs", weight: "bold", color: "#B45309", align: "end", flex: 5 },
           ],
         },
         {
           type: "box",
           layout: "horizontal",
           contents: [
-            { type: "text", text: "結構防守停損", size: "xs", color: "#64748B", flex: 4 },
-            { type: "text", text: `${s.sl} 元`, size: "xs", weight: "bold", color: "#DC2626", align: "end", flex: 6 },
+            { type: "text", text: "均線／回測支撐區參考", size: "xs", color: "#64748B", flex: 5 },
+            { type: "text", text: `${s.bl} ~ ${s.bh} 元`, size: "xs", weight: "bold", color: "#059669", align: "end", flex: 5 },
           ],
         },
         {
           type: "box",
           layout: "horizontal",
           contents: [
-            { type: "text", text: "便宜/合理/昂貴", size: "xs", color: "#64748B", flex: 4 },
-            { type: "text", text: `${s.cp} / ${s.fp} / ${s.ep}`, size: "xs", color: "#334155", align: "end", flex: 6 },
+            { type: "text", text: "下方技術面關鍵低點", size: "xs", color: "#64748B", flex: 5 },
+            { type: "text", text: `${s.sl} 元`, size: "xs", weight: "bold", color: "#DC2626", align: "end", flex: 5 },
           ],
         },
       ],
     });
-    if (s.bs) {
-      bodyContents.push({
-        type: "text",
-        text: `狀態：${s.bs}`,
-        size: "xs",
-        weight: "bold",
-        color: "#0F172A",
-        margin: "sm",
-        wrap: true,
-      });
-    }
   }
 
   // Technical Analysis (if cached)
   if (s.ta) {
     const taLines = [];
-    if (s.ta.tr) taLines.push(`趨勢：${s.ta.tr}`);
-    if (s.ta.kc) taLines.push(`關鍵K：${s.ta.kc}`);
-    else if (s.ta.df) taLines.push(`關鍵K防守：${s.ta.df} 元`);
+    if (s.ta.tr) taLines.push(`趨勢型態：${s.ta.tr}`);
+    if (s.ta.kc) taLines.push(`關鍵K棒：${s.ta.kc}`);
+    else if (s.ta.df) taLines.push(`關鍵K低點參考：${s.ta.df} 元`);
     if (s.ta.mc) taLines.push(`MACD：${s.ta.mc}`);
-    if (s.ta.ma) taLines.push(`均線：${s.ta.ma}`);
+    if (s.ta.ma) taLines.push(`均線排列：${s.ta.ma}`);
     if (taLines.length > 0) {
       bodyContents.push({ type: "separator", margin: "md" });
       bodyContents.push({
         type: "text",
-        text: `📈 技術結構 (技術分 ${s.ta.sc ?? "--"}/100)`,
+        text: `📈 技術指標統計 (量化分 ${s.ta.sc ?? "--"}/100)`,
         size: "xs",
         weight: "bold",
         color: "#7C3AED",
@@ -219,7 +207,7 @@ function buildStockFlex(code, s, live, tradeDate) {
     bodyContents.push({ type: "separator", margin: "md" });
     bodyContents.push({
       type: "text",
-      text: "🏦 三大法人與融資籌碼",
+      text: "🏦 三大法人與融資公開籌碼",
       size: "xs",
       weight: "bold",
       color: "#0369A1",
@@ -229,11 +217,11 @@ function buildStockFlex(code, s, live, tradeDate) {
     if (s.fl !== undefined || s.tl !== undefined) {
       chipLines.push(`外資 ${fmtSigned(s.fl, "張")} ｜ 投信 ${fmtSigned(s.tl, "張")}`);
     }
-    if (s.ct) chipLines.push(`籌碼燈號：${s.ct}`);
+    if (s.ct) chipLines.push(`籌碼統計：${s.ct}`);
     if (s.md !== undefined) {
-      chipLines.push(`融資單日：${fmtSigned(s.md, "張")}${s.ma_tag ? ` (${s.ma_tag})` : ""}`);
+      chipLines.push(`融資單日增減：${fmtSigned(s.md, "張")}${s.ma_tag ? ` (${s.ma_tag})` : ""}`);
     }
-    if (s.etf) chipLines.push(`主動式 ETF 鎖碼：${s.etf} 檔核心持有`);
+    if (s.etf) chipLines.push(`主動式 ETF 公開持有：${s.etf} 檔`);
     bodyContents.push({
       type: "text",
       text: chipLines.join("\n"),
@@ -246,7 +234,7 @@ function buildStockFlex(code, s, live, tradeDate) {
 
   return {
     type: "flex",
-    altText: `${s.n}(${code}) ${price}元 (${fmtSigned(chg, "%")})｜${stars}`,
+    altText: `${s.n}(${code}) ${price}元 (${fmtSigned(chg, "%")})｜公開財報與技術位階統計`,
     quickReply: quickReplyItems(),
     contents: {
       type: "bubble",
@@ -267,8 +255,8 @@ function buildStockFlex(code, s, live, tradeDate) {
           },
           {
             type: "text",
-            text: `${stars}${s.ind ? ` ｜ ${s.ind}` : ""}`,
-            color: "#FDE68A",
+            text: subTitle,
+            color: "#CBD5E1",
             size: "xs",
             margin: "xs",
             wrap: true,
@@ -288,10 +276,11 @@ function buildStockFlex(code, s, live, tradeDate) {
         contents: [
           {
             type: "text",
-            text: "魔球 AI 投研總部 ｜ 數據僅供教學研究，非投資建議",
+            text: "魔球量化數據工具 ｜ 僅彙整公開財報與技術指標運算，無買賣推介之意",
             size: "xxs",
             color: "#94A3B8",
             align: "center",
+            wrap: true,
           },
         ],
       },
@@ -302,7 +291,7 @@ function buildStockFlex(code, s, live, tradeDate) {
 function buildTop3Flex(idx) {
   const picks = idx.top3 || [];
   if (!picks.length) {
-    return { type: "text", text: "今日尚未產出 HQ 總部 TOP 3 案例，請於盤後更新後再查詢。", quickReply: quickReplyItems() };
+    return { type: "text", text: "今日尚未完成盤後多因子量化篩選，請於盤後更新後再查詢。", quickReply: quickReplyItems() };
   }
   const rows = picks.map((p, i) => ({
     type: "box",
@@ -323,21 +312,21 @@ function buildTop3Flex(idx) {
       },
       {
         type: "text",
-        text: `進場：${p.entry || "--"} ｜ 目標：${p.target || "--"} ｜ 停損：${p.stop || "--"}`,
+        text: `支撐區：${p.entry || "--"} ｜ 上緣參考：${p.target || "--"} ｜ 技術低點：${p.stop || "--"}`,
         size: "xxs",
         color: "#334155",
         margin: "xs",
         wrap: true,
       },
       ...(p.tech_score
-        ? [{ type: "text", text: `技術分 ${p.tech_score}/100${p.defense ? ` ｜ 關鍵K防守 ${p.defense}元` : ""}`, size: "xxs", color: "#7C3AED", margin: "xs" }]
+        ? [{ type: "text", text: `技術指標分 ${p.tech_score}/100${p.defense ? ` ｜ 關鍵K低點 ${p.defense}元` : ""}`, size: "xxs", color: "#7C3AED", margin: "xs" }]
         : []),
     ],
   }));
 
   return {
     type: "flex",
-    altText: `魔球 HQ 總部精選 TOP 3 (${idx.trade_date})`,
+    altText: `魔球量化多因子條件快篩 (${idx.trade_date})`,
     quickReply: quickReplyItems(),
     contents: {
       type: "bubble",
@@ -348,8 +337,8 @@ function buildTop3Flex(idx) {
         backgroundColor: "#0F172A",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: `🏆 HQ 總部精選 TOP 3`, color: "#FDE68A", weight: "bold", size: "lg" },
-          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選代號可看完整診股卡`, color: "#CBD5E1", size: "xs", margin: "xs" },
+          { type: "text", text: "📈 今日量化多因子條件快篩", color: "#93C5FD", weight: "bold", size: "lg" },
+          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列看公開數據統計`, color: "#CBD5E1", size: "xs", margin: "xs" },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
@@ -360,10 +349,11 @@ function buildTop3Flex(idx) {
         contents: [
           {
             type: "text",
-            text: "魔球 AI 投研總部 ｜ 量化教學觀察案例，非投資建議",
+            text: "魔球量化數據工具 ｜ 純程式條件篩選統計，無買賣推介之意",
             size: "xxs",
             color: "#94A3B8",
             align: "center",
+            wrap: true,
           },
         ],
       },
@@ -379,13 +369,12 @@ function buildMarketFlex(idx) {
     taiex.close ? `加權指數：${taiex.close} (${taiex.change || ""})` : null,
     taiex.volume ? `成交值：${taiex.volume}` : null,
     inst.foreign ? `外資：${inst.foreign} ｜ 投信：${inst.trust || "--"}` : null,
-    m.cash_level ? `建議現金水位：${m.cash_level}` : null,
     m.summary ? `\n${m.summary}` : null,
   ].filter(Boolean);
 
   return {
     type: "flex",
-    altText: `魔球大盤戰情 (${m.date || idx.trade_date})`,
+    altText: `魔球大盤公開數據快訊 (${m.date || idx.trade_date})`,
     quickReply: quickReplyItems(),
     contents: {
       type: "bubble",
@@ -396,7 +385,7 @@ function buildMarketFlex(idx) {
         backgroundColor: "#1E3A8A",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: `📊 魔球大盤戰情 (${m.date || idx.trade_date})`, color: "#FFFFFF", weight: "bold", size: "md" },
+          { type: "text", text: `📊 台股大盤公開數據 (${m.date || idx.trade_date})`, color: "#FFFFFF", weight: "bold", size: "md" },
         ],
       },
       body: {
@@ -404,20 +393,29 @@ function buildMarketFlex(idx) {
         layout: "vertical",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: lines.join("\n") || "尚無最新大盤快訊", size: "xs", color: "#1E293B", wrap: true },
+          { type: "text", text: lines.join("\n") || "尚無最新大盤公開快訊", size: "xs", color: "#1E293B", wrap: true },
         ],
       },
       footer: {
         type: "box",
         layout: "vertical",
         paddingAll: "10px",
+        spacing: "xs",
         contents: [
           {
             type: "button",
             style: "primary",
             color: "#1E40AF",
             height: "sm",
-            action: { type: "uri", label: "📄 開啟完整 VIP 盤後戰略報告", uri: m.report_url || "https://stock-daily-brief.vercel.app/" },
+            action: { type: "uri", label: "📄 開啟盤後量化統計快訊", uri: m.report_url || "https://stock-daily-brief.vercel.app/" },
+          },
+          {
+            type: "text",
+            text: "魔球量化數據工具 ｜ 僅彙整公開行情資訊，無買賣推介之意",
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+            wrap: true,
           },
         ],
       },
@@ -428,7 +426,7 @@ function buildMarketFlex(idx) {
 function buildDarkHorseFlex(idx) {
   const list = idx.dark_horses || [];
   if (!list.length) {
-    return { type: "text", text: "目前尚無黑馬雷達快取資料，請先於中控台更新黑馬雷達 2.0。", quickReply: quickReplyItems() };
+    return { type: "text", text: "目前尚無量價異動快篩快取資料，請先於盤後更新。", quickReply: quickReplyItems() };
   }
   const rows = list.slice(0, 5).map((x, i) => ({
     type: "box",
@@ -449,7 +447,7 @@ function buildDarkHorseFlex(idx) {
       },
       {
         type: "text",
-        text: `黑馬分 ${x.score || "--"}${x.tech_score ? ` ｜ 技術分 ${x.tech_score}/100` : ""}${x.tag ? ` ｜ ${x.tag}` : ""}`,
+        text: `因子分 ${x.score || "--"}${x.tech_score ? ` ｜ 技術分 ${x.tech_score}/100` : ""}${x.tag ? ` ｜ ${x.tag}` : ""}`,
         size: "xxs",
         color: "#7C3AED",
         weight: "bold",
@@ -459,7 +457,7 @@ function buildDarkHorseFlex(idx) {
       ...(x.buy_zone || x.stop_loss
         ? [{
             type: "text",
-            text: `買點：${x.buy_zone || "--"} ｜ 停損：${x.stop_loss || "--"}`,
+            text: `支撐區參考：${x.buy_zone || "--"} ｜ 技術低點：${x.stop_loss || "--"}`,
             size: "xxs",
             color: "#334155",
             margin: "xs",
@@ -471,7 +469,7 @@ function buildDarkHorseFlex(idx) {
 
   return {
     type: "flex",
-    altText: `🐴 黑馬雷達 2.0 潛伏焦點 (${idx.trade_date})`,
+    altText: `🔍 量化條件快篩：量價與營收追蹤 (${idx.trade_date})`,
     quickReply: quickReplyItems(),
     contents: {
       type: "bubble",
@@ -482,8 +480,8 @@ function buildDarkHorseFlex(idx) {
         backgroundColor: "#3B0764",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "🐴 黑馬雷達 2.0 潛伏焦點", color: "#F5D0FE", weight: "bold", size: "lg" },
-          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列直接看診股卡`, color: "#E9D5FF", size: "xs", margin: "xs" },
+          { type: "text", text: "🔍 量化條件快篩：量價與營收", color: "#F5D0FE", weight: "bold", size: "lg" },
+          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列看公開數據統計`, color: "#E9D5FF", size: "xs", margin: "xs" },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
@@ -494,10 +492,11 @@ function buildDarkHorseFlex(idx) {
         contents: [
           {
             type: "text",
-            text: "魔球 AI 投研總部 ｜ 量化教學觀察案例，非投資建議",
+            text: "魔球量化數據工具 ｜ 純程式條件篩選統計，無買賣推介之意",
             size: "xxs",
             color: "#94A3B8",
             align: "center",
+            wrap: true,
           },
         ],
       },
