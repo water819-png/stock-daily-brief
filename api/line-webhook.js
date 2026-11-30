@@ -352,6 +352,20 @@ function buildTop3Flex(idx) {
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "text",
+            text: "魔球 AI 投研總部 ｜ 量化教學觀察案例，非投資建議",
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+          },
+        ],
+      },
     },
   };
 }
@@ -420,7 +434,7 @@ function buildDarkHorseFlex(idx) {
     list
       .map((x, i) => `${i + 1}. ${x.name}(${x.code}) ${x.close}元 (${fmtSigned(x.chg, "%")})｜${x.tag}`)
       .join("\n") +
-    `\n\n💡 直接輸入任一股票代號即可看完整診股卡！`;
+    `\n\n💡 直接輸入任一股票代號即可看完整診股卡！\n⚠️ 魔球 AI 投研總部｜數據僅供教學研究，非投資建議`;
   return { type: "text", text, quickReply: quickReplyItems() };
 }
 
