@@ -311,13 +311,14 @@ function buildTop3Flex(idx) {
     paddingAll: "10px",
     backgroundColor: "#F8FAFC",
     cornerRadius: "8px",
+    action: { type: "message", label: `${p.name}(${p.code})`, text: String(p.code) },
     contents: [
       {
         type: "box",
         layout: "horizontal",
         contents: [
-          { type: "text", text: `${i + 1}. ${p.name} (${p.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6 },
-          { type: "text", text: `${p.close} (${fmtSigned(p.chg, "%")})`, weight: "bold", size: "sm", color: p.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", flex: 4 },
+          { type: "text", text: `${i + 1}. ${p.name} (${p.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+          { type: "text", text: `${p.close} (${fmtSigned(p.chg, "%")})`, weight: "bold", size: "xs", color: p.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
         ],
       },
       {
@@ -429,13 +430,79 @@ function buildDarkHorseFlex(idx) {
   if (!list.length) {
     return { type: "text", text: "目前尚無黑馬雷達快取資料，請先於中控台更新黑馬雷達 2.0。", quickReply: quickReplyItems() };
   }
-  const text =
-    `🐴 黑馬雷達 2.0 焦點 (${idx.trade_date})\n` +
-    list
-      .map((x, i) => `${i + 1}. ${x.name}(${x.code}) ${x.close}元 (${fmtSigned(x.chg, "%")})｜${x.tag}`)
-      .join("\n") +
-    `\n\n💡 直接輸入任一股票代號即可看完整診股卡！\n⚠️ 魔球 AI 投研總部｜數據僅供教學研究，非投資建議`;
-  return { type: "text", text, quickReply: quickReplyItems() };
+  const rows = list.slice(0, 5).map((x, i) => ({
+    type: "box",
+    layout: "vertical",
+    margin: i === 0 ? "none" : "sm",
+    paddingAll: "10px",
+    backgroundColor: "#F8FAFC",
+    cornerRadius: "8px",
+    action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
+    contents: [
+      {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+          { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
+        ],
+      },
+      {
+        type: "text",
+        text: `黑馬分 ${x.score || "--"}${x.tech_score ? ` ｜ 技術分 ${x.tech_score}/100` : ""}${x.tag ? ` ｜ ${x.tag}` : ""}`,
+        size: "xxs",
+        color: "#7C3AED",
+        weight: "bold",
+        margin: "xs",
+        wrap: true,
+      },
+      ...(x.buy_zone || x.stop_loss
+        ? [{
+            type: "text",
+            text: `買點：${x.buy_zone || "--"} ｜ 停損：${x.stop_loss || "--"}`,
+            size: "xxs",
+            color: "#334155",
+            margin: "xs",
+            wrap: true,
+          }]
+        : []),
+    ],
+  }));
+
+  return {
+    type: "flex",
+    altText: `🐴 黑馬雷達 2.0 潛伏焦點 (${idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#3B0764",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "🐴 黑馬雷達 2.0 潛伏焦點", color: "#F5D0FE", weight: "bold", size: "lg" },
+          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列直接看診股卡`, color: "#E9D5FF", size: "xs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "text",
+            text: "魔球 AI 投研總部 ｜ 量化教學觀察案例，非投資建議",
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+          },
+        ],
+      },
+    },
+  };
 }
 
 async function replyLine(replyToken, messages, accessToken) {
