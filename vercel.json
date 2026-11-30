@@ -5,6 +5,9 @@
   "functions": {
     "api/line-webhook.js": {
       "includeFiles": "data/line_bot_index.json"
+    },
+    "api/line-hq-private.js": {
+      "includeFiles": "data/line_bot_index.json"
     }
   },
   "headers": [
