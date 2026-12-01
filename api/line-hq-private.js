@@ -81,6 +81,9 @@ function quickReplyItems() {
   return {
     items: [
       { type: "action", action: { type: "message", label: "📊 大盤戰情", text: "大盤" } },
+      { type: "action", action: { type: "message", label: "🌊 資金流向", text: "資金流向" } },
+      { type: "action", action: { type: "message", label: "🎯 主動ETF", text: "主動ETF" } },
+      { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
       { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
       { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
       { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
@@ -687,6 +690,306 @@ function buildTofuFlex(idx, showAll = false) {
   };
 }
 
+function isTwIntradayHours() {
+  const now = new Date();
+  const twMs = now.getTime() + 8 * 3600 * 1000;
+  const tw = new Date(twMs);
+  const day = tw.getUTCDay(); // 1..5 Mon..Fri
+  const mins = tw.getUTCHours() * 60 + tw.getUTCMinutes();
+  return day >= 1 && day <= 5 && mins >= 9 * 60 && mins <= 13 * 60 + 35;
+}
+
+const INTRADAY_THEME_BASKETS = [
+  { theme: "💡 CPO 矽光子／光通訊", stocks: [{ code: "6442", name: "光聖", m: "上市" }, { code: "3363", name: "上詮", m: "上櫃" }, { code: "4979", name: "華星光", m: "上櫃" }] },
+  { theme: "🛰️ 低軌衛星／太空資料", stocks: [{ code: "2313", name: "華通", m: "上市" }, { code: "3491", name: "昇達科", m: "上櫃" }, { code: "3105", name: "穩懋", m: "上櫃" }] },
+  { theme: "🔥 AI 伺服器與液冷散熱", stocks: [{ code: "3017", name: "奇鋐", m: "上市" }, { code: "3324", name: "雙鴻", m: "上櫃" }, { code: "6669", name: "緯穎", m: "上市" }] },
+  { theme: "🧱 銅箔／玻纖布與載板", stocks: [{ code: "1802", name: "台玻", m: "上市" }, { code: "8358", name: "金居", m: "上櫃" }, { code: "3715", name: "欣興", m: "上市" }] },
+  { theme: "🔬 探針卡／IC 測試介面", stocks: [{ code: "6223", name: "旺矽", m: "上櫃" }, { code: "6515", name: "穎崴", m: "上市" }, { code: "6510", name: "精測", m: "上櫃" }] },
+  { theme: "🤖 機器人／自動化設備", stocks: [{ code: "4576", name: "大銀微", m: "上市" }, { code: "2464", name: "盟立", m: "上市" }, { code: "2049", name: "上銀", m: "上市" }] },
+  { theme: "💾 記憶體與模組族群", stocks: [{ code: "8299", name: "群聯", m: "上櫃" }, { code: "3006", name: "晶豪科", m: "上市" }, { code: "3260", name: "威剛", m: "上櫃" }] },
+];
+
+async function buildMoneyFlowFlex(idx, forceIntraday = false) {
+  const runLive = forceIntraday || isTwIntradayHours();
+  if (runLive) {
+    const scored = await Promise.all(
+      INTRADAY_THEME_BASKETS.map(async (b) => {
+        const qs = await Promise.all(
+          b.stocks.map(async (st) => {
+            const live = await fetchLiveYahooQuote(st.code, st.m);
+            return { ...st, chg: live ? live.chgPct : 0, price: live ? live.price : 0, ok: Boolean(live) };
+          })
+        );
+        const valid = qs.filter((x) => x.ok);
+        const avg = valid.length ? Math.round((valid.reduce((a, x) => a + x.chg, 0) / valid.length) * 100) / 100 : 0;
+        return { theme: b.theme, avg_chg: avg, stocks: qs.sort((a, b2) => b2.chg - a.chg) };
+      })
+    );
+    scored.sort((a, b) => b.avg_chg - a.avg_chg);
+
+    const rows = scored.slice(0, 5).map((th, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 7, wrap: true },
+            { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")}`, weight: "bold", size: "xs", color: th.avg_chg >= 0 ? "#DC2626" : "#16A34A", align: "end", flex: 3 },
+          ],
+        },
+        {
+          type: "box",
+          layout: "horizontal",
+          margin: "xs",
+          spacing: "xs",
+          contents: th.stocks.map((st) => ({
+            type: "box",
+            layout: "vertical",
+            backgroundColor: st.chg >= 3 ? "#FEE2E2" : "#E2E8F0",
+            cornerRadius: "6px",
+            paddingAll: "5px",
+            action: { type: "message", label: st.name, text: st.code },
+            contents: [
+              { type: "text", text: st.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
+              { type: "text", text: fmtSigned(st.chg, "%"), size: "xxs", weight: "bold", color: st.chg >= 0 ? "#DC2626" : "#16A34A", align: "center" },
+            ],
+          })),
+        },
+      ],
+    }));
+
+    return {
+      type: "flex",
+      altText: "⚡ 盤中即時資金流向 TOP 5 族群",
+      quickReply: quickReplyItems(),
+      contents: {
+        type: "bubble",
+        size: "mega",
+        header: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: "#0C4A6E",
+          paddingAll: "14px",
+          contents: [
+            { type: "text", text: "⚡ 盤中即時資金流向 TOP 5", color: "#E0F2FE", weight: "bold", size: "lg" },
+            { type: "text", text: "即時抓取 7 大主流族群代表股 ｜ 點選個股看診斷", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
+          ],
+        },
+        body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      },
+    };
+  }
+
+  // 盤後模式：顯示最新收盤最強 6 大概念族群（點選代表股直接查診股卡）
+  const themes = idx.hot_themes || [];
+  if (!themes.length) {
+    return buildMoneyFlowFlex(idx, true);
+  }
+  const rows = themes.slice(0, 5).map((th, i) => {
+    const pills = (th.stocks || []).slice(0, 3).map((st) => ({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#FEE2E2",
+      cornerRadius: "6px",
+      paddingAll: "5px",
+      action: { type: "message", label: st.name, text: st.code },
+      contents: [
+        { type: "text", text: st.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
+        { type: "text", text: st.chg || st.code, size: "xxs", weight: "bold", color: "#DC2626", align: "center" },
+      ],
+    }));
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 7, wrap: true },
+            { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")} (${th.limit_up}漲停)`, weight: "bold", size: "xxs", color: "#DC2626", align: "end", gravity: "center", flex: 5 },
+          ],
+        },
+        ...(pills.length ? [{ type: "box", layout: "horizontal", margin: "xs", spacing: "xs", contents: pills }] : []),
+      ],
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `🌊 資金流向最強主流族群 (${idx.hot_themes_date || idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#0C4A6E",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "🌊 資金流向・盤面最強主流", color: "#E0F2FE", weight: "bold", size: "lg" },
+          { type: "text", text: `基準日：${idx.hot_themes_date || idx.trade_date} ｜ 點選代表股直開診股卡`, color: "#7DD3FC", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#0284C7",
+            height: "sm",
+            action: { type: "message", label: "⚡ 立即掃描盤中即時資金流向", text: "盤中資金流向" },
+          },
+        ],
+      },
+    },
+  };
+}
+
+function buildActiveEtfFlex(idx) {
+  const funds = idx.active_etf_moves || [];
+  if (!funds.length) return { type: "text", text: "尚無四大主動式 ETF 調倉快取資料。", quickReply: quickReplyItems() };
+
+  const makeStockRow = (arr, bgColor, textColor) => {
+    const chunks = [];
+    for (let i = 0; i < arr.length; i += 3) {
+      chunks.push({
+        type: "box",
+        layout: "horizontal",
+        margin: "xs",
+        spacing: "xs",
+        contents: arr.slice(i, i + 3).map((st) => ({
+          type: "box",
+          layout: "vertical",
+          backgroundColor: bgColor,
+          cornerRadius: "6px",
+          paddingAll: "6px",
+          action: { type: "message", label: `${st.name}(${st.code})`, text: String(st.code) },
+          contents: [
+            { type: "text", text: st.name, size: "xxs", weight: "bold", color: textColor, align: "center" },
+            { type: "text", text: String(st.code), size: "xxs", color: "#64748B", align: "center" },
+          ],
+        })),
+      });
+    }
+    return chunks;
+  };
+
+  const bubbles = funds.map((f) => {
+    const body = [
+      {
+        type: "text",
+        text: `規模 ${f.aum_yi}億 ｜ 持股 ${f.stock_wt}% ｜ 銀彈 ${f.cash_label}`,
+        size: "xxs",
+        color: "#475569",
+        wrap: true,
+      },
+    ];
+
+    if (f.new_adds && f.new_adds.length) {
+      body.push({ type: "separator", margin: "md" });
+      body.push({ type: "text", text: "🆕 新建倉（點選查即時）", size: "xs", weight: "bold", color: "#DC2626", margin: "sm" });
+      body.push(...makeStockRow(f.new_adds, "#FEE2E2", "#991B1B"));
+    }
+    if (f.inc && f.inc.length) {
+      body.push({ type: "separator", margin: "md" });
+      body.push({ type: "text", text: "📈 主動加碼（點選查即時）", size: "xs", weight: "bold", color: "#059669", margin: "sm" });
+      body.push(...makeStockRow(f.inc, "#DCFCE7", "#065F46"));
+    }
+    const sells = [...(f.liq || []).map((x) => `清倉:${x.name}`), ...(f.dec || []).map((x) => `減碼:${x.name}`)];
+    if (sells.length) {
+      body.push({ type: "separator", margin: "md" });
+      body.push({ type: "text", text: `📉 調節：${sells.join("、")}`, size: "xxs", color: "#64748B", margin: "sm", wrap: true });
+    }
+    if ((!f.new_adds || !f.new_adds.length) && (!f.inc || !f.inc.length) && !sells.length) {
+      body.push({ type: "text", text: "當日持股無顯著增減異動。", size: "xs", color: "#64748B", margin: "md" });
+    }
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#1E1B4B",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: `🎯 ${f.code} ${f.name}`, color: "#E0E7FF", weight: "bold", size: "md" },
+          { type: "text", text: `基準日：${f.date || idx.trade_date} ｜ 左右滑動看 4 大主動 ETF`, color: "#A5B4FC", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: body },
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `🎯 四大主動式 ETF 最新買賣明細 (${idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
+function buildCalendarFlex(idx) {
+  const evs = idx.calendar_events || [];
+  if (!evs.length) return { type: "text", text: "尚無近期行事曆資料。", quickReply: quickReplyItems() };
+  const rows = evs.slice(0, 7).map((e, i) => ({
+    type: "box",
+    layout: "vertical",
+    margin: i === 0 ? "none" : "sm",
+    paddingAll: "8px",
+    backgroundColor: "#F8FAFC",
+    cornerRadius: "6px",
+    contents: [
+      {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: `${e.market === "美股" ? "🇺🇸" : "🇹🇼"} ${e.date}`, weight: "bold", size: "xs", color: e.market === "美股" ? "#1D4ED8" : "#B45309", flex: 6 },
+          { type: "text", text: e.tag || "", size: "xxs", weight: "bold", color: "#7C3AED", align: "end", flex: 4 },
+        ],
+      },
+      { type: "text", text: e.title, size: "xs", color: "#0F172A", weight: "bold", margin: "xs", wrap: true },
+    ],
+  }));
+
+  return {
+    type: "flex",
+    altText: "📅 台美股近期重大焦點行事曆",
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#312E81",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "📅 台美股近期重大焦點行事曆", color: "#E0E7FF", weight: "bold", size: "lg" },
+          { type: "text", text: "12月 ETF 換股 × Fed FOMC × 輝達 GTC", color: "#C7D2FE", size: "xs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+    },
+  };
+}
+
 function buildTournamentFlex(idx) {
   const t = idx.tournament || {};
   const list = t.standings || [];
@@ -803,7 +1106,14 @@ module.exports = async function handler(req, res) {
     }
 
     let msgObj;
-    if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
+    if (["資金流向", "主流", "族群", "資金"].some((k) => q.includes(k))) {
+      const forceLive = q.includes("盤中") || q.includes("即時");
+      msgObj = await buildMoneyFlowFlex(idx, forceLive);
+    } else if (["主動ETF", "主動", "00981A", "買甚麼", "買什麼"].some((k) => qUpper.includes(k))) {
+      msgObj = buildActiveEtfFlex(idx);
+    } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
+      msgObj = buildCalendarFlex(idx);
+    } else if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
       msgObj = buildMarketFlex(idx);
     } else if (["吃豆腐", "豆腐", "換股"].some((k) => q.includes(k))) {
       const wantAll = qUpper.includes("20") || q.includes("全") || q.includes("有誰") || q.includes("全部") || q.includes("明細");
