@@ -40,32 +40,41 @@ function verifySignature(rawBody, signature, secret) {
 }
 
 async function fetchLiveYahooQuote(code, market) {
-  const suffix = String(market || "").includes("櫃") ? ".TWO" : ".TW";
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code + suffix)}?range=1d&interval=5m`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2200);
-  try {
-    const resp = await fetch(url, {
-      signal: controller.signal,
-      headers: { "User-Agent": "Mozilla/5.0" },
-    });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    const meta = data?.chart?.result?.[0]?.meta;
-    if (!meta || !meta.regularMarketPrice) return null;
-    const price = Number(meta.regularMarketPrice);
-    const prev = Number(meta.chartPreviousClose || meta.previousClose || price);
-    const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
-    return {
-      price: Math.round(price * 100) / 100,
-      chgPct: Math.round(chgPct * 100) / 100,
-      isLive: true,
-    };
-  } catch (_) {
-    return null;
-  } finally {
-    clearTimeout(timer);
+  const mStr = String(market || "");
+  const suffixes = mStr.includes("櫃") ? [".TWO", ".TW"] : [".TW", ".TWO"];
+  for (const suffix of suffixes) {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code + suffix)}?range=1d&interval=5m`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2200);
+    try {
+      const resp = await fetch(url, {
+        signal: controller.signal,
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const meta = data?.chart?.result?.[0]?.meta;
+      if (!meta || !meta.regularMarketPrice) continue;
+      const price = Number(meta.regularMarketPrice);
+      const prev = Number(meta.chartPreviousClose || meta.previousClose || price);
+      const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+      return {
+        price: Math.round(price * 100) / 100,
+        chgPct: Math.round(chgPct * 100) / 100,
+        dayHigh: meta.regularMarketDayHigh ? Math.round(Number(meta.regularMarketDayHigh) * 100) / 100 : null,
+        dayLow: meta.regularMarketDayLow ? Math.round(Number(meta.regularMarketDayLow) * 100) / 100 : null,
+        volLots: meta.regularMarketVolume ? Math.round(Number(meta.regularMarketVolume) / 1000) : null,
+        shortName: meta.shortName || meta.longName || "",
+        marketLabel: suffix === ".TWO" ? "上櫃" : "上市",
+        isLive: true,
+      };
+    } catch (_) {
+      continue;
+    } finally {
+      clearTimeout(timer);
+    }
   }
+  return null;
 }
 
 function quickReplyItems() {
@@ -113,6 +122,15 @@ function buildStockFlex(code, s, live, tradeDate) {
     bodyContents.push({
       type: "text",
       text: `本益比 ${s.pe || "--"}x ｜ 殖利率 ${s.yd || "--"}% ｜ 月營收 YoY ${fmtSigned(s.yoy, "%")}`,
+      size: "xs",
+      color: "#475569",
+      margin: "sm",
+      wrap: true,
+    });
+  } else if (live && (live.dayHigh || live.volLots)) {
+    bodyContents.push({
+      type: "text",
+      text: `當日高/低：${live.dayHigh || "--"} / ${live.dayLow || "--"} 元 ｜ 成交量：${(live.volLots || 0).toLocaleString("en-US")} 張`,
       size: "xs",
       color: "#475569",
       margin: "sm",
@@ -584,6 +602,25 @@ module.exports = async function handler(req, res) {
         const s = idx.stocks[code];
         const live = await fetchLiveYahooQuote(code, s.m);
         msgObj = buildStockFlex(code, s, live, idx.trade_date);
+      } else if (code) {
+        // 全台股 ETF（0061/00662/00645/00640L/00878/00981A等）與冷門股即時備援查詢
+        const live = await fetchLiveYahooQuote(code, "");
+        if (live) {
+          const fallbackS = {
+            n: live.shortName || (code.startsWith("00") ? `台股 ETF ${code}` : `台股 ${code}`),
+            m: live.marketLabel || "上市",
+            ind: code.startsWith("00") ? "台股掛牌 ETF 即時報價" : "即時公開行情",
+            p: live.price,
+            c: live.chgPct,
+          };
+          msgObj = buildStockFlex(code, fallbackS, live, idx.trade_date);
+        } else {
+          msgObj = {
+            type: "text",
+            text: `查無代號「${code}」之台股即時報價，請確認代號是否正確（例如：2330、00878、00662、00640L）。`,
+            quickReply: quickReplyItems(),
+          };
+        }
       } else {
         msgObj = {
           type: "text",
