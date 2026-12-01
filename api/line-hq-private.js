@@ -83,6 +83,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "📊 大盤戰情", text: "大盤" } },
       { type: "action", action: { type: "message", label: "🌊 資金流向", text: "資金流向" } },
       { type: "action", action: { type: "message", label: "🎯 主動ETF", text: "主動ETF" } },
+      { type: "action", action: { type: "message", label: "🔥 營收爆發", text: "營收爆發" } },
       { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
       { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
       { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
@@ -945,6 +946,67 @@ function buildActiveEtfFlex(idx) {
   };
 }
 
+function buildRevenueGemsFlex(idx) {
+  const list = idx.revenue_gems || [];
+  if (!list.length) return { type: "text", text: "尚無異常亮眼營收快取資料，請先於中控台更新系統 9。", quickReply: quickReplyItems() };
+  const rows = list.slice(0, 6).map((g, i) => ({
+    type: "box",
+    layout: "vertical",
+    margin: i === 0 ? "none" : "sm",
+    paddingAll: "10px",
+    backgroundColor: "#F8FAFC",
+    cornerRadius: "8px",
+    action: { type: "message", label: `${g.name}(${g.code})`, text: String(g.code) },
+    contents: [
+      {
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: `${i + 1}. ${g.name} (${g.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6 },
+          { type: "text", text: g.badge || "🔥 爆發", weight: "bold", size: "xxs", color: "#DC2626", align: "end", gravity: "center", flex: 4 },
+        ],
+      },
+      {
+        type: "text",
+        text: `MoM ${fmtSigned(g.mom, "%")} ｜ YoY ${fmtSigned(g.yoy, "%")} ｜ 單月 ${g.rev_yi}億`,
+        size: "xxs",
+        color: "#059669",
+        weight: "bold",
+        margin: "xs",
+        wrap: true,
+      },
+      {
+        type: "text",
+        text: `PE ${g.pe > 0 ? g.pe + "x" : "--"} ｜ ${g.ind || ""}${g.is_new ? " ｜ 🆕 今日剛公布" : ""}`,
+        size: "xxs",
+        color: "#475569",
+        margin: "xs",
+      },
+    ],
+  }));
+
+  return {
+    type: "flex",
+    altText: `🔥 異常亮眼營收爆發榜 (${idx.revenue_month || idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#991B1B",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: idx.revenue_has_new_today ? "🔥 今日剛公布・異常亮眼營收" : "🔥 實業異常亮眼營收爆發榜", color: "#FEE2E2", weight: "bold", size: "md" },
+          { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+    },
+  };
+}
+
 function buildCalendarFlex(idx) {
   const evs = idx.calendar_events || [];
   if (!evs.length) return { type: "text", text: "尚無近期行事曆資料。", quickReply: quickReplyItems() };
@@ -1111,6 +1173,8 @@ module.exports = async function handler(req, res) {
       msgObj = await buildMoneyFlowFlex(idx, forceLive);
     } else if (["主動ETF", "主動", "00981A", "買甚麼", "買什麼"].some((k) => qUpper.includes(k))) {
       msgObj = buildActiveEtfFlex(idx);
+    } else if (["營收", "月增", "年增", "財報"].some((k) => q.includes(k))) {
+      msgObj = buildRevenueGemsFlex(idx);
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
       msgObj = buildCalendarFlex(idx);
     } else if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
