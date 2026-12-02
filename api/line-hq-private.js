@@ -760,66 +760,85 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
     );
     scored.sort((a, b) => b.avg_chg - a.avg_chg);
 
-    const rows = scored.slice(0, 5).map((th, i) => ({
-      type: "box",
-      layout: "vertical",
-      margin: i === 0 ? "none" : "sm",
-      paddingAll: "10px",
-      backgroundColor: "#F8FAFC",
-      cornerRadius: "8px",
-      contents: [
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 7, wrap: true },
-            { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")}`, weight: "bold", size: "xs", color: th.avg_chg >= 0 ? "#DC2626" : "#16A34A", align: "end", flex: 3 },
-          ],
-        },
-        {
-          type: "box",
-          layout: "horizontal",
-          margin: "xs",
-          spacing: "xs",
-          contents: th.stocks.map((st) => ({
+    const makeLiveRows = (list, isCold = false) =>
+      list.map((th, i) => ({
+        type: "box",
+        layout: "vertical",
+        margin: i === 0 ? "none" : "sm",
+        paddingAll: "10px",
+        backgroundColor: "#F8FAFC",
+        cornerRadius: "8px",
+        contents: [
+          {
             type: "box",
-            layout: "vertical",
-            backgroundColor: st.chg >= 3 ? "#FEE2E2" : "#E2E8F0",
-            cornerRadius: "6px",
-            paddingAll: "5px",
-            action: { type: "message", label: st.name, text: st.code },
+            layout: "horizontal",
             contents: [
-              { type: "text", text: st.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
-              { type: "text", text: fmtSigned(st.chg, "%"), size: "xxs", weight: "bold", color: st.chg >= 0 ? "#DC2626" : "#16A34A", align: "center" },
+              { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 7, wrap: true },
+              { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")}`, weight: "bold", size: "xs", color: th.avg_chg >= 0 ? "#DC2626" : "#16A34A", align: "end", flex: 3 },
             ],
-          })),
-        },
-      ],
-    }));
+          },
+          {
+            type: "box",
+            layout: "horizontal",
+            margin: "xs",
+            spacing: "xs",
+            contents: (isCold ? [...th.stocks].reverse() : th.stocks).map((st) => ({
+              type: "box",
+              layout: "vertical",
+              backgroundColor: st.chg >= 3 ? "#FEE2E2" : (st.chg <= -1.5 ? "#DCFCE7" : "#E2E8F0"),
+              cornerRadius: "6px",
+              paddingAll: "5px",
+              action: { type: "message", label: st.name, text: st.code },
+              contents: [
+                { type: "text", text: st.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
+                { type: "text", text: fmtSigned(st.chg, "%"), size: "xxs", weight: "bold", color: st.chg >= 0 ? "#DC2626" : "#16A34A", align: "center" },
+              ],
+            })),
+          },
+        ],
+      }));
+
+    const liveInBubble = {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#0C4A6E",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "⚡ 盤中即時・資金流入 TOP 4", color: "#E0F2FE", weight: "bold", size: "lg" },
+          { type: "text", text: "即時掃描 7 大主流族群 ｜ 右滑看資金流出", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows(scored.slice(0, 4), false) },
+    };
+
+    const liveOutBubble = {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#14532D",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "❄️ 盤中即時・資金流出（弱勢族群）", color: "#DCFCE7", weight: "bold", size: "lg" },
+          { type: "text", text: "漲幅墊底／翻黑族群 ｜ 點個股看防守位", color: "#86EFAC", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows([...scored].reverse().slice(0, 3), true) },
+    };
 
     return {
       type: "flex",
-      altText: "⚡ 盤中即時資金流向 TOP 5 族群",
+      altText: "⚡ 盤中即時資金流入與流出族群",
       quickReply: quickReplyItems(),
-      contents: {
-        type: "bubble",
-        size: "mega",
-        header: {
-          type: "box",
-          layout: "vertical",
-          backgroundColor: "#0C4A6E",
-          paddingAll: "14px",
-          contents: [
-            { type: "text", text: "⚡ 盤中即時資金流向 TOP 5", color: "#E0F2FE", weight: "bold", size: "lg" },
-            { type: "text", text: "即時抓取 7 大主流族群代表股 ｜ 點選個股看診斷", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
-          ],
-        },
-        body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
-      },
+      contents: { type: "carousel", contents: [liveInBubble, liveOutBubble] },
     };
   }
 
-  // 盤後模式：顯示最新收盤最強 6 大概念族群（點選代表股直接查診股卡）
+  // 盤後模式：2 張輪播（卡片1：資金流入最強主流；卡片2：資金流出最弱勢撤退族群）
   const themes = idx.hot_themes || [];
   if (!themes.length) {
     return buildMoneyFlowFlex(idx, true);
@@ -858,39 +877,101 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
     };
   });
 
+  const inflowBubble = {
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#0C4A6E",
+      paddingAll: "14px",
+      contents: [
+        { type: "text", text: "🌊 資金流入・盤面最強主流", color: "#E0F2FE", weight: "bold", size: "lg" },
+        { type: "text", text: `基準日：${idx.hot_themes_date || idx.trade_date} ｜ 右滑看資金流出族群`, color: "#7DD3FC", size: "xxs", margin: "xs" },
+      ],
+    },
+    body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+    footer: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "10px",
+      contents: [
+        {
+          type: "button",
+          style: "primary",
+          color: "#0284C7",
+          height: "sm",
+          action: { type: "message", label: "⚡ 立即掃描盤中即時資金流向", text: "盤中資金流向" },
+        },
+      ],
+    },
+  };
+
+  const coldThemes = idx.cold_themes || [];
+  if (!coldThemes.length) {
+    return {
+      type: "flex",
+      altText: `🌊 資金流向最強主流族群 (${idx.hot_themes_date || idx.trade_date})`,
+      quickReply: quickReplyItems(),
+      contents: inflowBubble,
+    };
+  }
+
+  const coldRows = coldThemes.slice(0, 4).map((th, i) => {
+    const pills = (th.stocks || []).slice(0, 3).map((st) => ({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#DCFCE7",
+      cornerRadius: "6px",
+      paddingAll: "5px",
+      action: { type: "message", label: st.name, text: st.code },
+      contents: [
+        { type: "text", text: st.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
+        { type: "text", text: st.chg || st.code, size: "xxs", weight: "bold", color: "#15803D", align: "center" },
+      ],
+    }));
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `📉 ${th.theme}`, weight: "bold", size: "xs", color: "#0F172A", flex: 6, wrap: true },
+            { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")} (${th.down_cnt}檔跌>2%)`, weight: "bold", size: "xxs", color: "#15803D", align: "end", gravity: "center", flex: 6 },
+          ],
+        },
+        ...(pills.length ? [{ type: "box", layout: "horizontal", margin: "xs", spacing: "xs", contents: pills }] : []),
+      ],
+    };
+  });
+
+  const outflowBubble = {
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#14532D",
+      paddingAll: "14px",
+      contents: [
+        { type: "text", text: "❄️ 資金流出・盤面弱勢撤退族群", color: "#DCFCE7", weight: "bold", size: "lg" },
+        { type: "text", text: `基準日：${idx.trade_date} ｜ 避開提款區・點個股查防守`, color: "#86EFAC", size: "xxs", margin: "xs" },
+      ],
+    },
+    body: { type: "box", layout: "vertical", paddingAll: "12px", contents: coldRows },
+  };
+
   return {
     type: "flex",
-    altText: `🌊 資金流向最強主流族群 (${idx.hot_themes_date || idx.trade_date})`,
+    altText: `🌊 資金流入 ＆ ❄️ 資金流出族群 (${idx.hot_themes_date || idx.trade_date})`,
     quickReply: quickReplyItems(),
-    contents: {
-      type: "bubble",
-      size: "mega",
-      header: {
-        type: "box",
-        layout: "vertical",
-        backgroundColor: "#0C4A6E",
-        paddingAll: "14px",
-        contents: [
-          { type: "text", text: "🌊 資金流向・盤面最強主流", color: "#E0F2FE", weight: "bold", size: "lg" },
-          { type: "text", text: `基準日：${idx.hot_themes_date || idx.trade_date} ｜ 點選代表股直開診股卡`, color: "#7DD3FC", size: "xxs", margin: "xs" },
-        ],
-      },
-      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
-      footer: {
-        type: "box",
-        layout: "vertical",
-        paddingAll: "10px",
-        contents: [
-          {
-            type: "button",
-            style: "primary",
-            color: "#0284C7",
-            height: "sm",
-            action: { type: "message", label: "⚡ 立即掃描盤中即時資金流向", text: "盤中資金流向" },
-          },
-        ],
-      },
-    },
+    contents: { type: "carousel", contents: [inflowBubble, outflowBubble] },
   };
 }
 
@@ -1128,85 +1209,118 @@ function buildWhaleFlex(idx) {
   const dStr = ws.date && ws.date.length === 8 ? `${ws.date.slice(0, 4)}/${ws.date.slice(4, 6)}/${ws.date.slice(6, 8)}` : idx.trade_date;
   const pStr = ws.prev_date && ws.prev_date.length === 8 ? `${ws.prev_date.slice(4, 6)}/${ws.prev_date.slice(6, 8)}` : "";
 
-  const makeListBubble = (title, sub, bg, titleCol, items) => {
-    const rows = (items || []).map((x, i) => ({
-      type: "box",
-      layout: "vertical",
-      margin: i === 0 ? "none" : "md",
-      paddingAll: "9px",
-      backgroundColor: "#F8FAFC",
-      cornerRadius: "8px",
-      action: { type: "message", label: x.code, text: x.code },
-      contents: [
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6 },
-            { type: "text", text: `400張 ${x.d4 > 0 ? "+" : ""}${x.d4}%`, weight: "bold", size: "xs", color: x.d4 >= 0 ? "#DC2626" : "#059669", align: "end", flex: 4 },
-          ],
-        },
-        {
-          type: "text",
-          text: `${x.ind || "台股"} ｜ 千張 ${x.w10}% (${x.d10 > 0 ? "+" : ""}${x.d10}%) ｜ 股東 ${x.dh > 0 ? "+" : ""}${Number(x.dh || 0).toLocaleString("en-US")}`,
-          size: "xxs",
-          color: "#475569",
-          margin: "xs",
-          wrap: true,
-        },
-      ],
-    }));
+  const makeListBubble = (title, sub, bg, titleCol, items, mode = "w400") => {
+    const rows = (items || []).map((x, i) => {
+      const mainDiff = mode === "w1000" ? Number(x.d10 || 0) : Number(x.d4 || 0);
+      const mainBadge = mode === "w1000"
+        ? `千張 ${mainDiff > 0 ? "+" : ""}${mainDiff.toFixed(2)}%`
+        : `${mainDiff > 0 ? "+" : ""}${mainDiff.toFixed(2)}%`;
+      const detailLine = mode === "w1000"
+        ? `${x.ind || "台股"} ｜ 千張 ${x.w10}% ｜ 400張 ${x.d4 > 0 ? "+" : ""}${x.d4}% ｜ 股東 ${x.dh > 0 ? "+" : ""}${Number(x.dh || 0).toLocaleString("en-US")}`
+        : `${x.ind || "台股"} ｜ 400張 ${x.w4}% ｜ 千張 ${x.w10}% (${x.d10 > 0 ? "+" : ""}${x.d10}%) ｜ 股東 ${x.dh > 0 ? "+" : ""}${Number(x.dh || 0).toLocaleString("en-US")}`;
+      return {
+        type: "box",
+        layout: "vertical",
+        margin: i === 0 ? "none" : "sm",
+        paddingAll: "9px",
+        backgroundColor: "#F8FAFC",
+        cornerRadius: "8px",
+        action: { type: "message", label: x.code, text: x.code },
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            contents: [
+              { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+              { type: "text", text: mainBadge, weight: "bold", size: "sm", color: mainDiff >= 0 ? "#DC2626" : "#059669", align: "end", flex: 4, adjustMode: "shrink-to-fit" },
+            ],
+          },
+          {
+            type: "text",
+            text: detailLine,
+            size: "xxs",
+            color: "#475569",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      };
+    });
     if (!rows.length) {
       rows.push({ type: "text", text: "尚無集保週變化資料", size: "xs", color: "#64748B" });
     }
     return {
       type: "bubble",
-      size: "kilo",
+      size: "mega",
       header: {
         type: "box",
         layout: "vertical",
         backgroundColor: bg,
-        paddingAll: "12px",
+        paddingAll: "13px",
         contents: [
           { type: "text", text: title, color: titleCol, weight: "bold", size: "md" },
           { type: "text", text: sub, color: "#CBD5E1", size: "xxs", margin: "xs" },
         ],
       },
-      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      body: { type: "box", layout: "vertical", paddingAll: "11px", contents: rows },
     };
   };
 
-  const secRows = (ws.sectors || []).map((s, i) => ({
-    type: "box",
-    layout: "horizontal",
-    margin: i === 0 ? "none" : "sm",
-    contents: [
-      { type: "text", text: `${s.ind} (${s.cnt}檔)`, size: "xs", weight: "bold", color: "#0F172A", flex: 5 },
-      { type: "text", text: `400張 ${s.d4 > 0 ? "+" : ""}${s.d4}%`, size: "xs", weight: "bold", color: s.d4 >= 0 ? "#DC2626" : "#059669", align: "end", flex: 5 },
-    ],
-  }));
+  const secRows = (ws.sectors || []).slice(0, 5).map((s, i) => {
+    const pills = (s.leaders || []).slice(0, 3).map((l) => ({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: l.d4 >= 0 ? "#FEE2E2" : "#DCFCE7",
+      cornerRadius: "6px",
+      paddingAll: "5px",
+      action: { type: "message", label: l.name, text: l.code },
+      contents: [
+        { type: "text", text: l.name, size: "xxs", weight: "bold", color: "#0F172A", align: "center" },
+        { type: "text", text: `${l.d4 > 0 ? "+" : ""}${l.d4}%`, size: "xxs", weight: "bold", color: l.d4 >= 0 ? "#DC2626" : "#15803D", align: "center" },
+      ],
+    }));
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "9px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${s.ind} (${s.cnt}檔)`, size: "xs", weight: "bold", color: "#0F172A", flex: 6 },
+            { type: "text", text: `均 ${s.d4 > 0 ? "+" : ""}${s.d4}%`, size: "xs", weight: "bold", color: s.d4 >= 0 ? "#DC2626" : "#059669", align: "end", flex: 4 },
+          ],
+        },
+        ...(pills.length ? [{ type: "box", layout: "horizontal", margin: "xs", spacing: "xs", contents: pills }] : []),
+      ],
+    };
+  });
 
   const bubbles = [
-    makeListBubble("🔥 >400張大戶急增 TOP 5", `TDCC ${dStr}${pStr ? ` vs ${pStr}` : ""}｜點個股看診股卡`, "#0C4A6E", "#7DD3FC", ws.top_w400),
-    makeListBubble("🐋 千張大戶急增 TOP 5", `TDCC ${dStr}｜千張級主力鎖碼榜`, "#1E1B4B", "#C4B5FD", ws.top_w1000),
-    makeListBubble("🚨 大戶狂倒避雷 TOP 5", `TDCC ${dStr}｜籌碼流向散戶警戒`, "#7F1D1D", "#FCA5A5", ws.top_dump),
+    makeListBubble("🔥 >400張大戶急增 TOP 5", `TDCC ${dStr}${pStr ? ` vs ${pStr}` : ""}｜點個股看診股卡`, "#0C4A6E", "#7DD3FC", ws.top_w400, "w400"),
+    makeListBubble("🐋 千張大戶急增 TOP 5", `TDCC ${dStr}｜右上為千張大戶週增幅`, "#1E1B4B", "#C4B5FD", ws.top_w1000, "w1000"),
+    makeListBubble("🚨 大戶狂倒避雷 TOP 5", `TDCC ${dStr}｜已自動排除減資/增資換股異動`, "#7F1D1D", "#FCA5A5", ws.top_dump, "w400"),
     {
       type: "bubble",
-      size: "kilo",
+      size: "mega",
       header: {
         type: "box",
         layout: "vertical",
         backgroundColor: "#064E3B",
-        paddingAll: "12px",
+        paddingAll: "13px",
         contents: [
-          { type: "text", text: "🌊 產業類股大戶增持排行", color: "#6EE7B7", weight: "bold", size: "md" },
-          { type: "text", text: `TDCC ${dStr}｜>400張平均週變動`, color: "#A7F3D0", size: "xxs", margin: "xs" },
+          { type: "text", text: "🌊 類股大戶增持 ＆ 領頭股", color: "#6EE7B7", weight: "bold", size: "md" },
+          { type: "text", text: `TDCC ${dStr}｜點選領頭股直開診股卡`, color: "#A7F3D0", size: "xxs", margin: "xs" },
         ],
       },
       body: {
         type: "box",
         layout: "vertical",
-        paddingAll: "12px",
+        paddingAll: "11px",
         contents: secRows.length ? secRows : [{ type: "text", text: "尚無類股大戶資料", size: "xs", color: "#64748B" }],
       },
     },
