@@ -83,6 +83,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "📊 大盤戰情", text: "大盤" } },
       { type: "action", action: { type: "message", label: "🌊 資金流向", text: "資金流向" } },
       { type: "action", action: { type: "message", label: "🎯 主動ETF", text: "主動ETF" } },
+      { type: "action", action: { type: "message", label: "🐋 大戶籌碼", text: "大戶籌碼" } },
       { type: "action", action: { type: "message", label: "🔥 營收爆發", text: "營收爆發" } },
       { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
       { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
@@ -254,6 +255,37 @@ function buildStockFlex(code, s, live, tradeDate) {
     bodyContents.push({
       type: "text",
       text: chipLines.join("\n"),
+      size: "xs",
+      color: "#334155",
+      margin: "xs",
+      wrap: true,
+    });
+  }
+
+  if (s.w && s.w.w4 !== undefined) {
+    const w = s.w;
+    const dStr = w.d && w.d.length === 8 ? `${w.d.slice(4, 6)}/${w.d.slice(6, 8)}` : "";
+    const wLines = [];
+    const d4Str = w.d4 !== null && w.d4 !== undefined ? ` (週 ${w.d4 > 0 ? "+" : ""}${w.d4}%)` : "";
+    const d10Str = w.d10 !== null && w.d10 !== undefined ? ` (週 ${w.d10 > 0 ? "+" : ""}${w.d10}%)` : "";
+    const dhStr = w.dh !== null && w.dh !== undefined ? ` (週 ${w.dh > 0 ? "+" : ""}${Number(w.dh).toLocaleString("en-US")})` : "";
+    wLines.push(`400張大戶：${w.w4}%${d4Str}`);
+    wLines.push(`千張大戶：${w.w10}%${d10Str}`);
+    wLines.push(`總股東人數：${Number(w.h || 0).toLocaleString("en-US")} 人${dhStr}`);
+    if (w.r10 !== undefined) wLines.push(`散戶(1~10張)：${w.r10}%`);
+    if (w.v) wLines.push(`籌碼診斷：${w.v}`);
+    bodyContents.push({ type: "separator", margin: "md" });
+    bodyContents.push({
+      type: "text",
+      text: `🐋 TDCC 集保大戶籌碼 (${dStr || "最新週報"})`,
+      size: "xs",
+      weight: "bold",
+      color: "#0284C7",
+      margin: "md",
+    });
+    bodyContents.push({
+      type: "text",
+      text: wLines.join("\n"),
       size: "xs",
       color: "#334155",
       margin: "xs",
@@ -1091,6 +1123,103 @@ function buildTournamentFlex(idx) {
   };
 }
 
+function buildWhaleFlex(idx) {
+  const ws = idx.whale_summary || {};
+  const dStr = ws.date && ws.date.length === 8 ? `${ws.date.slice(0, 4)}/${ws.date.slice(4, 6)}/${ws.date.slice(6, 8)}` : idx.trade_date;
+  const pStr = ws.prev_date && ws.prev_date.length === 8 ? `${ws.prev_date.slice(4, 6)}/${ws.prev_date.slice(6, 8)}` : "";
+
+  const makeListBubble = (title, sub, bg, titleCol, items) => {
+    const rows = (items || []).map((x, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "md",
+      paddingAll: "9px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: x.code, text: x.code },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6 },
+            { type: "text", text: `400張 ${x.d4 > 0 ? "+" : ""}${x.d4}%`, weight: "bold", size: "xs", color: x.d4 >= 0 ? "#DC2626" : "#059669", align: "end", flex: 4 },
+          ],
+        },
+        {
+          type: "text",
+          text: `${x.ind || "台股"} ｜ 千張 ${x.w10}% (${x.d10 > 0 ? "+" : ""}${x.d10}%) ｜ 股東 ${x.dh > 0 ? "+" : ""}${Number(x.dh || 0).toLocaleString("en-US")}`,
+          size: "xxs",
+          color: "#475569",
+          margin: "xs",
+          wrap: true,
+        },
+      ],
+    }));
+    if (!rows.length) {
+      rows.push({ type: "text", text: "尚無集保週變化資料", size: "xs", color: "#64748B" });
+    }
+    return {
+      type: "bubble",
+      size: "kilo",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "md" },
+          { type: "text", text: sub, color: "#CBD5E1", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+    };
+  };
+
+  const secRows = (ws.sectors || []).map((s, i) => ({
+    type: "box",
+    layout: "horizontal",
+    margin: i === 0 ? "none" : "sm",
+    contents: [
+      { type: "text", text: `${s.ind} (${s.cnt}檔)`, size: "xs", weight: "bold", color: "#0F172A", flex: 5 },
+      { type: "text", text: `400張 ${s.d4 > 0 ? "+" : ""}${s.d4}%`, size: "xs", weight: "bold", color: s.d4 >= 0 ? "#DC2626" : "#059669", align: "end", flex: 5 },
+    ],
+  }));
+
+  const bubbles = [
+    makeListBubble("🔥 >400張大戶急增 TOP 5", `TDCC ${dStr}${pStr ? ` vs ${pStr}` : ""}｜點個股看診股卡`, "#0C4A6E", "#7DD3FC", ws.top_w400),
+    makeListBubble("🐋 千張大戶急增 TOP 5", `TDCC ${dStr}｜千張級主力鎖碼榜`, "#1E1B4B", "#C4B5FD", ws.top_w1000),
+    makeListBubble("🚨 大戶狂倒避雷 TOP 5", `TDCC ${dStr}｜籌碼流向散戶警戒`, "#7F1D1D", "#FCA5A5", ws.top_dump),
+    {
+      type: "bubble",
+      size: "kilo",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#064E3B",
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: "🌊 產業類股大戶增持排行", color: "#6EE7B7", weight: "bold", size: "md" },
+          { type: "text", text: `TDCC ${dStr}｜>400張平均週變動`, color: "#A7F3D0", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "12px",
+        contents: secRows.length ? secRows : [{ type: "text", text: "尚無類股大戶資料", size: "xs", color: "#64748B" }],
+      },
+    },
+  ];
+
+  return {
+    type: "flex",
+    altText: `🐋 TDCC 集保大戶籌碼異動 (${dStr})`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -1173,6 +1302,8 @@ module.exports = async function handler(req, res) {
       msgObj = await buildMoneyFlowFlex(idx, forceLive);
     } else if (["主動ETF", "主動", "00981A", "買甚麼", "買什麼"].some((k) => qUpper.includes(k))) {
       msgObj = buildActiveEtfFlex(idx);
+    } else if (["大戶", "集保", "籌碼異動", "千張", "400張"].some((k) => q.includes(k))) {
+      msgObj = buildWhaleFlex(idx);
     } else if (["營收", "月增", "年增", "財報"].some((k) => q.includes(k))) {
       msgObj = buildRevenueGemsFlex(idx);
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
