@@ -440,9 +440,14 @@ function buildMarketFlex(idx) {
   const m = idx.market || {};
   const taiex = m.taiex || {};
   const inst = m.inst || {};
+  const br = m.breadth || {};
+  const breadthLine = br.total
+    ? `🌡️ 盤面溫度：上漲 ${br.up} ｜ 平盤 ${br.flat} ｜ 下跌 ${br.down}（漲停 ${br.limit_up} / 跌停 ${br.limit_down}）`
+    : null;
   const lines = [
     taiex.close ? `加權指數：${taiex.close} (${taiex.change || ""})` : null,
     taiex.volume ? `成交值：${taiex.volume}` : null,
+    breadthLine,
     inst.foreign ? `外資：${inst.foreign} ｜ 投信：${inst.trust || "--"}` : null,
     m.cash_level ? `🎯 總部建議現金水位：${m.cash_level}` : null,
     m.summary ? `\n${m.summary}` : null,

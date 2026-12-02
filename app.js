@@ -193,6 +193,57 @@ function renderMarginCardsHtml(md) {
   `;
 }
 
+function renderMarketBreadthHtml(b) {
+  if (!b || !b.total) return '';
+  const up = Number(b.up || 0);
+  const flat = Number(b.flat || 0);
+  const down = Number(b.down || 0);
+  const lu = Number(b.limit_up || 0);
+  const ld = Number(b.limit_down || 0);
+  const total = Math.max(1, up + flat + down);
+  const upPct = ((up / total) * 100).toFixed(1);
+  const flatPct = ((flat / total) * 100).toFixed(1);
+  const downPct = Math.max(0, 100 - Number(upPct) - Number(flatPct)).toFixed(1);
+
+  return `
+    <div style="background: linear-gradient(135deg, rgba(15,23,42,0.92), rgba(30,41,59,0.78)); border: 1px solid rgba(148,163,184,0.24); border-radius: 14px; padding: 14px 18px; margin: 12px 0 14px 0;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 10px;">
+        <span style="font-size: 13px; font-weight: 800; color: #e2e8f0;">
+          <i class="fa-solid fa-temperature-half" style="color: #f43f5e; margin-right: 6px;"></i>全市場騰落家數 ＆ 漲跌停溫度計
+        </span>
+        <span style="font-size: 11px; color: #94a3b8;">上市櫃合計 ${total.toLocaleString('zh-TW')} 檔（上漲 ${upPct}% ｜ 下跌 ${downPct}%）</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; text-align: center; margin-bottom: 12px;">
+        <div style="background: rgba(15,23,42,0.55); border-radius: 10px; padding: 8px 4px;">
+          <div style="font-size: 11px; color: #94a3b8; margin-bottom: 2px;">下跌</div>
+          <div style="font-size: 20px; font-weight: 900; color: #22c55e;">${down.toLocaleString('zh-TW')}<span style="font-size: 11px; margin-left: 2px;">檔</span></div>
+        </div>
+        <div style="background: rgba(15,23,42,0.55); border-radius: 10px; padding: 8px 4px;">
+          <div style="font-size: 11px; color: #94a3b8; margin-bottom: 2px;">平盤</div>
+          <div style="font-size: 20px; font-weight: 900; color: #94a3b8;">${flat.toLocaleString('zh-TW')}<span style="font-size: 11px; margin-left: 2px;">檔</span></div>
+        </div>
+        <div style="background: rgba(15,23,42,0.55); border-radius: 10px; padding: 8px 4px;">
+          <div style="font-size: 11px; color: #94a3b8; margin-bottom: 2px;">上漲</div>
+          <div style="font-size: 20px; font-weight: 900; color: #ef4444;">${up.toLocaleString('zh-TW')}<span style="font-size: 11px; margin-left: 2px;">檔</span></div>
+        </div>
+        <div style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.28); border-radius: 10px; padding: 8px 4px;">
+          <div style="font-size: 11px; color: #fca5a5; margin-bottom: 2px;">漲停</div>
+          <div style="font-size: 20px; font-weight: 900; color: #f43f5e;">${lu.toLocaleString('zh-TW')}<span style="font-size: 11px; margin-left: 2px;">檔</span></div>
+        </div>
+        <div style="background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.25); border-radius: 10px; padding: 8px 4px;">
+          <div style="font-size: 11px; color: #86efac; margin-bottom: 2px;">跌停</div>
+          <div style="font-size: 20px; font-weight: 900; color: #4ade80;">${ld.toLocaleString('zh-TW')}<span style="font-size: 11px; margin-left: 2px;">檔</span></div>
+        </div>
+      </div>
+      <div style="display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: rgba(15,23,42,0.8);">
+        <div style="width: ${upPct}%; background: linear-gradient(90deg, #ef4444, #f43f5e);" title="上漲 ${upPct}%"></div>
+        <div style="width: ${flatPct}%; background: #94a3b8;" title="平盤 ${flatPct}%"></div>
+        <div style="width: ${downPct}%; background: linear-gradient(90deg, #16a34a, #22c55e);" title="下跌 ${downPct}%"></div>
+      </div>
+    </div>
+  `;
+}
+
 // 渲染大盤行情與籌碼 TOP10 面板
 function renderMarketOverview(container, m) {
   const inst = m.institutions || {};
@@ -251,6 +302,8 @@ function renderMarketOverview(container, m) {
         <div class="inst-sub">${inst.total_note || '三大法人合計動向'}</div>
       </div>
     </div>
+
+    ${renderMarketBreadthHtml(m.market_breadth)}
 
     ${renderMarginCardsHtml(m.margin_data)}
 
