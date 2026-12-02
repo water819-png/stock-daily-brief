@@ -90,6 +90,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
       { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
       { type: "action", action: { type: "message", label: "💎 CB雷達", text: "CB" } },
+      { type: "action", action: { type: "message", label: "🎯 CBAS", text: "CBAS" } },
       { type: "action", action: { type: "message", label: "🚀 興櫃飆股", text: "興櫃" } },
       { type: "action", action: { type: "message", label: "💰 千萬模擬倉", text: "模擬倉" } },
     ],
@@ -1334,6 +1335,86 @@ function buildWhaleFlex(idx) {
   };
 }
 
+function buildCbasFlex(idx) {
+  const list = idx.cbas_top || [];
+  if (!list.length) {
+    return { type: "text", text: "尚無元大 CBAS 狙擊池資料。", quickReply: quickReplyItems() };
+  }
+  const makeCard = (title, sub, bg, items, offset) => {
+    const rows = items.map((x, i) => {
+      const trigStr = (x.triggers || []).join(" · ");
+      const warnStr = (x.warnings || []).length ? ` ｜ ${x.warnings[0]}` : "";
+      const premK = x.prem_ntd ? `${(Number(x.prem_ntd) / 1000).toFixed(1)}萬` : "--";
+      return {
+        type: "box",
+        layout: "vertical",
+        margin: i === 0 ? "none" : "sm",
+        paddingAll: "9px",
+        backgroundColor: "#F8FAFC",
+        cornerRadius: "8px",
+        action: { type: "message", label: x.stock_code, text: x.stock_code },
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            contents: [
+              { type: "text", text: `${offset + i + 1}. ${x.cb_name} (${x.cb_code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+              { type: "text", text: `${x.score}分 · ${x.cb_price}元`, weight: "bold", size: "xs", color: "#B45309", align: "end", flex: 4, adjustMode: "shrink-to-fit" },
+            ],
+          },
+          {
+            type: "text",
+            text: `權利金約 ${premK} (${x.lev}x) ｜ 賣回 ${x.put_date || "--"} ｜ 母股 ${x.stock_name} ${fmtSigned(x.stock_chg, "%")}`,
+            size: "xxs",
+            color: "#334155",
+            margin: "xs",
+            wrap: true,
+          },
+          ...(trigStr || warnStr ? [{
+            type: "text",
+            text: `${trigStr}${warnStr}`,
+            size: "xxs",
+            weight: "bold",
+            color: warnStr ? "#DC2626" : "#0369A1",
+            margin: "xs",
+            wrap: true,
+          }] : []),
+        ],
+      };
+    });
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: "#FEF3C7", weight: "bold", size: "md" },
+          { type: "text", text: sub, color: "#CBD5E1", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "11px", contents: rows },
+    };
+  };
+
+  const dt = idx.cbas_date || idx.cb_date || idx.trade_date;
+  const cnt = idx.cbas_pool_count || 49;
+  const bubbles = [
+    makeCard(`🎯 元大 CBAS 狙擊 TOP 5`, `可買池 ${cnt} 檔 (${dt}) ｜ 點選查母股診股卡`, "#1E3A8A", list.slice(0, 5), 0),
+  ];
+  if (list.length > 5) {
+    bubbles.push(makeCard(`🎯 元大 CBAS 觀察 #6～#10`, `5維評分：性價比＋突破＋主流＋籌碼＋營收`, "#312E81", list.slice(5, 10), 5));
+  }
+  return {
+    type: "flex",
+    altText: `🎯 元大 CBAS 狙擊 TOP ${list.length} (${dt})`,
+    quickReply: quickReplyItems(),
+    contents: bubbles.length > 1 ? { type: "carousel", contents: bubbles } : bubbles[0],
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -1431,6 +1512,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildTop3Flex(idx);
     } else if (["黑馬", "雷達"].some((k) => q.includes(k))) {
       msgObj = buildDarkHorseFlex(idx);
+    } else if (["CBAS", "選擇權", "百元價"].some((k) => qUpper.includes(k))) {
+      msgObj = buildCbasFlex(idx);
     } else if (["CB", "可轉債"].some((k) => qUpper.includes(k))) {
       msgObj = buildCbFlex(idx);
     } else if (["興櫃", "ESB"].some((k) => qUpper.includes(k))) {
