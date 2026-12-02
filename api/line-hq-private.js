@@ -143,6 +143,46 @@ function buildStockFlex(code, s, live, tradeDate) {
     });
   }
 
+  // 若處於官方正式公告 ETF 換股調倉窗口，於價位區正上方顯示醒目橫幅（到期自動隱藏）
+  const twTodayIso = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const activeReb = (s.er || []).filter((x) => !x.end_iso || twTodayIso <= x.end_iso);
+  if (activeReb.length > 0) {
+    for (const rb of activeReb) {
+      const isDel = rb.act === "del";
+      const dayNote = rb.days > 1 ? `分 ${rb.days} 日${isDel ? "出清" : "調倉"}` : "單日調倉";
+      bodyContents.push({
+        type: "box",
+        layout: "vertical",
+        margin: "md",
+        paddingAll: "9px",
+        backgroundColor: isDel ? "#FEF2F2" : "#EFF6FF",
+        borderColor: isDel ? "#FCA5A5" : "#93C5FD",
+        borderWidth: "1px",
+        cornerRadius: "8px",
+        contents: [
+          {
+            type: "text",
+            text: isDel
+              ? `🚨 官方換股賣壓警戒：${rb.etf} 正式剔除`
+              : `📣 官方換股買盤中：${rb.etf} 正式納入`,
+            size: "xs",
+            weight: "bold",
+            color: isDel ? "#B91C1C" : "#1D4ED8",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: `調倉期 ${rb.start}～${rb.end}（${dayNote}）｜到期自動消失`,
+            size: "xxs",
+            color: isDel ? "#991B1B" : "#1E40AF",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      });
+    }
+  }
+
   if (s.bl > 0 && s.tp > 0) {
     bodyContents.push({ type: "separator", margin: "md" });
     bodyContents.push({
