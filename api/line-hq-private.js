@@ -246,31 +246,57 @@ function buildStockFlex(code, s, live, tradeDate) {
     }
   }
 
-  if (s.ta) {
+  if (s.ta || s.kd || (s.fm && s.fm.length)) {
     const taLines = [];
-    if (s.ta.tr) taLines.push(`趨勢：${s.ta.tr}`);
-    if (s.ta.kc) taLines.push(`關鍵K：${s.ta.kc}`);
-    else if (s.ta.df) taLines.push(`關鍵K防守：${s.ta.df} 元`);
-    if (s.ta.mc) taLines.push(`MACD：${s.ta.mc}`);
-    if (s.ta.ma) taLines.push(`均線：${s.ta.ma}`);
-    if (taLines.length > 0) {
+    if (s.ta?.tr) taLines.push(`趨勢：${s.ta.tr}`);
+    if (s.ta?.kc) taLines.push(`關鍵K：${s.ta.kc}`);
+    else if (s.ta?.df) taLines.push(`關鍵K防守：${s.ta.df} 元`);
+    if (s.ta?.mc) taLines.push(`MACD：${s.ta.mc}`);
+    if (s.kd && s.kd.k !== undefined) taLines.push(`KD(9,3,3)：K ${s.kd.k} / D ${s.kd.d}`);
+    if (s.ta?.ma) taLines.push(`均線：${s.ta.ma}`);
+    if (taLines.length > 0 || (s.fm && s.fm.length)) {
       bodyContents.push({ type: "separator", margin: "md" });
       bodyContents.push({
         type: "text",
-        text: `📈 實戰技術結構 (技術分 ${s.ta.sc ?? "--"}/100)`,
+        text: `📈 實戰技術結構 (技術分 ${s.ta?.sc ?? "--"}/100)`,
         size: "xs",
         weight: "bold",
         color: "#7C3AED",
         margin: "md",
       });
-      bodyContents.push({
-        type: "text",
-        text: taLines.join("\n"),
-        size: "xs",
-        color: "#334155",
-        margin: "xs",
-        wrap: true,
-      });
+      if (s.fm && s.fm.length) {
+        const isBearFm = s.fm.some((t) => t.includes("🚨") || t.includes("💀") || t.includes("頂背離") || t.includes("死亡交叉"));
+        bodyContents.push({
+          type: "box",
+          layout: "vertical",
+          margin: "xs",
+          paddingAll: "7px",
+          backgroundColor: isBearFm ? "#FEF2F2" : "#ECFDF5",
+          borderColor: isBearFm ? "#FCA5A5" : "#6EE7B7",
+          borderWidth: "1px",
+          cornerRadius: "6px",
+          contents: [
+            {
+              type: "text",
+              text: `⚡ 快勢盤訊號：${s.fm.join("\n")}`,
+              size: "xxs",
+              weight: "bold",
+              color: isBearFm ? "#B91C1C" : "#047857",
+              wrap: true,
+            },
+          ],
+        });
+      }
+      if (taLines.length > 0) {
+        bodyContents.push({
+          type: "text",
+          text: taLines.join("\n"),
+          size: "xs",
+          color: "#334155",
+          margin: "xs",
+          wrap: true,
+        });
+      }
     }
   }
 
@@ -1579,6 +1605,80 @@ function buildMorningFlex(idx) {
   };
 }
 
+function buildFastMovesFlex(idx) {
+  const fm = idx.fast_moves || {};
+  const dt = fm.date || idx.trade_date;
+  const makeCard = (title, sub, bg, titleCol, items, isBear) => {
+    const rows = (items || []).slice(0, 5).map((x, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "9px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: x.code, text: x.code },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+            { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#059669", align: "end", flex: 4, adjustMode: "shrink-to-fit" },
+          ],
+        },
+        {
+          type: "text",
+          text: `K ${x.k} / D ${x.d} ｜ DIF ${x.dif}`,
+          size: "xxs",
+          color: "#475569",
+          margin: "xs",
+        },
+        ...(x.sig ? [{
+          type: "text",
+          text: x.sig,
+          size: "xxs",
+          weight: "bold",
+          color: isBear ? "#B91C1C" : "#047857",
+          margin: "xs",
+          wrap: true,
+        }] : []),
+      ],
+    }));
+    if (!rows.length) {
+      rows.push({ type: "text", text: "今日掃描池中暫無符合標的", size: "xs", color: "#64748B" });
+    }
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "md" },
+          { type: "text", text: sub, color: "#CBD5E1", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "11px", contents: rows },
+    };
+  };
+
+  const bubbles = [
+    makeCard("🌟 多方快勢：KD 波段底背離", `掃描 ${fm.scanned || 0} 檔 (${dt})｜股價破底但KD墊高`, "#065F46", "#A7F3D0", fm.kd_bull, false),
+    makeCard("🔥 多方快勢：MACD 零軸上金叉", `掃描 ${fm.scanned || 0} 檔 (${dt})｜主升段加速訊號`, "#1E3A8A", "#BFDBFE", fm.macd_bull, false),
+    makeCard("🚨 空方警戒：KD 波段頂背離", `掃描 ${fm.scanned || 0} 檔 (${dt})｜股價創高但KD轉弱`, "#7F1D1D", "#FECACA", fm.kd_bear, true),
+    makeCard("💀 空方警戒：MACD 零軸下死叉", `掃描 ${fm.scanned || 0} 檔 (${dt})｜弱勢加速下殺防範`, "#450A0A", "#FCA5A5", fm.macd_bear, true),
+  ];
+
+  return {
+    type: "flex",
+    altText: `⚡ 快勢盤訊號雷達：KD 頂底背離 ＆ MACD 零軸交叉 (${dt})`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -1658,6 +1758,8 @@ module.exports = async function handler(req, res) {
     let msgObj;
     if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
       msgObj = buildMorningFlex(idx);
+    } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
+      msgObj = buildFastMovesFlex(idx);
     } else if (["資金流向", "主流", "族群", "資金"].some((k) => q.includes(k))) {
       const forceLive = q.includes("盤中") || q.includes("即時");
       msgObj = await buildMoneyFlowFlex(idx, forceLive);
