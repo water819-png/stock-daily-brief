@@ -92,7 +92,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
       { type: "action", action: { type: "message", label: "💎 CB雷達", text: "CB" } },
       { type: "action", action: { type: "message", label: "🎯 CBAS", text: "CBAS" } },
-      { type: "action", action: { type: "message", label: "💰 千萬模擬倉", text: "模擬倉" } },
+      { type: "action", action: { type: "message", label: "⚡ 快勢背離", text: "背離" } },
     ],
   };
 }
