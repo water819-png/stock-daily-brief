@@ -139,65 +139,10 @@ function buildStockFlex(code, s, live, tradeDate) {
     });
   }
 
-  // Objective Valuation & Technical Reference Levels (純統計公式與技術位階，無買賣指令)
-  if (s.bl > 0 && s.tp > 0) {
-    bodyContents.push({ type: "separator", margin: "md" });
-    bodyContents.push({
-      type: "text",
-      text: "📐 歷史估值統計與技術位階參考",
-      size: "xs",
-      weight: "bold",
-      color: "#1E40AF",
-      margin: "md",
-    });
-    bodyContents.push({
-      type: "box",
-      layout: "vertical",
-      margin: "sm",
-      spacing: "xs",
-      contents: [
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: "歷史 PE 區間 (低/中/高)", size: "xs", color: "#64748B", flex: 5 },
-            { type: "text", text: `${s.cp} / ${s.fp} / ${s.ep}`, size: "xs", weight: "bold", color: "#334155", align: "end", flex: 5 },
-          ],
-        },
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: "上方壓力參考 (區間上緣)", size: "xs", color: "#64748B", flex: 5 },
-            { type: "text", text: `${s.tp} 元`, size: "xs", weight: "bold", color: "#B45309", align: "end", flex: 5 },
-          ],
-        },
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: "均線／回測支撐區參考", size: "xs", color: "#64748B", flex: 5 },
-            { type: "text", text: `${s.bl} ~ ${s.bh} 元`, size: "xs", weight: "bold", color: "#059669", align: "end", flex: 5 },
-          ],
-        },
-        {
-          type: "box",
-          layout: "horizontal",
-          contents: [
-            { type: "text", text: "下方技術面關鍵低點", size: "xs", color: "#64748B", flex: 5 },
-            { type: "text", text: `${s.sl} 元`, size: "xs", weight: "bold", color: "#DC2626", align: "end", flex: 5 },
-          ],
-        },
-      ],
-    });
-  }
-
-  // Technical Analysis (if cached)
+  // Technical Analysis (if cached — 純公開技術指標客觀狀態，不含任何衍生價位參考)
   if (s.ta) {
     const taLines = [];
     if (s.ta.tr) taLines.push(`趨勢型態：${s.ta.tr}`);
-    if (s.ta.kc) taLines.push(`關鍵K棒：${s.ta.kc}`);
-    else if (s.ta.df) taLines.push(`關鍵K低點參考：${s.ta.df} 元`);
     if (s.ta.mc) taLines.push(`MACD：${s.ta.mc}`);
     if (s.ta.ma) taLines.push(`均線排列：${s.ta.ma}`);
     if (taLines.length > 0) {
@@ -312,36 +257,51 @@ function buildTop3Flex(idx) {
   if (!picks.length) {
     return { type: "text", text: "今日尚未完成盤後多因子量化篩選，請於盤後更新後再查詢。", quickReply: quickReplyItems() };
   }
-  const rows = picks.map((p, i) => ({
-    type: "box",
-    layout: "vertical",
-    margin: i === 0 ? "none" : "md",
-    paddingAll: "10px",
-    backgroundColor: "#F8FAFC",
-    cornerRadius: "8px",
-    action: { type: "message", label: `${p.name}(${p.code})`, text: String(p.code) },
-    contents: [
-      {
-        type: "box",
-        layout: "horizontal",
-        contents: [
-          { type: "text", text: `${i + 1}. ${p.name} (${p.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
-          { type: "text", text: `${p.close} (${fmtSigned(p.chg, "%")})`, weight: "bold", size: "xs", color: p.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
-        ],
-      },
-      {
-        type: "text",
-        text: `支撐區：${p.entry || "--"} ｜ 上緣參考：${p.target || "--"} ｜ 技術低點：${p.stop || "--"}`,
-        size: "xxs",
-        color: "#334155",
-        margin: "xs",
-        wrap: true,
-      },
-      ...(p.tech_score
-        ? [{ type: "text", text: `技術指標分 ${p.tech_score}/100${p.defense ? ` ｜ 關鍵K低點 ${p.defense}元` : ""}`, size: "xxs", color: "#7C3AED", margin: "xs" }]
-        : []),
-    ],
-  }));
+  const rows = picks.map((p, i) => {
+    const st = idx.stocks?.[String(p.code)] || {};
+    const statParts = [];
+    if (st.pe) statParts.push(`PE ${st.pe}x`);
+    if (st.dy) statParts.push(`殖利率 ${st.dy}%`);
+    if (st.yoy !== undefined && st.yoy !== null) statParts.push(`月營收 YoY ${fmtSigned(st.yoy, "%")}`);
+    const chipParts = [];
+    if (st.fl !== undefined) chipParts.push(`外資 ${fmtSigned(st.fl, "張")}`);
+    if (st.tl !== undefined) chipParts.push(`投信 ${fmtSigned(st.tl, "張")}`);
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "md",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: `${p.name}(${p.code})`, text: String(p.code) },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${i + 1}. ${p.name} (${p.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+            { type: "text", text: `${p.close} (${fmtSigned(p.chg, "%")})`, weight: "bold", size: "xs", color: p.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
+          ],
+        },
+        ...(statParts.length ? [{
+          type: "text",
+          text: statParts.join(" ｜ "),
+          size: "xxs",
+          color: "#334155",
+          margin: "xs",
+          wrap: true,
+        }] : []),
+        ...(chipParts.length ? [{
+          type: "text",
+          text: chipParts.join(" ｜ "),
+          size: "xxs",
+          color: "#0369A1",
+          margin: "xs",
+          wrap: true,
+        }] : []),
+      ],
+    };
+  });
 
   return {
     type: "flex",
@@ -384,9 +344,14 @@ function buildMarketFlex(idx) {
   const m = idx.market || {};
   const taiex = m.taiex || {};
   const inst = m.inst || {};
+  const br = m.breadth || {};
+  const breadthLine = br.total
+    ? `🌡️ 全市場騰落：上漲 ${br.up} ｜ 平盤 ${br.flat} ｜ 下跌 ${br.down}（漲停 ${br.limit_up} / 跌停 ${br.limit_down}）`
+    : null;
   const lines = [
     taiex.close ? `加權指數：${taiex.close} (${taiex.change || ""})` : null,
     taiex.volume ? `成交值：${taiex.volume}` : null,
+    breadthLine,
     inst.foreign ? `外資：${inst.foreign} ｜ 投信：${inst.trust || "--"}` : null,
     m.summary ? `\n${m.summary}` : null,
   ].filter(Boolean);
@@ -447,44 +412,50 @@ function buildDarkHorseFlex(idx) {
   if (!list.length) {
     return { type: "text", text: "目前尚無量價異動快篩快取資料，請先於盤後更新。", quickReply: quickReplyItems() };
   }
-  const rows = list.slice(0, 5).map((x, i) => ({
-    type: "box",
-    layout: "vertical",
-    margin: i === 0 ? "none" : "sm",
-    paddingAll: "10px",
-    backgroundColor: "#F8FAFC",
-    cornerRadius: "8px",
-    action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
-    contents: [
-      {
-        type: "box",
-        layout: "horizontal",
-        contents: [
-          { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
-          { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
-        ],
-      },
-      {
-        type: "text",
-        text: `因子分 ${x.score || "--"}${x.tech_score ? ` ｜ 技術分 ${x.tech_score}/100` : ""}${x.tag ? ` ｜ ${x.tag}` : ""}`,
-        size: "xxs",
-        color: "#7C3AED",
-        weight: "bold",
-        margin: "xs",
-        wrap: true,
-      },
-      ...(x.buy_zone || x.stop_loss
-        ? [{
-            type: "text",
-            text: `支撐區參考：${x.buy_zone || "--"} ｜ 技術低點：${x.stop_loss || "--"}`,
-            size: "xxs",
-            color: "#334155",
-            margin: "xs",
-            wrap: true,
-          }]
-        : []),
-    ],
-  }));
+  const rows = list.slice(0, 5).map((x, i) => {
+    const st = idx.stocks?.[String(x.code)] || {};
+    const statParts = [];
+    if (st.pe) statParts.push(`PE ${st.pe}x`);
+    if (st.yoy !== undefined && st.yoy !== null) statParts.push(`月營收 YoY ${fmtSigned(st.yoy, "%")}`);
+    if (st.fl !== undefined) statParts.push(`外資 ${fmtSigned(st.fl, "張")}`);
+    if (st.tl !== undefined) statParts.push(`投信 ${fmtSigned(st.tl, "張")}`);
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: `${x.name}(${x.code})`, text: String(x.code) },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${i + 1}. ${x.name} (${x.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+            { type: "text", text: `${x.close} (${fmtSigned(x.chg, "%")})`, weight: "bold", size: "xs", color: x.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 5 },
+          ],
+        },
+        ...(x.tag ? [{
+          type: "text",
+          text: `條件標記：${x.tag}`,
+          size: "xxs",
+          color: "#7C3AED",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        }] : []),
+        ...(statParts.length ? [{
+          type: "text",
+          text: statParts.join(" ｜ "),
+          size: "xxs",
+          color: "#334155",
+          margin: "xs",
+          wrap: true,
+        }] : []),
+      ],
+    };
+  });
 
   return {
     type: "flex",
