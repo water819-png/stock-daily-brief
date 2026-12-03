@@ -84,8 +84,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "📊 盤後大盤數據", text: "大盤" } },
       { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "多因子" } },
       { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "量價快篩" } },
-      { type: "action", action: { type: "message", label: "🔍 台積電 2330", text: "2330" } },
-      { type: "action", action: { type: "message", label: "🔍 鴻海 2317", text: "2317" } },
+      { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
     ],
   };
 }
@@ -659,6 +658,100 @@ function buildMorningFlex(idx) {
   };
 }
 
+function buildCalendarFlex(idx) {
+  const evs = idx.calendar_events || [];
+  if (!evs.length) {
+    return { type: "text", text: "尚無近期公開財經行事曆資料。", quickReply: quickReplyItems() };
+  }
+  const rows = evs.slice(0, 7).map((e, i) => {
+    const flag = e.market === "美股" ? "🇺🇸" : e.market === "台股" ? "🇹🇼" : "🌐";
+    const dateColor = e.market === "美股" ? "#1D4ED8" : "#B45309";
+    const headerContents = [
+      {
+        type: "text",
+        text: `${flag} ${e.date || "--"}`,
+        weight: "bold",
+        size: "xs",
+        color: dateColor,
+        flex: 6,
+        adjustMode: "shrink-to-fit",
+      },
+    ];
+    if (e.tag) {
+      headerContents.push({
+        type: "text",
+        text: String(e.tag),
+        size: "xxs",
+        weight: "bold",
+        color: "#7C3AED",
+        align: "end",
+        flex: 4,
+        adjustMode: "shrink-to-fit",
+      });
+    }
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "8px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "6px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: headerContents,
+        },
+        {
+          type: "text",
+          text: String(e.title || "公開財經日程"),
+          size: "xs",
+          color: "#0F172A",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+      ],
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: "📅 台美股近期重大焦點行事曆",
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#312E81",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "📅 台美股近期重大焦點行事曆", color: "#E0E7FF", weight: "bold", size: "lg" },
+          { type: "text", text: "公開財經日程彙整（美股數據・央行會議・ETF 定審）", color: "#C7D2FE", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "text",
+            text: "魔球量化數據工具 ｜ 本訊息為公開財經日程彙整，無買賣推介之意",
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+            wrap: true,
+          },
+        ],
+      },
+    },
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -728,6 +821,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildTop3Flex(idx);
     } else if (["量價快篩", "量價異動", "量價異動快篩", "量價"].includes(q)) {
       msgObj = buildDarkHorseFlex(idx);
+    } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
+      msgObj = buildCalendarFlex(idx);
     } else {
       // 嘗試比對代號（4~6碼英數字）或股票名稱
       const codeMatch = qUpper.match(/^([0-9]{4,6}[A-Z]?)$/);
@@ -770,7 +865,8 @@ module.exports = async function handler(req, res) {
             `• 早報 ➔ 國際美股收盤與財經快訊速覽\n` +
             `• 大盤 ➔ 盤後大盤與三大法人公開統計\n` +
             `• 多因子 ➔ 公開財報與籌碼多因子快篩\n` +
-            `• 量價快篩 ➔ 量價與營收異動條件快篩\n\n` +
+            `• 量價快篩 ➔ 量價與營收異動條件快篩\n` +
+            `• 近期焦點 ➔ 台美股近期重大財經行事曆\n\n` +
             `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），無任何買賣推介之意。`,
           quickReply: quickReplyItems(),
         };
