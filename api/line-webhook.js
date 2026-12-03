@@ -80,6 +80,7 @@ async function fetchLiveYahooQuote(code, market) {
 function quickReplyItems() {
   return {
     items: [
+      { type: "action", action: { type: "message", label: "🌅 今日早報", text: "早報" } },
       { type: "action", action: { type: "message", label: "📊 今日大盤數據", text: "大盤" } },
       { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "TOP3" } },
       { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "黑馬" } },
@@ -522,6 +523,104 @@ function buildDarkHorseFlex(idx) {
   };
 }
 
+function buildMorningFlex(idx) {
+  const mb = idx.morning_brief || {};
+  if (!mb.date && !(mb.headlines || []).length) {
+    return { type: "text", text: "尚無最新早盤國際行情摘要，請稍後再試。", quickReply: quickReplyItems() };
+  }
+  const contents = [];
+  if (mb.theme) {
+    contents.push({
+      type: "text",
+      text: mb.theme,
+      size: "xs",
+      weight: "bold",
+      color: "#0F172A",
+      wrap: true,
+    });
+  }
+  const usRows = (mb.us_rows || []).slice(0, 5);
+  if (usRows.length) {
+    contents.push({ type: "separator", margin: "md" });
+    contents.push({
+      type: "text",
+      text: "🌐 昨夜美股與宏觀公開指標",
+      size: "xs",
+      weight: "bold",
+      color: "#1E40AF",
+      margin: "md",
+    });
+    for (const r of usRows) {
+      contents.push({
+        type: "text",
+        text: `• ${r.k}：${r.v}`,
+        size: "xxs",
+        color: "#334155",
+        margin: "xs",
+        wrap: true,
+      });
+    }
+  }
+  const heads = (mb.headlines || []).slice(0, 4);
+  if (heads.length) {
+    contents.push({ type: "separator", margin: "md" });
+    contents.push({
+      type: "text",
+      text: "📰 今日國際與台股焦點快訊",
+      size: "xs",
+      weight: "bold",
+      color: "#B45309",
+      margin: "md",
+    });
+    heads.forEach((h, i) => {
+      contents.push({
+        type: "text",
+        text: `${i + 1}. ${h}`,
+        size: "xxs",
+        color: "#334155",
+        margin: "xs",
+        wrap: true,
+      });
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: `🌅 國際行情與早盤焦點速覽 (${mb.date || idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#92400E",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: `🌅 今日早盤國際行情速覽 (${mb.date || idx.trade_date})`, color: "#FEF3C7", weight: "bold", size: "md", wrap: true },
+          { type: "text", text: "公開市場美股收盤與財經快訊整理", color: "#FDE68A", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "text",
+            text: "魔球量化數據工具 ｜ 本訊息為公開財經資訊彙整，無買賣推介之意，投資請自負風險",
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+            wrap: true,
+          },
+        ],
+      },
+    },
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -583,7 +682,9 @@ module.exports = async function handler(req, res) {
     const qUpper = q.toUpperCase();
     let msgObj;
 
-    if (["大盤", "盤勢", "市場", "行情"].includes(q)) {
+    if (["早報", "今日早報", "美股", "開盤"].some((k) => q.includes(k))) {
+      msgObj = buildMorningFlex(idx);
+    } else if (["大盤", "盤勢", "市場", "行情"].includes(q)) {
       msgObj = buildMarketFlex(idx);
     } else if (["TOP3", "TOP 3", "精選", "推薦"].includes(qUpper)) {
       msgObj = buildTop3Flex(idx);

@@ -80,6 +80,7 @@ async function fetchLiveYahooQuote(code, market) {
 function quickReplyItems() {
   return {
     items: [
+      { type: "action", action: { type: "message", label: "🌅 今日早報", text: "早報" } },
       { type: "action", action: { type: "message", label: "📊 大盤戰情", text: "大盤" } },
       { type: "action", action: { type: "message", label: "🌊 資金流向", text: "資金流向" } },
       { type: "action", action: { type: "message", label: "🎯 主動ETF", text: "主動ETF" } },
@@ -91,7 +92,6 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
       { type: "action", action: { type: "message", label: "💎 CB雷達", text: "CB" } },
       { type: "action", action: { type: "message", label: "🎯 CBAS", text: "CBAS" } },
-      { type: "action", action: { type: "message", label: "🚀 興櫃飆股", text: "興櫃" } },
       { type: "action", action: { type: "message", label: "💰 千萬模擬倉", text: "模擬倉" } },
     ],
   };
@@ -1460,6 +1460,125 @@ function buildCbasFlex(idx) {
   };
 }
 
+function buildMorningFlex(idx) {
+  const mb = idx.morning_brief || {};
+  if (!mb.date && !(mb.headlines || []).length) {
+    return { type: "text", text: "尚無最新 VIP 開盤早報資料。", quickReply: quickReplyItems() };
+  }
+  const c1Body = [];
+  if (mb.theme) {
+    c1Body.push({ type: "text", text: mb.theme, size: "xs", weight: "bold", color: "#0F172A", wrap: true });
+  }
+  const usRows = (mb.us_rows || []).slice(0, 6);
+  if (usRows.length) {
+    c1Body.push({ type: "separator", margin: "md" });
+    c1Body.push({ type: "text", text: "🌐 昨夜美股 ＆ 全球多空溫度計", size: "xs", weight: "bold", color: "#1E40AF", margin: "md" });
+    for (const r of usRows) {
+      c1Body.push({
+        type: "text",
+        text: `• ${r.k}：${r.v}`,
+        size: "xxs",
+        color: "#334155",
+        margin: "xs",
+        wrap: true,
+      });
+    }
+  }
+  const heads = (mb.headlines || []).slice(0, 4);
+  if (heads.length) {
+    c1Body.push({ type: "separator", margin: "md" });
+    c1Body.push({ type: "text", text: "📰 今日核心頭條", size: "xs", weight: "bold", color: "#B45309", margin: "md" });
+    heads.forEach((h, i) => {
+      c1Body.push({ type: "text", text: `${i + 1}. ${h}`, size: "xxs", color: "#334155", margin: "xs", wrap: true });
+    });
+  }
+
+  const card1 = {
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#92400E",
+      paddingAll: "13px",
+      contents: [
+        { type: "text", text: `🌅 VIP 開盤早報 (${mb.date || idx.trade_date})`, color: "#FEF3C7", weight: "bold", size: "md" },
+        { type: "text", text: "美股收盤與今日焦點 ｜ 右滑看開盤防線與融資雷達", color: "#FDE68A", size: "xxs", margin: "xs" },
+      ],
+    },
+    body: { type: "box", layout: "vertical", paddingAll: "12px", contents: c1Body },
+  };
+
+  const c2Body = [];
+  if (mb.discipline) {
+    c2Body.push({
+      type: "box",
+      layout: "vertical",
+      paddingAll: "9px",
+      backgroundColor: "#FEF3C7",
+      cornerRadius: "8px",
+      contents: [
+        { type: "text", text: "🛡️ 今日開盤最重要紀律", size: "xs", weight: "bold", color: "#92400E" },
+        { type: "text", text: mb.discipline, size: "xxs", color: "#78350F", margin: "xs", wrap: true },
+      ],
+    });
+  }
+  if (mb.margin_traps) {
+    c2Body.push({
+      type: "box",
+      layout: "vertical",
+      margin: "md",
+      paddingAll: "9px",
+      backgroundColor: "#FEF2F2",
+      cornerRadius: "8px",
+      contents: [
+        { type: "text", text: "🚨 融資接刀雷區（融資大增＋法人大賣）", size: "xs", weight: "bold", color: "#B91C1C" },
+        { type: "text", text: mb.margin_traps, size: "xxs", color: "#7F1D1D", margin: "xs", wrap: true },
+      ],
+    });
+  }
+  if (mb.margin_cleans) {
+    c2Body.push({
+      type: "box",
+      layout: "vertical",
+      margin: "md",
+      paddingAll: "9px",
+      backgroundColor: "#ECFDF5",
+      cornerRadius: "8px",
+      contents: [
+        { type: "text", text: "💎 籌碼洗淨黃金股（融資大減＋法人承接）", size: "xs", weight: "bold", color: "#047857" },
+        { type: "text", text: mb.margin_cleans, size: "xxs", color: "#065F46", margin: "xs", wrap: true },
+      ],
+    });
+  }
+
+  const bubbles = [card1];
+  if (c2Body.length) {
+    bubbles.push({
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#1E3A8A",
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: "🛡️ 開盤紀律 ＆ 昨晚融資雷達", color: "#DBEAFE", weight: "bold", size: "md" },
+          { type: "text", text: `總裁專線限定 (${mb.date || idx.trade_date})`, color: "#93C5FD", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: c2Body },
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: `🌅 VIP 開盤前瞻早報 (${mb.date || idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: bubbles.length > 1 ? { type: "carousel", contents: bubbles } : card1,
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -1537,7 +1656,9 @@ module.exports = async function handler(req, res) {
     }
 
     let msgObj;
-    if (["資金流向", "主流", "族群", "資金"].some((k) => q.includes(k))) {
+    if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
+      msgObj = buildMorningFlex(idx);
+    } else if (["資金流向", "主流", "族群", "資金"].some((k) => q.includes(k))) {
       const forceLive = q.includes("盤中") || q.includes("即時");
       msgObj = await buildMoneyFlowFlex(idx, forceLive);
     } else if (["主動ETF", "主動", "00981A", "買甚麼", "買什麼"].some((k) => qUpper.includes(k))) {
