@@ -81,9 +81,9 @@ function quickReplyItems() {
   return {
     items: [
       { type: "action", action: { type: "message", label: "🌅 今日早報", text: "早報" } },
-      { type: "action", action: { type: "message", label: "📊 今日大盤數據", text: "大盤" } },
-      { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "TOP3" } },
-      { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "黑馬" } },
+      { type: "action", action: { type: "message", label: "📊 盤後大盤數據", text: "大盤" } },
+      { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "多因子" } },
+      { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "量價快篩" } },
       { type: "action", action: { type: "message", label: "🔍 台積電 2330", text: "2330" } },
       { type: "action", action: { type: "message", label: "🔍 鴻海 2317", text: "2317" } },
     ],
@@ -99,7 +99,7 @@ function fmtSigned(val, unit = "") {
 function buildStockFlex(code, s, live, tradeDate) {
   const price = live ? live.price : s.p;
   const chg = live ? live.chgPct : s.c;
-  const priceLabel = live ? "⚡ 即時報價" : `📅 收盤 (${tradeDate})`;
+  const priceLabel = live ? "⏱️ 延遲參考價 (非即時)" : `📅 官方盤後收盤 (${tradeDate})`;
   const chgColor = chg > 0 ? "#DC2626" : chg < 0 ? "#16A34A" : "#475569";
   const headerBg = "#0F172A";
 
@@ -686,9 +686,9 @@ module.exports = async function handler(req, res) {
       msgObj = buildMorningFlex(idx);
     } else if (["大盤", "盤勢", "市場", "行情"].includes(q)) {
       msgObj = buildMarketFlex(idx);
-    } else if (["TOP3", "TOP 3", "精選", "推薦"].includes(qUpper)) {
+    } else if (["多因子", "多因子快篩", "條件篩選"].includes(q)) {
       msgObj = buildTop3Flex(idx);
-    } else if (["黑馬", "雷達", "關鍵K"].includes(qUpper)) {
+    } else if (["量價快篩", "量價異動", "量價異動快篩", "量價"].includes(q)) {
       msgObj = buildDarkHorseFlex(idx);
     } else {
       // 嘗試比對代號（4~6碼英數字）或股票名稱
@@ -700,17 +700,17 @@ module.exports = async function handler(req, res) {
       }
 
       if (code && idx.stocks?.[code]) {
+        // 公開合規版：直接使用證交所／櫃買中心官方盤後收盤數據（不轉發盤中即時報價，嚴守行情授權規範）
         const s = idx.stocks[code];
-        const live = await fetchLiveYahooQuote(code, s.m);
-        msgObj = buildStockFlex(code, s, live, idx.trade_date);
+        msgObj = buildStockFlex(code, s, null, idx.trade_date);
       } else if (code) {
-        // 全台股 ETF（0061/00662/00645/00640L/00878/00981A等）與冷門股即時備援查詢
+        // 未收錄之 ETF 備援：僅使用 Yahoo 延遲報價（約延遲 20 分鐘，明確標示非即時行情）
         const live = await fetchLiveYahooQuote(code, "");
         if (live) {
           const fallbackS = {
             n: live.shortName || (code.startsWith("00") ? `台股 ETF ${code}` : `台股 ${code}`),
             m: live.marketLabel || "上市",
-            ind: code.startsWith("00") ? "台股掛牌 ETF 即時報價" : "即時公開行情",
+            ind: code.startsWith("00") ? "台股掛牌 ETF 延遲參考行情" : "公開延遲參考行情",
             p: live.price,
             c: live.chgPct,
           };
@@ -718,7 +718,7 @@ module.exports = async function handler(req, res) {
         } else {
           msgObj = {
             type: "text",
-            text: `查無代號「${code}」之台股即時報價，請確認代號是否正確（例如：2330、00878、00662、00640L）。`,
+            text: `查無代號「${code}」之公開行情資料，請確認代號是否正確（例如：2330、00878、00662、00640L）。`,
             quickReply: quickReplyItems(),
           };
         }
@@ -726,12 +726,14 @@ module.exports = async function handler(req, res) {
         msgObj = {
           type: "text",
           text:
-            `🤖 魔球 AI 投研秘書已待命！（資料庫收錄 ${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
+            `📊 魔球量化數據查詢工具（已收錄 ${idx.stock_count} 檔，盤後基準日 ${idx.trade_date}）\n\n` +
             `📌 請直接輸入：\n` +
-            `• 股票代號或名稱（例如：2317、奇鋐、00878）\n` +
-            `• 大盤 ➔ 今日大盤與現金水位\n` +
-            `• TOP3 ➔ 總部精選 TOP 3 案例\n` +
-            `• 黑馬 ➔ 黑馬雷達 2.0 焦點股`,
+            `• 股票代號或名稱（例如：2330、鴻海、00878）➔ 盤後公開數據與籌碼統計\n` +
+            `• 早報 ➔ 國際美股收盤與財經快訊速覽\n` +
+            `• 大盤 ➔ 盤後大盤與三大法人公開統計\n` +
+            `• 多因子 ➔ 公開財報與籌碼多因子快篩\n` +
+            `• 量價快篩 ➔ 量價與營收異動條件快篩\n\n` +
+            `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），無任何買賣推介之意。`,
           quickReply: quickReplyItems(),
         };
       }
