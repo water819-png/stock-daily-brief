@@ -139,6 +139,73 @@ function buildStockFlex(code, s, live, tradeDate) {
     });
   }
 
+  // 純歷史公開統計座標（歷史本益比河流 / 近1月與近3月歷史成交高低 / 公開均線 20MA・60MA，100% 客觀事實無投資建議）
+  const hr = s.hr || {};
+  const hasPeRiver = s.cp > 0 && s.fp > 0 && s.ep > 0;
+  const has1m = hr.l1 > 0 && hr.h1 > 0;
+  const has3m = hr.l3 > 0 && hr.h3 > 0;
+  const hasMa = s.ta && (s.ta.m20 > 0 || s.ta.m60 > 0);
+  if (hasPeRiver || has1m || has3m || hasMa) {
+    const coordRows = [];
+    if (hasPeRiver) {
+      coordRows.push({
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: "歷史本益比河流(低/中/高)", size: "xxs", color: "#64748B", flex: 5, adjustMode: "shrink-to-fit" },
+          { type: "text", text: `${s.cp} / ${s.fp} / ${s.ep}`, size: "xxs", weight: "bold", color: "#334155", align: "end", flex: 5, adjustMode: "shrink-to-fit" },
+        ],
+      });
+    }
+    if (has1m) {
+      coordRows.push({
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: "近 1 月歷史高低區間", size: "xxs", color: "#64748B", flex: 5 },
+          { type: "text", text: `${hr.l1} ~ ${hr.h1} 元`, size: "xxs", weight: "bold", color: "#0F172A", align: "end", flex: 5, adjustMode: "shrink-to-fit" },
+        ],
+      });
+    }
+    if (has3m) {
+      const ddTxt = hr.dd3 ? ` (距高${hr.dd3}%)` : "";
+      coordRows.push({
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: "近 3 月歷史高低區間", size: "xxs", color: "#64748B", flex: 5 },
+          { type: "text", text: `${hr.l3} ~ ${hr.h3} 元${ddTxt}`, size: "xxs", weight: "bold", color: "#1E40AF", align: "end", flex: 5, adjustMode: "shrink-to-fit" },
+        ],
+      });
+    }
+    if (hasMa) {
+      coordRows.push({
+        type: "box",
+        layout: "horizontal",
+        contents: [
+          { type: "text", text: "公開均線 (月線/季線)", size: "xxs", color: "#64748B", flex: 5 },
+          { type: "text", text: `${s.ta.m20 || "--"} / ${s.ta.m60 || "--"} 元`, size: "xxs", weight: "bold", color: "#059669", align: "end", flex: 5, adjustMode: "shrink-to-fit" },
+        ],
+      });
+    }
+    bodyContents.push({ type: "separator", margin: "md" });
+    bodyContents.push({
+      type: "text",
+      text: "📐 歷史區間與公開統計座標",
+      size: "xs",
+      weight: "bold",
+      color: "#1E40AF",
+      margin: "md",
+    });
+    bodyContents.push({
+      type: "box",
+      layout: "vertical",
+      margin: "sm",
+      spacing: "xs",
+      contents: coordRows,
+    });
+  }
+
   // Technical Analysis (if cached — 純公開技術指標客觀狀態，不含任何衍生價位參考)
   if (s.ta) {
     const taLines = [];
