@@ -138,6 +138,46 @@ function buildStockFlex(code, s, live, tradeDate) {
     });
   }
 
+  // 公開指數定期審核官方公告揭示（僅限已正式公告成分股異動、純客觀事實中性描述、到期自動隱藏）
+  const twTodayIso = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const activeReb = (s.er || []).filter((x) => !x.end_iso || twTodayIso <= x.end_iso);
+  if (activeReb.length > 0) {
+    for (const rb of activeReb) {
+      const isDel = rb.act === "del";
+      const dayNote = rb.days > 1 ? `過渡調整期 ${rb.days} 個交易日` : "單日調整生效";
+      bodyContents.push({
+        type: "box",
+        layout: "vertical",
+        margin: "md",
+        paddingAll: "9px",
+        backgroundColor: isDel ? "#FEF2F2" : "#EFF6FF",
+        borderColor: isDel ? "#FCA5A5" : "#93C5FD",
+        borderWidth: "1px",
+        cornerRadius: "8px",
+        contents: [
+          {
+            type: "text",
+            text: isDel
+              ? `📢 公開指數調整公告：${rb.etf} 定期審核刪除`
+              : `📢 公開指數調整公告：${rb.etf} 定期審核納入`,
+            size: "xs",
+            weight: "bold",
+            color: isDel ? "#B91C1C" : "#1D4ED8",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: `公告調整期 ${rb.start}～${rb.end}（${dayNote}）｜純公開資訊揭示`,
+            size: "xxs",
+            color: isDel ? "#991B1B" : "#1E40AF",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      });
+    }
+  }
+
   // 純歷史公開統計座標（歷史本益比河流 / 近1月與近3月歷史成交高低 / 公開均線 20MA・60MA，100% 客觀事實無投資建議）
   const hr = s.hr || {};
   const hasPeRiver = s.cp > 0 && s.fp > 0 && s.ep > 0;
