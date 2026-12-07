@@ -1229,7 +1229,7 @@ function buildCalendarFlex(idx) {
         paddingAll: "14px",
         contents: [
           { type: "text", text: "📅 台美股近期重大焦點行事曆", color: "#E0E7FF", weight: "bold", size: "lg" },
-          { type: "text", text: "12月 ETF 換股 × Fed FOMC × 輝達 GTC", color: "#C7D2FE", size: "xs", margin: "xs" },
+          { type: "text", text: "12月 ETF 換股 × Fed FOMC × CPI × 四巫日", color: "#C7D2FE", size: "xs", margin: "xs" },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },

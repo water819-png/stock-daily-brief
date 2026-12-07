@@ -82,8 +82,6 @@ function quickReplyItems() {
     items: [
       { type: "action", action: { type: "message", label: "🌅 今日早報", text: "早報" } },
       { type: "action", action: { type: "message", label: "📊 盤後大盤數據", text: "大盤" } },
-      { type: "action", action: { type: "message", label: "📈 多因子快篩", text: "多因子" } },
-      { type: "action", action: { type: "message", label: "🔍 量價異動快篩", text: "量價快篩" } },
       { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
     ],
   };
@@ -857,10 +855,14 @@ module.exports = async function handler(req, res) {
       msgObj = buildMorningFlex(idx);
     } else if (["大盤", "盤勢", "市場", "行情"].includes(q)) {
       msgObj = buildMarketFlex(idx);
-    } else if (["多因子", "多因子快篩", "條件篩選"].includes(q)) {
-      msgObj = buildTop3Flex(idx);
-    } else if (["量價快篩", "量價異動", "量價異動快篩", "量價"].includes(q)) {
-      msgObj = buildDarkHorseFlex(idx);
+    } else if (["多因子", "多因子快篩", "條件篩選", "量價快篩", "量價異動", "量價異動快篩", "量價"].includes(q)) {
+      msgObj = {
+        type: "text",
+        text:
+          `ℹ️ 本公開查詢工具僅提供「主動輸入個股查詢」與「大盤／總經公開資訊」，不提供任何個股篩選或名單推介功能。\n\n` +
+          `📌 請直接輸入您想查詢的股票代號或名稱（例如：2330、鴻海、00878），即可查閱該檔公開盤後數據與籌碼統計。`,
+        quickReply: quickReplyItems(),
+      };
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
       msgObj = buildCalendarFlex(idx);
     } else {
@@ -904,10 +906,8 @@ module.exports = async function handler(req, res) {
             `• 股票代號或名稱（例如：2330、鴻海、00878）➔ 盤後公開數據與籌碼統計\n` +
             `• 早報 ➔ 國際美股收盤與財經快訊速覽\n` +
             `• 大盤 ➔ 盤後大盤與三大法人公開統計\n` +
-            `• 多因子 ➔ 公開財報與籌碼多因子快篩\n` +
-            `• 量價快篩 ➔ 量價與營收異動條件快篩\n` +
             `• 近期焦點 ➔ 台美股近期重大財經行事曆\n\n` +
-            `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），無任何買賣推介之意。`,
+            `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），不提供個股篩選或任何買賣推介。`,
           quickReply: quickReplyItems(),
         };
       }
