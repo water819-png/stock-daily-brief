@@ -1,6 +1,14 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const {
+  parseEtfIntent,
+  fetchEtfHoldings,
+  fetchEtfDividends,
+  buildEtfHoldingsFlex,
+  buildEtfDividendFlex,
+  buildEtfQuickButtonsRow,
+} = require("../lib/etf-info");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -391,7 +399,15 @@ function buildStockFlex(code, s, live, tradeDate) {
           },
         ],
       },
-      body: { type: "box", layout: "vertical", paddingAll: "14px", contents: bodyContents },
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "14px",
+        contents: (() => {
+          const etfRow = buildEtfQuickButtonsRow(code);
+          return etfRow ? [...bodyContents, etfRow] : bodyContents;
+        })(),
+      },
       footer: {
         type: "box",
         layout: "vertical",
@@ -1789,6 +1805,19 @@ module.exports = async function handler(req, res) {
     } else if (["模擬倉", "戰績", "1000萬"].some((k) => q.includes(k))) {
       msgObj = buildTournamentFlex(idx);
     } else {
+      // 優先檢查是否查詢 ETF 成分股或配息（例如：00878 成分股、0056 配息）
+      const etfIntent = parseEtfIntent(q, idx);
+      if (etfIntent) {
+        const etfCode = etfIntent.code;
+        const etfSt = idx.stocks?.[etfCode] || {};
+        if (etfIntent.mode === "holdings") {
+          const hData = await fetchEtfHoldings(etfCode);
+          msgObj = buildEtfHoldingsFlex(etfCode, etfSt.n || "", hData, quickReplyItems());
+        } else {
+          const dData = await fetchEtfDividends(etfCode);
+          msgObj = buildEtfDividendFlex(etfCode, etfSt.n || "", dData, Number(etfSt.p || 0), quickReplyItems());
+        }
+      } else {
       const codeMatch = qUpper.match(/^([0-9]{4,6}[A-Z]?)$/);
       let code = codeMatch ? codeMatch[1] : idx.name_to_code?.[q];
       if (!code && q.length >= 2) {
@@ -1826,6 +1855,7 @@ module.exports = async function handler(req, res) {
           text:
             `👑 魔球 HQ 總裁專線已待命！（${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
             `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
+            `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
             `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
             `• TOP3 ➔ 總部精選 TOP 3\n` +
             `• 黑馬 ➔ 黑馬雷達 2.0\n` +
@@ -1835,6 +1865,7 @@ module.exports = async function handler(req, res) {
             `• 我的ID ➔ 取得本人白名單鎖定碼`,
           quickReply: quickReplyItems(),
         };
+      }
       }
     }
 

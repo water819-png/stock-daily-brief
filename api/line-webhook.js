@@ -1,6 +1,14 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const {
+  parseEtfIntent,
+  fetchEtfHoldings,
+  fetchEtfDividends,
+  buildEtfHoldingsFlex,
+  buildEtfDividendFlex,
+  buildEtfQuickButtonsRow,
+} = require("../lib/etf-info");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -335,7 +343,10 @@ function buildStockFlex(code, s, live, tradeDate) {
         type: "box",
         layout: "vertical",
         paddingAll: "14px",
-        contents: bodyContents,
+        contents: (() => {
+          const etfRow = buildEtfQuickButtonsRow(code);
+          return etfRow ? [...bodyContents, etfRow] : bodyContents;
+        })(),
       },
       footer: {
         type: "box",
@@ -866,6 +877,19 @@ module.exports = async function handler(req, res) {
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
       msgObj = buildCalendarFlex(idx);
     } else {
+      // 優先檢查是否查詢 ETF 成分股或配息（例如：00878 成分股、0056 配息）
+      const etfIntent = parseEtfIntent(q, idx);
+      if (etfIntent) {
+        const etfCode = etfIntent.code;
+        const etfSt = idx.stocks?.[etfCode] || {};
+        if (etfIntent.mode === "holdings") {
+          const hData = await fetchEtfHoldings(etfCode);
+          msgObj = buildEtfHoldingsFlex(etfCode, etfSt.n || "", hData, quickReplyItems());
+        } else {
+          const dData = await fetchEtfDividends(etfCode);
+          msgObj = buildEtfDividendFlex(etfCode, etfSt.n || "", dData, Number(etfSt.p || 0), quickReplyItems());
+        }
+      } else {
       // 嘗試比對代號（4~6碼英數字）或股票名稱
       const codeMatch = qUpper.match(/^([0-9]{4,6}[A-Z]?)$/);
       let code = codeMatch ? codeMatch[1] : idx.name_to_code?.[q];
@@ -904,12 +928,14 @@ module.exports = async function handler(req, res) {
             `📊 魔球量化數據查詢工具（已收錄 ${idx.stock_count} 檔，盤後基準日 ${idx.trade_date}）\n\n` +
             `📌 請直接輸入：\n` +
             `• 股票代號或名稱（例如：2330、鴻海、00878）➔ 盤後公開數據與籌碼統計\n` +
+            `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
             `• 早報 ➔ 國際美股收盤與財經快訊速覽\n` +
             `• 大盤 ➔ 盤後大盤與三大法人公開統計\n` +
             `• 近期焦點 ➔ 台美股近期重大財經行事曆\n\n` +
             `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），不提供個股篩選或任何買賣推介。`,
           quickReply: quickReplyItems(),
         };
+      }
       }
     }
 
