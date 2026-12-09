@@ -1253,6 +1253,118 @@ function buildCalendarFlex(idx) {
   };
 }
 
+function buildIpoLotteryFlex(idx) {
+  const ipo = idx.ipo_lottery || {};
+  const active = (ipo.active_items || []).slice(0, 8);
+  const sum = ipo.summary || {};
+  if (!active.length) {
+    return {
+      type: "text",
+      text: "🎟️ 目前暫無進行中或即將開放之新股公開申購資料，請於 HQ 執行更新抽籤表後再查。",
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  const rows = active.map((x, i) => {
+    const isHot = Number(x.profit_twd || 0) >= 10000;
+    const isPos = Number(x.profit_twd || 0) > 0;
+    const pColor = isHot ? "#DC2626" : isPos ? "#047857" : "#475569";
+    const tMark = x.is_tentative ? "(暫)" : "";
+    const profitTxt =
+      x.market_price > 0 && x.offer_price > 0
+        ? `預估紅包 ${x.profit_twd >= 0 ? "+" : ""}${Number(x.profit_twd).toLocaleString()}元 (${x.roi_pct >= 0 ? "+" : ""}${x.roi_pct}%)`
+        : "待定價 / 市價更新";
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "9px",
+      backgroundColor: x.status === "open" ? "#FFFBEB" : "#F8FAFC",
+      borderColor: x.status === "open" ? "#F59E0B" : "#E2E8F0",
+      borderWidth: "1px",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${x.code} ${x.name}`, weight: "bold", size: "sm", color: "#0F172A", flex: 5 },
+            { type: "text", text: `${x.verdict || ""}`, weight: "bold", size: "xxs", color: pColor, align: "end", gravity: "center", flex: 5 },
+          ],
+        },
+        {
+          type: "text",
+          text: `${x.status_label} ｜ ${x.market_type} ｜ 申購 ${x.sub_period}`,
+          size: "xxs",
+          color: x.status === "open" ? "#B45309" : "#475569",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `承銷 ${x.offer_price || "--"}${tMark} vs 市價 ${x.market_price || "--"} ｜ ${profitTxt}`,
+          size: "xxs",
+          color: pColor,
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `抽籤 ${(x.draw_date || "--").slice(5)} ｜ 撥券 ${(x.allot_date || "--").slice(5)} ｜ 承銷 ${x.total_lots || 0} 張`,
+          size: "xxs",
+          color: "#64748B",
+          margin: "xs",
+        },
+      ],
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `🎟️ 新股公開申購紅包雷達 (申購中 ${sum.open_count || 0} 檔 / 即將開放 ${sum.upcoming_count || 0} 檔)`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#92400E",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "🎟️ 新股公開申購抽籤雷達", color: "#FEF3C7", weight: "bold", size: "lg" },
+          {
+            type: "text",
+            text: `🔥 申購中 ${sum.open_count || 0} 檔 ｜ ⏳ 即將開放 ${sum.upcoming_count || 0} 檔 ｜ 🧧 紅包 ${sum.hot_red_envelope_count || 0} 檔`,
+            color: "#FDE68A",
+            size: "xxs",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          {
+            type: "text",
+            text: `資料來源：TWSE 官方公開申購公告 (${ipo.date || idx.trade_date}) ｜ 紅包價差以最新市價估算`,
+            size: "xxs",
+            color: "#94A3B8",
+            align: "center",
+            wrap: true,
+          },
+        ],
+      },
+    },
+  };
+}
+
 function buildTournamentFlex(idx) {
   const t = idx.tournament || {};
   const list = t.standings || [];
@@ -1800,6 +1912,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildCbasFlex(idx);
     } else if (["CB", "可轉債"].some((k) => qUpper.includes(k))) {
       msgObj = buildCbFlex(idx);
+    } else if (["抽籤", "新股", "申購", "IPO"].some((k) => qUpper.includes(k))) {
+      msgObj = buildIpoLotteryFlex(idx);
     } else if (["興櫃", "ESB"].some((k) => qUpper.includes(k))) {
       msgObj = buildEsbFlex(idx);
     } else if (["模擬倉", "戰績", "1000萬"].some((k) => q.includes(k))) {
@@ -1856,6 +1970,7 @@ module.exports = async function handler(req, res) {
             `👑 魔球 HQ 總裁專線已待命！（${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
             `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
             `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
+            `• 抽籤 ／ 新股 ➔ 新股公開申購紅包雷達（承銷價 vs 市價）\n` +
             `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
             `• TOP3 ➔ 總部精選 TOP 3\n` +
             `• 黑馬 ➔ 黑馬雷達 2.0\n` +
