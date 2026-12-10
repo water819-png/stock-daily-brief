@@ -1,512 +1,413 @@
 {
-  "date": "2026-12-09",
-  "total_count": 96,
-  "high_count": 21,
-  "low_count": 75,
+  "date": "2026-12-10",
+  "total_count": 68,
+  "high_count": 36,
+  "low_count": 32,
   "stocks": [
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "1229",
+      "name": "聯華",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "42.25",
+      "key_price": "41.95"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "1232",
+      "name": "大統益",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "172.0",
+      "key_price": "166.5"
+    },
+    {
+      "date": "2026-12-10",
       "code": "2254",
       "name": "巨鎧精密-創",
       "market": "上市",
       "direction": "紅K",
-      "price": "122.5",
-      "key_price": "120.0"
+      "price": "124.5",
+      "key_price": "122.5"
     },
     {
-      "date": "2026-12-09",
-      "code": "2321",
-      "name": "東訊",
-      "market": "上市",
-      "direction": "紅K",
-      "price": "34.4",
-      "key_price": "34.1"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "2412",
       "name": "中華電",
       "market": "上市",
       "direction": "紅K",
-      "price": "167.0",
-      "key_price": "166.5"
+      "price": "169.0",
+      "key_price": "167.0"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "2501",
+      "name": "國建",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "22.85",
+      "key_price": "22.4"
+    },
+    {
+      "date": "2026-12-10",
       "code": "2548",
       "name": "華固",
       "market": "上市",
       "direction": "紅K",
-      "price": "100.0",
-      "key_price": "99.1"
+      "price": "101.0",
+      "key_price": "100.0"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "2597",
+      "name": "潤弘",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "207.5",
+      "key_price": "201.5"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "2849",
+      "name": "安泰銀",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "17.0",
+      "key_price": "16.6"
+    },
+    {
+      "date": "2026-12-10",
       "code": "3051",
       "name": "力特",
       "market": "上市",
       "direction": "紅K",
-      "price": "23.95",
-      "key_price": "23.6"
+      "price": "24.6",
+      "key_price": "23.95"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "3130",
+      "name": "一零四",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "210.5",
+      "key_price": "210.0"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "4571",
+      "name": "鈞興-KY",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "175.5",
+      "key_price": "172.5"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "4576",
+      "name": "大銀微系統",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "256.0",
+      "key_price": "244.0"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "5203",
+      "name": "訊連",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "62.2",
+      "key_price": "61.3"
+    },
+    {
+      "date": "2026-12-10",
       "code": "5521",
       "name": "工信",
       "market": "上市",
       "direction": "紅K",
-      "price": "11.8",
-      "key_price": "11.75"
+      "price": "11.85",
+      "key_price": "11.8"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6782",
       "name": "視陽",
       "market": "上市",
       "direction": "紅K",
-      "price": "337.5",
-      "key_price": "327.0"
+      "price": "340.5",
+      "key_price": "337.5"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "6918",
+      "name": "愛派司",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "78.5",
+      "key_price": "77.5"
+    },
+    {
+      "date": "2026-12-10",
       "code": "6957",
       "name": "裕慶-KY",
       "market": "上市",
       "direction": "紅K",
-      "price": "528.0",
-      "key_price": "501.0"
+      "price": "537.0",
+      "key_price": "528.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "1259",
-      "name": "安心",
+      "date": "2026-12-10",
+      "code": "7765",
+      "name": "中華資安",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "431.5",
+      "key_price": "405.5"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "9933",
+      "name": "中鼎",
+      "market": "上市",
+      "direction": "紅K",
+      "price": "62.5",
+      "key_price": "61.5"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "1591",
+      "name": "駿吉-KY",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "73.9",
-      "key_price": "71.0"
+      "price": "43.65",
+      "key_price": "42.75"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "4105",
+      "name": "東洋",
+      "market": "上櫃",
+      "direction": "紅K",
+      "price": "84.8",
+      "key_price": "84.1"
+    },
+    {
+      "date": "2026-12-10",
       "code": "4174",
       "name": "浩鼎",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "90.6",
-      "key_price": "86.1"
+      "price": "99.6",
+      "key_price": "90.6"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "4198",
       "name": "欣大健康",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "58.1",
-      "key_price": "52.9"
+      "price": "58.2",
+      "key_price": "58.1"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "5490",
       "name": "同亨",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "39.3",
-      "key_price": "36.4"
+      "price": "41.55",
+      "key_price": "39.3"
     },
     {
-      "date": "2026-12-09",
-      "code": "5547",
-      "name": "久舜",
-      "market": "上櫃",
-      "direction": "紅K",
-      "price": "20.85",
-      "key_price": "20.35"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "5548",
       "name": "安倉",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "22.2",
-      "key_price": "21.8"
+      "price": "22.7",
+      "key_price": "22.2"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6199",
       "name": "天品",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "181.5",
-      "key_price": "181.0"
+      "price": "183.0",
+      "key_price": "181.5"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6245",
       "name": "立端",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "115.0",
-      "key_price": "113.0"
+      "price": "118.5",
+      "key_price": "115.0"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6590",
       "name": "普鴻",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "140.5",
-      "key_price": "128.0"
+      "price": "154.5",
+      "key_price": "140.5"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6690",
       "name": "安碁資訊",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "312.0",
-      "key_price": "302.5"
+      "price": "325.0",
+      "key_price": "312.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "6843",
-      "name": "進典",
+      "date": "2026-12-10",
+      "code": "6752",
+      "name": "叡揚",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "41.8",
-      "key_price": "41.65"
+      "price": "108.5",
+      "key_price": "102.5"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6865",
       "name": "偉康科技",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "44.5",
-      "key_price": "41.45"
+      "price": "45.4",
+      "key_price": "44.5"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "7714",
       "name": "創泓科技",
       "market": "上櫃",
       "direction": "紅K",
-      "price": "189.0",
-      "key_price": "183.0"
+      "price": "207.0",
+      "key_price": "189.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "0053",
-      "name": "元大科技市值",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "24.7",
-      "key_price": "24.96"
+      "date": "2026-12-10",
+      "code": "7717",
+      "name": "萊德光電-KY",
+      "market": "上櫃",
+      "direction": "紅K",
+      "price": "726.0",
+      "key_price": "700.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "0055",
-      "name": "元大MSCI金融",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "39.6",
-      "key_price": "40.15"
+      "date": "2026-12-10",
+      "code": "8272",
+      "name": "全景軟體",
+      "market": "上櫃",
+      "direction": "紅K",
+      "price": "125.0",
+      "key_price": "119.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "1102",
-      "name": "亞泥",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "31.8",
-      "key_price": "31.95"
+      "date": "2026-12-10",
+      "code": "8415",
+      "name": "大國鋼",
+      "market": "上櫃",
+      "direction": "紅K",
+      "price": "50.7",
+      "key_price": "50.6"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "8426",
+      "name": "紅木-KY",
+      "market": "上櫃",
+      "direction": "紅K",
+      "price": "23.95",
+      "key_price": "23.85"
+    },
+    {
+      "date": "2026-12-10",
       "code": "1233",
       "name": "天仁",
       "market": "上市",
       "direction": "黑K",
-      "price": "27.1",
-      "key_price": "27.2"
+      "price": "27.0",
+      "key_price": "27.1"
     },
     {
-      "date": "2026-12-09",
-      "code": "1324",
-      "name": "地球",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "8.71",
-      "key_price": "8.83"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "1402",
-      "name": "遠東新",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "25.5",
-      "key_price": "25.6"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "1410",
       "name": "南染",
       "market": "上市",
       "direction": "黑K",
-      "price": "21.6",
-      "key_price": "22.4"
+      "price": "21.5",
+      "key_price": "21.6"
     },
     {
-      "date": "2026-12-09",
-      "code": "1445",
-      "name": "大宇",
+      "date": "2026-12-10",
+      "code": "1463",
+      "name": "強盛新",
       "market": "上市",
       "direction": "黑K",
-      "price": "9.11",
-      "key_price": "9.12"
+      "price": "16.25",
+      "key_price": "16.5"
     },
     {
-      "date": "2026-12-09",
-      "code": "1465",
-      "name": "偉全",
+      "date": "2026-12-10",
+      "code": "2376",
+      "name": "技嘉",
       "market": "上市",
       "direction": "黑K",
-      "price": "10.0",
-      "key_price": "10.15"
+      "price": "234.0",
+      "key_price": "240.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "1473",
-      "name": "台南",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "14.55",
-      "key_price": "14.6"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "1817",
-      "name": "凱撒衛",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "39.0",
-      "key_price": "39.25"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2114",
-      "name": "鑫永銓",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "86.2",
-      "key_price": "86.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2243",
-      "name": "宏旭-KY",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "30.35",
-      "key_price": "31.4"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2380",
-      "name": "虹光",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "10.45",
-      "key_price": "10.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2429",
-      "name": "銘旺科",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "23.4",
-      "key_price": "23.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2439",
-      "name": "美律",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "55.9",
-      "key_price": "57.2"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2646",
-      "name": "星宇航空",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "17.5",
-      "key_price": "18.1"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "2838",
       "name": "聯邦銀",
       "market": "上市",
       "direction": "黑K",
-      "price": "18.3",
-      "key_price": "18.35"
+      "price": "18.25",
+      "key_price": "18.3"
     },
     {
-      "date": "2026-12-09",
-      "code": "2850",
-      "name": "新產",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "147.0",
-      "key_price": "149.0"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2881",
-      "name": "富邦金",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "123.0",
-      "key_price": "125.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2882",
-      "name": "國泰金",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "93.6",
-      "key_price": "93.9"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2883",
-      "name": "凱基金",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "28.8",
-      "key_price": "29.05"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2887",
-      "name": "台新新光金",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "31.75",
-      "key_price": "31.85"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "2889",
-      "name": "國票金",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "14.0",
-      "key_price": "14.15"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "2891",
       "name": "中信金",
       "market": "上市",
       "direction": "黑K",
-      "price": "60.4",
-      "key_price": "61.5"
+      "price": "60.3",
+      "key_price": "60.4"
     },
     {
-      "date": "2026-12-09",
-      "code": "2892",
-      "name": "第一金",
+      "date": "2026-12-10",
+      "code": "3004",
+      "name": "豐達科",
       "market": "上市",
       "direction": "黑K",
-      "price": "35.05",
-      "key_price": "35.7"
+      "price": "112.5",
+      "key_price": "114.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "3027",
-      "name": "盛達",
+      "date": "2026-12-10",
+      "code": "3535",
+      "name": "晶彩科",
       "market": "上市",
       "direction": "黑K",
-      "price": "12.3",
-      "key_price": "12.35"
+      "price": "50.7",
+      "key_price": "53.3"
     },
     {
-      "date": "2026-12-09",
-      "code": "3040",
-      "name": "遠見",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "21.05",
-      "key_price": "21.3"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3052",
-      "name": "夆典",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "9.87",
-      "key_price": "9.88"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3338",
-      "name": "泰碩",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "39.75",
-      "key_price": "40.25"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "3617",
       "name": "碩天",
       "market": "上市",
       "direction": "黑K",
-      "price": "211.5",
-      "key_price": "213.0"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "4190",
-      "name": "佐登-KY",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "21.4",
-      "key_price": "21.65"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "4943",
-      "name": "康控-KY",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "5.3",
-      "key_price": "5.49"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "5871",
-      "name": "中租-KY",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "93.9",
-      "key_price": "94.0"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6128",
-      "name": "上福",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "15.55",
-      "key_price": "15.65"
+      "price": "211.0",
+      "key_price": "211.5"
     },
     {
       "date": "2026-12-09",
@@ -514,359 +415,206 @@
       "name": "柏承",
       "market": "上市",
       "direction": "黑K",
-      "price": "26.75",
-      "key_price": "27.25"
+      "price": "33.69",
+      "key_price": "34.32"
     },
     {
-      "date": "2026-12-09",
-      "code": "6209",
-      "name": "今國光",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "52.2",
-      "key_price": "53.9"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6226",
-      "name": "光鼎",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "23.35",
-      "key_price": "23.6"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6552",
-      "name": "易華電",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "15.8",
-      "key_price": "16.15"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6715",
-      "name": "嘉基",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "259.5",
-      "key_price": "273.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6838",
-      "name": "台新藥",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "17.45",
-      "key_price": "17.8"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6947",
       "name": "台鎔科技",
       "market": "上市",
       "direction": "黑K",
-      "price": "50.8",
-      "key_price": "51.9"
+      "price": "50.4",
+      "key_price": "50.8"
     },
     {
-      "date": "2026-12-09",
-      "code": "6951",
-      "name": "青新-創",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "56.2",
-      "key_price": "58.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "7786",
-      "name": "東方風能",
-      "market": "上市",
-      "direction": "黑K",
-      "price": "86.4",
-      "key_price": "88.5"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "7791",
       "name": "皇家可口",
       "market": "上市",
       "direction": "黑K",
-      "price": "41.2",
-      "key_price": "41.6"
+      "price": "40.8",
+      "key_price": "41.2"
     },
     {
-      "date": "2026-12-09",
-      "code": "7803",
-      "name": "雲象科技-創",
+      "date": "2026-12-10",
+      "code": "8046",
+      "name": "南電",
       "market": "上市",
       "direction": "黑K",
-      "price": "10.85",
-      "key_price": "11.0"
+      "price": "614.0",
+      "key_price": "629.0"
     },
     {
-      "date": "2026-12-09",
-      "code": "8162",
-      "name": "微矽電子-創",
+      "date": "2026-12-10",
+      "code": "8367",
+      "name": "建新國際",
       "market": "上市",
       "direction": "黑K",
-      "price": "40.95",
-      "key_price": "42.0"
+      "price": "38.7",
+      "key_price": "38.9"
     },
     {
-      "date": "2026-12-09",
-      "code": "9937",
-      "name": "全國",
+      "date": "2026-12-10",
+      "code": "9110",
+      "name": "越南控-DR",
       "market": "上市",
       "direction": "黑K",
-      "price": "52.6",
-      "key_price": "53.2"
+      "price": "2.13",
+      "key_price": "2.14"
     },
     {
-      "date": "2026-12-09",
-      "code": "9943",
-      "name": "好樂迪",
+      "date": "2026-12-10",
+      "code": "9928",
+      "name": "中視",
       "market": "上市",
       "direction": "黑K",
-      "price": "46.2",
-      "key_price": "46.35"
+      "price": "12.5",
+      "key_price": "12.6"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "1781",
+      "name": "合世",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "7.47",
+      "key_price": "7.6"
+    },
+    {
+      "date": "2026-12-10",
       "code": "1796",
       "name": "金穎生技",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "23.2",
-      "key_price": "23.25"
+      "price": "23.0",
+      "key_price": "23.2"
     },
     {
-      "date": "2026-12-09",
-      "code": "2941",
-      "name": "米斯特",
+      "date": "2026-12-10",
+      "code": "3325",
+      "name": "旭品",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "20.4",
-      "key_price": "22.05"
+      "price": "10.0",
+      "key_price": "10.05"
     },
     {
-      "date": "2026-12-09",
-      "code": "2948",
-      "name": "寶陞",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "33.45",
-      "key_price": "33.5"
-    },
-    {
-      "date": "2026-12-08",
-      "code": "2949",
-      "name": "欣新網",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "51.0",
-      "key_price": "51.1"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3483",
-      "name": "力致",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "48.7",
-      "key_price": "49.6"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3531",
-      "name": "先益",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "17.0",
-      "key_price": "17.4"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3672",
-      "name": "康聯訊",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "7.02",
-      "key_price": "7.13"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "3713",
-      "name": "新晶投控",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "13.05",
-      "key_price": "13.3"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "4139",
       "name": "馬光-KY",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "31.2",
-      "key_price": "31.8"
+      "price": "28.9",
+      "key_price": "31.2"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "4154",
+      "name": "樂威科-KY",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "9.69",
+      "key_price": "9.95"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "4192",
+      "name": "杏國",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "14.65",
+      "key_price": "14.9"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "4304",
+      "name": "勝昱",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "12.3",
+      "key_price": "12.5"
+    },
+    {
+      "date": "2026-12-10",
+      "code": "4527",
+      "name": "方土霖",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "40.55",
+      "key_price": "41.0"
+    },
+    {
+      "date": "2026-12-10",
       "code": "4530",
       "name": "天意能創",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "22.4",
-      "key_price": "22.7"
+      "price": "22.2",
+      "key_price": "22.4"
     },
     {
-      "date": "2026-12-09",
-      "code": "4716",
-      "name": "大立",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "12.4",
-      "key_price": "12.55"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "4933",
-      "name": "友輝",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "30.15",
-      "key_price": "31.1"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "5514",
-      "name": "三豐",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "12.45",
-      "key_price": "12.5"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "5864",
-      "name": "致和證",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "20.45",
-      "key_price": "20.55"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6016",
-      "name": "康和證",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "15.5",
-      "key_price": "15.7"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6198",
-      "name": "瑞築",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "18.9",
-      "key_price": "19.0"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6441",
-      "name": "廣錠",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "17.45",
-      "key_price": "17.65"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6693",
-      "name": "廣閎科",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "91.8",
-      "key_price": "94.1"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "6728",
-      "name": "上洋",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "84.5",
-      "key_price": "84.8"
-    },
-    {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
       "code": "6762",
       "name": "達亞",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "122.5",
-      "key_price": "131.5"
+      "price": "114.0",
+      "key_price": "122.5"
     },
     {
-      "date": "2026-12-09",
-      "code": "6846",
-      "name": "綠茵",
+      "date": "2026-12-10",
+      "code": "6767",
+      "name": "台微醫",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "40.8",
-      "key_price": "41.4"
+      "price": "20.0",
+      "key_price": "20.1"
     },
     {
-      "date": "2026-12-09",
-      "code": "7842",
-      "name": "天能綠電",
+      "date": "2026-12-10",
+      "code": "6986",
+      "name": "和迅",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "82.2",
-      "key_price": "82.8"
+      "price": "31.0",
+      "key_price": "31.2"
     },
     {
-      "date": "2026-12-09",
-      "code": "8424",
-      "name": "惠普",
+      "date": "2026-12-10",
+      "code": "8155",
+      "name": "博智",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "63.5",
-      "key_price": "65.0"
+      "price": "173.5",
+      "key_price": "176.0"
     },
     {
-      "date": "2026-12-09",
+      "date": "2026-12-10",
+      "code": "8354",
+      "name": "冠好",
+      "market": "上櫃",
+      "direction": "黑K",
+      "price": "13.55",
+      "key_price": "13.6"
+    },
+    {
+      "date": "2026-12-10",
       "code": "8450",
       "name": "霹靂",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "13.5",
-      "key_price": "13.55"
+      "price": "13.4",
+      "key_price": "13.5"
     },
     {
-      "date": "2026-12-09",
-      "code": "8921",
-      "name": "沈氏",
+      "date": "2026-12-10",
+      "code": "8941",
+      "name": "關中",
       "market": "上櫃",
       "direction": "黑K",
-      "price": "13.0",
-      "key_price": "13.55"
-    },
-    {
-      "date": "2026-12-09",
-      "code": "8932",
-      "name": "智通*",
-      "market": "上櫃",
-      "direction": "黑K",
-      "price": "46.25",
-      "key_price": "48.0"
+      "price": "42.5",
+      "key_price": "42.8"
     }
   ]
 }
