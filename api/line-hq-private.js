@@ -95,7 +95,7 @@ function quickReplyItems() {
       { type: "action", action: { type: "message", label: "🐋 大戶籌碼", text: "大戶籌碼" } },
       { type: "action", action: { type: "message", label: "🔥 營收爆發", text: "營收爆發" } },
       { type: "action", action: { type: "message", label: "📅 近期焦點", text: "近期焦點" } },
-      { type: "action", action: { type: "message", label: "🏆 總部 TOP3", text: "TOP3" } },
+      { type: "action", action: { type: "message", label: "🏆 總部 TOP5", text: "TOP5" } },
       { type: "action", action: { type: "message", label: "🐴 黑馬雷達", text: "黑馬" } },
       { type: "action", action: { type: "message", label: "🧈 吃豆腐前哨", text: "吃豆腐" } },
       { type: "action", action: { type: "message", label: "💎 CB雷達", text: "CB" } },
@@ -421,14 +421,14 @@ function buildStockFlex(code, s, live, tradeDate) {
 }
 
 function buildTop3Flex(idx) {
-  const picks = idx.top3 || [];
+  const picks = (idx.top3 || []).slice(0, 5);
   if (!picks.length) {
-    return { type: "text", text: "今日尚未產出 HQ 總部 TOP 3，請於盤後更新。", quickReply: quickReplyItems() };
+    return { type: "text", text: "今日尚未產出 HQ 總部 TOP 5，請於盤後更新。", quickReply: quickReplyItems() };
   }
   const rows = picks.map((p, i) => ({
     type: "box",
     layout: "vertical",
-    margin: i === 0 ? "none" : "md",
+    margin: i === 0 ? "none" : "sm",
     paddingAll: "10px",
     backgroundColor: "#F8FAFC",
     cornerRadius: "8px",
@@ -458,7 +458,7 @@ function buildTop3Flex(idx) {
 
   return {
     type: "flex",
-    altText: `🏆 HQ 總部實戰 TOP 3 (${idx.trade_date})`,
+    altText: `🏆 HQ 總部實戰 TOP ${picks.length} (${idx.trade_date})`,
     quickReply: quickReplyItems(),
     contents: {
       type: "bubble",
@@ -469,7 +469,7 @@ function buildTop3Flex(idx) {
         backgroundColor: "#0F172A",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "🏆 HQ 總部精選 TOP 3 (實戰版)", color: "#FDE68A", weight: "bold", size: "lg" },
+          { type: "text", text: `🏆 HQ 總部精選 TOP ${picks.length} (實戰版)`, color: "#FDE68A", weight: "bold", size: "lg" },
           { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列直開診股卡`, color: "#CBD5E1", size: "xs", margin: "xs" },
         ],
       },
@@ -1147,44 +1147,97 @@ function buildActiveEtfFlex(idx) {
   };
 }
 
-function buildRevenueGemsFlex(idx) {
-  const list = idx.revenue_gems || [];
+function buildRevenueGemsFlex(idx, showAll = false) {
+  const list = (idx.revenue_gems || []).slice(0, 20);
   if (!list.length) return { type: "text", text: "尚無異常亮眼營收快取資料，請先於中控台更新系統 9。", quickReply: quickReplyItems() };
-  const rows = list.slice(0, 6).map((g, i) => ({
-    type: "box",
-    layout: "vertical",
-    margin: i === 0 ? "none" : "sm",
-    paddingAll: "10px",
-    backgroundColor: "#F8FAFC",
-    cornerRadius: "8px",
-    action: { type: "message", label: `${g.name}(${g.code})`, text: String(g.code) },
-    contents: [
-      {
+
+  const renderRows = (slice, startIdx) =>
+    slice.map((g, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "xs",
+      paddingAll: showAll ? "8px" : "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: `${g.name}(${g.code})`, text: String(g.code) },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${startIdx + i + 1}. ${g.name} (${g.code})`, weight: "bold", size: showAll ? "xs" : "sm", color: "#0F172A", flex: 6 },
+            { type: "text", text: g.badge || "🔥 爆發", weight: "bold", size: "xxs", color: "#DC2626", align: "end", gravity: "center", flex: 4 },
+          ],
+        },
+        {
+          type: "text",
+          text: `MoM ${fmtSigned(g.mom, "%")} ｜ YoY ${fmtSigned(g.yoy, "%")} ｜ 單月 ${g.rev_yi}億`,
+          size: "xxs",
+          color: "#059669",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `PE ${g.pe > 0 ? g.pe + "x" : "--"} ｜ ${g.ind || ""}${g.is_new ? " ｜ 🆕 剛公布" : ""}`,
+          size: "xxs",
+          color: "#475569",
+          margin: "xs",
+        },
+      ],
+    }));
+
+  if (showAll && list.length > 10) {
+    const b1 = {
+      type: "bubble",
+      size: "mega",
+      header: {
         type: "box",
-        layout: "horizontal",
+        layout: "vertical",
+        backgroundColor: "#991B1B",
+        paddingAll: "12px",
         contents: [
-          { type: "text", text: `${i + 1}. ${g.name} (${g.code})`, weight: "bold", size: "sm", color: "#0F172A", flex: 6 },
-          { type: "text", text: g.badge || "🔥 爆發", weight: "bold", size: "xxs", color: "#DC2626", align: "end", gravity: "center", flex: 4 },
+          { type: "text", text: `🔥 營收爆發全榜 #1～#10 (共 ${list.length} 檔)`, color: "#FEE2E2", weight: "bold", size: "md" },
+          { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
         ],
       },
-      {
-        type: "text",
-        text: `MoM ${fmtSigned(g.mom, "%")} ｜ YoY ${fmtSigned(g.yoy, "%")} ｜ 單月 ${g.rev_yi}億`,
-        size: "xxs",
-        color: "#059669",
-        weight: "bold",
-        margin: "xs",
-        wrap: true,
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(0, 10), 0) },
+    };
+    const b2 = {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#7F1D1D",
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: `🔥 營收爆發全榜 #11～#${list.length}`, color: "#FEE2E2", weight: "bold", size: "md" },
+          { type: "text", text: `月份：${idx.revenue_month || "--"} ｜ 向右滑看完整名單`, color: "#FECACA", size: "xxs", margin: "xs" },
+        ],
       },
-      {
-        type: "text",
-        text: `PE ${g.pe > 0 ? g.pe + "x" : "--"} ｜ ${g.ind || ""}${g.is_new ? " ｜ 🆕 今日剛公布" : ""}`,
-        size: "xxs",
-        color: "#475569",
-        margin: "xs",
-      },
-    ],
-  }));
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(10, 20), 10) },
+    };
+    return {
+      type: "flex",
+      altText: `🔥 異常亮眼營收爆發完整 ${list.length} 檔 (${idx.revenue_month || idx.trade_date})`,
+      quickReply: quickReplyItems(),
+      contents: { type: "carousel", contents: [b1, b2] },
+    };
+  }
+
+  const showSlice = showAll ? list : list.slice(0, 6);
+  const bodyItems = renderRows(showSlice, 0);
+  if (!showAll && list.length > 6) {
+    bodyItems.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      margin: "md",
+      action: { type: "message", label: `📋 展開全部 ${list.length} 檔營收爆發`, text: "營收爆發20" },
+    });
+  }
 
   return {
     type: "flex",
@@ -1200,10 +1253,130 @@ function buildRevenueGemsFlex(idx) {
         paddingAll: "14px",
         contents: [
           { type: "text", text: idx.revenue_has_new_today ? "🔥 今日剛公布・異常亮眼營收" : "🔥 實業異常亮眼營收爆發榜", color: "#FEE2E2", weight: "bold", size: "md" },
-          { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
+          { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建｜共 ${list.length} 檔) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
         ],
       },
-      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: rows },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: bodyItems },
+    },
+  };
+}
+
+function buildBuffettFlex(idx, showAll = false) {
+  const list = (idx.buffett_picks || []).slice(0, 20);
+  if (!list.length) {
+    return {
+      type: "text",
+      text: "💎 尚無巴菲特價值護城河選股快取，請先於 HQ 更新系統 9 財報庫並重新打包索引。",
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  const renderRows = (slice, startIdx) =>
+    slice.map((b, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "xs",
+      paddingAll: showAll ? "8px" : "10px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: `${b.name}(${b.code})`, text: String(b.code) },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: `${startIdx + i + 1}. ${b.name} (${b.code})`, weight: "bold", size: showAll ? "xs" : "sm", color: "#0F172A", flex: 6 },
+            { type: "text", text: `${b.close}元 (${fmtSigned(b.chg, "%")})`, weight: "bold", size: "xxs", color: b.chg >= 0 ? "#DC2626" : "#16A34A", align: "end", gravity: "center", flex: 4 },
+          ],
+        },
+        {
+          type: "text",
+          text: `ROE ${b.roe}% ｜ PE ${b.pe}x ｜ 殖利率 ${b.yd}% ｜ 評分 ${b.score}`,
+          size: "xxs",
+          color: "#1D4ED8",
+          weight: "bold",
+          margin: "xs",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `累計營收 ${fmtSigned(b.cum_yoy, "%")} ｜ 距3M高 ${b.dd}% ｜ ${b.ind || ""}`,
+          size: "xxs",
+          color: "#475569",
+          margin: "xs",
+        },
+      ],
+    }));
+
+  if (showAll && list.length > 10) {
+    const b1 = {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#1E3A8A",
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: `💎 巴菲特價值護城河 #1～#10 (共 ${list.length} 檔)`, color: "#DBEAFE", weight: "bold", size: "md" },
+          { type: "text", text: "高ROE≥12% × 低PE≤18x × 殖利率≥3.5% × 營收正成長", color: "#93C5FD", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(0, 10), 0) },
+    };
+    const b2 = {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#172554",
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: `💎 巴菲特價值護城河 #11～#${list.length}`, color: "#DBEAFE", weight: "bold", size: "md" },
+          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列直開診股卡`, color: "#93C5FD", size: "xxs", margin: "xs" },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(10, 20), 10) },
+    };
+    return {
+      type: "flex",
+      altText: `💎 巴菲特價值護城河選股完整 ${list.length} 檔 (${idx.trade_date})`,
+      quickReply: quickReplyItems(),
+      contents: { type: "carousel", contents: [b1, b2] },
+    };
+  }
+
+  const showSlice = showAll ? list : list.slice(0, 5);
+  const bodyItems = renderRows(showSlice, 0);
+  if (!showAll && list.length > 5) {
+    bodyItems.push({
+      type: "button",
+      style: "secondary",
+      height: "sm",
+      margin: "md",
+      action: { type: "message", label: `📋 展開全部 ${list.length} 檔巴菲特選股`, text: "巴菲特20" },
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: `💎 巴菲特價值護城河選股 TOP ${showSlice.length} (${idx.trade_date})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#1E3A8A",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: `💎 巴菲特護城河選股 TOP ${showSlice.length}`, color: "#FDE68A", weight: "bold", size: "lg" },
+          { type: "text", text: `高ROE(PB/PE) × 低PE安全邊際 × 穩健配息 ｜ 共篩出 ${list.length} 檔`, color: "#BFDBFE", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: bodyItems },
     },
   };
 }
@@ -1896,7 +2069,11 @@ module.exports = async function handler(req, res) {
     } else if (["大戶", "集保", "籌碼異動", "千張", "400張"].some((k) => q.includes(k))) {
       msgObj = buildWhaleFlex(idx);
     } else if (["營收", "月增", "年增", "財報"].some((k) => q.includes(k))) {
-      msgObj = buildRevenueGemsFlex(idx);
+      const wantAllRev = qUpper.includes("20") || q.includes("全") || q.includes("展開");
+      msgObj = buildRevenueGemsFlex(idx, wantAllRev);
+    } else if (["巴菲特", "價值選股", "護城河", "BUFFETT"].some((k) => qUpper.includes(k))) {
+      const wantAllBuf = qUpper.includes("20") || q.includes("全") || q.includes("展開");
+      msgObj = buildBuffettFlex(idx, wantAllBuf);
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
       msgObj = buildCalendarFlex(idx);
     } else if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
@@ -1904,7 +2081,7 @@ module.exports = async function handler(req, res) {
     } else if (["吃豆腐", "豆腐", "換股"].some((k) => q.includes(k))) {
       const wantAll = qUpper.includes("20") || q.includes("全") || q.includes("有誰") || q.includes("全部") || q.includes("明細");
       msgObj = buildTofuFlex(idx, wantAll);
-    } else if (["TOP3", "TOP 3", "精選", "推薦"].some((k) => qUpper.includes(k))) {
+    } else if (["TOP5", "TOP 5", "TOP3", "TOP 3", "精選", "推薦"].some((k) => qUpper.includes(k))) {
       msgObj = buildTop3Flex(idx);
     } else if (["黑馬", "雷達"].some((k) => q.includes(k))) {
       msgObj = buildDarkHorseFlex(idx);
@@ -1971,8 +2148,9 @@ module.exports = async function handler(req, res) {
             `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
             `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
             `• 抽籤 ／ 新股 ➔ 新股公開申購紅包雷達（承銷價 vs 市價）\n` +
+            `• 巴菲特選股 ➔ 巴菲特高ROE安全邊際選股（前5／可展開20檔）\n` +
             `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
-            `• TOP3 ➔ 總部精選 TOP 3\n` +
+            `• TOP5 ➔ 總部精選 TOP 5\n` +
             `• 黑馬 ➔ 黑馬雷達 2.0\n` +
             `• CB ➔ 可轉債黃金攻守區\n` +
             `• 興櫃 ➔ 興櫃爆量強勢榜\n` +
