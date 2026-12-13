@@ -1188,42 +1188,35 @@ function buildRevenueGemsFlex(idx, showAll = false) {
       ],
     }));
 
-  if (showAll && list.length > 10) {
-    const b1 = {
-      type: "bubble",
-      size: "mega",
-      header: {
-        type: "box",
-        layout: "vertical",
-        backgroundColor: "#991B1B",
-        paddingAll: "12px",
-        contents: [
-          { type: "text", text: `🔥 營收爆發全榜 #1～#10 (共 ${list.length} 檔)`, color: "#FEE2E2", weight: "bold", size: "md" },
-          { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
-        ],
-      },
-      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(0, 10), 0) },
-    };
-    const b2 = {
-      type: "bubble",
-      size: "mega",
-      header: {
-        type: "box",
-        layout: "vertical",
-        backgroundColor: "#7F1D1D",
-        paddingAll: "12px",
-        contents: [
-          { type: "text", text: `🔥 營收爆發全榜 #11～#${list.length}`, color: "#FEE2E2", weight: "bold", size: "md" },
-          { type: "text", text: `月份：${idx.revenue_month || "--"} ｜ 向右滑看完整名單`, color: "#FECACA", size: "xxs", margin: "xs" },
-        ],
-      },
-      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(10, 20), 10) },
-    };
+  if (showAll && list.length > 5) {
+    const bgColors = ["#991B1B", "#7F1D1D", "#9A3412", "#7C2D12"];
+    const bubbles = [];
+    for (let start = 0; start < list.length; start += 5) {
+      const chunk = list.slice(start, start + 5);
+      const end = start + chunk.length;
+      const pageNo = Math.floor(start / 5) + 1;
+      const totalPages = Math.ceil(list.length / 5);
+      bubbles.push({
+        type: "bubble",
+        size: "mega",
+        header: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: bgColors[(pageNo - 1) % bgColors.length],
+          paddingAll: "14px",
+          contents: [
+            { type: "text", text: `🔥 營收爆發全榜 #${start + 1}～#${end} (${pageNo}/${totalPages})`, color: "#FEE2E2", weight: "bold", size: "md" },
+            { type: "text", text: `月份：${idx.revenue_month || "--"} (已排除營建｜共 ${list.length} 檔) ｜ 點選開診股卡`, color: "#FECACA", size: "xxs", margin: "xs" },
+          ],
+        },
+        body: { type: "box", layout: "vertical", paddingAll: "12px", contents: renderRows(chunk, start) },
+      });
+    }
     return {
       type: "flex",
       altText: `🔥 異常亮眼營收爆發完整 ${list.length} 檔 (${idx.revenue_month || idx.trade_date})`,
       quickReply: quickReplyItems(),
-      contents: { type: "carousel", contents: [b1, b2] },
+      contents: { type: "carousel", contents: bubbles },
     };
   }
 
@@ -1308,42 +1301,35 @@ function buildBuffettFlex(idx, showAll = false) {
       ],
     }));
 
-  if (showAll && list.length > 10) {
-    const b1 = {
-      type: "bubble",
-      size: "mega",
-      header: {
-        type: "box",
-        layout: "vertical",
-        backgroundColor: "#1E3A8A",
-        paddingAll: "12px",
-        contents: [
-          { type: "text", text: `💎 巴菲特價值護城河 #1～#10 (共 ${list.length} 檔)`, color: "#DBEAFE", weight: "bold", size: "md" },
-          { type: "text", text: "高ROE≥12% × 低PE≤18x × 殖利率≥3.5% × 營收正成長", color: "#93C5FD", size: "xxs", margin: "xs", wrap: true },
-        ],
-      },
-      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(0, 10), 0) },
-    };
-    const b2 = {
-      type: "bubble",
-      size: "mega",
-      header: {
-        type: "box",
-        layout: "vertical",
-        backgroundColor: "#172554",
-        paddingAll: "12px",
-        contents: [
-          { type: "text", text: `💎 巴菲特價值護城河 #11～#${list.length}`, color: "#DBEAFE", weight: "bold", size: "md" },
-          { type: "text", text: `基準日：${idx.trade_date} ｜ 點選任一列直開診股卡`, color: "#93C5FD", size: "xxs", margin: "xs" },
-        ],
-      },
-      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: renderRows(list.slice(10, 20), 10) },
-    };
+  if (showAll && list.length > 5) {
+    const bgColors = ["#1E3A8A", "#1E40AF", "#172554", "#0F172A"];
+    const bubbles = [];
+    for (let start = 0; start < list.length; start += 5) {
+      const chunk = list.slice(start, start + 5);
+      const end = start + chunk.length;
+      const pageNo = Math.floor(start / 5) + 1;
+      const totalPages = Math.ceil(list.length / 5);
+      bubbles.push({
+        type: "bubble",
+        size: "mega",
+        header: {
+          type: "box",
+          layout: "vertical",
+          backgroundColor: bgColors[(pageNo - 1) % bgColors.length],
+          paddingAll: "14px",
+          contents: [
+            { type: "text", text: `💎 巴菲特護城河 #${start + 1}～#${end} (${pageNo}/${totalPages})`, color: "#FDE68A", weight: "bold", size: "md" },
+            { type: "text", text: `高ROE(PB/PE) × 低PE安全邊際 × 穩健配息 ｜ 點選開診股卡`, color: "#BFDBFE", size: "xxs", margin: "xs", wrap: true },
+          ],
+        },
+        body: { type: "box", layout: "vertical", paddingAll: "12px", contents: renderRows(chunk, start) },
+      });
+    }
     return {
       type: "flex",
       altText: `💎 巴菲特價值護城河選股完整 ${list.length} 檔 (${idx.trade_date})`,
       quickReply: quickReplyItems(),
-      contents: { type: "carousel", contents: [b1, b2] },
+      contents: { type: "carousel", contents: bubbles },
     };
   }
 
