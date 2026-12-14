@@ -1412,13 +1412,17 @@ function buildCalendarFlex(idx) {
   };
 }
 
-function buildPatternRadarFlex(idx) {
+function buildPatternRadarFlex(idx, filterMode = "all") {
   const pr = idx.pattern_radar || {};
-  const list = (pr.signals || []).slice(0, 8);
+  let list = pr.signals || [];
+  if (filterMode === "volume") list = list.filter((x) => x.category === "volume");
+  else if (filterMode === "ma60") list = list.filter((x) => x.category === "ma60");
+  list = list.slice(0, 8);
   if (!list.length) {
+    const labelMap = { volume: "日K爆量起漲／下殺出量", ma60: "60分K MA60 回測／弱轉強", all: "盤後 AI 經典形態" };
     return {
       type: "text",
-      text: "📐 目前無盤後 AI 經典形態命中訊號，請於 HQ 執行盤後形態掃描後再查。",
+      text: `📐 目前無「${labelMap[filterMode] || "盤後形態"}」命中訊號，可輸入「形態」查看全部盤後訊號。`,
       quickReply: quickReplyItems(),
     };
   }
@@ -2172,8 +2176,12 @@ module.exports = async function handler(req, res) {
       msgObj = buildCbasFlex(idx);
     } else if (["CB", "可轉債"].some((k) => qUpper.includes(k))) {
       msgObj = buildCbFlex(idx);
+    } else if (["爆量", "量滾量", "出量"].some((k) => q.includes(k))) {
+      msgObj = buildPatternRadarFlex(idx, "volume");
+    } else if (["60分", "MA60"].some((k) => qUpper.includes(k))) {
+      msgObj = buildPatternRadarFlex(idx, "ma60");
     } else if (["形態", "型態", "W底", "頭肩", "三角"].some((k) => qUpper.includes(k))) {
-      msgObj = buildPatternRadarFlex(idx);
+      msgObj = buildPatternRadarFlex(idx, "all");
     } else if (["抽籤", "新股", "申購", "IPO"].some((k) => qUpper.includes(k))) {
       msgObj = buildIpoLotteryFlex(idx);
     } else if (["興櫃", "ESB"].some((k) => qUpper.includes(k))) {
@@ -2232,7 +2240,7 @@ module.exports = async function handler(req, res) {
             `👑 魔球 HQ 總裁專線已待命！（${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
             `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
             `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
-            `• 形態 ／ W底 ／ 頭肩 ➔ 盤後 AI 經典形態自動畫線 K 線圖卡\n` +
+            `• 形態 ／ 爆量 ／ 60分 ➔ 盤後形態、10日倍量起漲/下殺、60分MA60戰法 K線圖卡\n` +
             `• 抽籤 ／ 新股 ➔ 新股公開申購紅包雷達（承銷價 vs 市價）\n` +
             `• 巴菲特選股 ➔ 巴菲特高ROE安全邊際選股（前5／可展開20檔）\n` +
             `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
