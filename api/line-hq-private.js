@@ -295,6 +295,9 @@ function buildStockFlex(code, s, live, tradeDate) {
           ],
         });
       }
+      if (s.ta && s.ta.kp) {
+        taLines.push(`🕯️ K線力量：${s.ta.kp}`);
+      }
       if (taLines.length > 0) {
         bodyContents.push({
           type: "text",
