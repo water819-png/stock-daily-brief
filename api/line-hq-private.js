@@ -1412,6 +1412,103 @@ function buildCalendarFlex(idx) {
   };
 }
 
+function buildPatternRadarFlex(idx) {
+  const pr = idx.pattern_radar || {};
+  const list = (pr.signals || []).slice(0, 8);
+  if (!list.length) {
+    return {
+      type: "text",
+      text: "📐 目前無盤後 AI 經典形態命中訊號，請於 HQ 執行盤後形態掃描後再查。",
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  const bubbles = list.map((s) => {
+    const isBull = s.direction === "bull";
+    return {
+      type: "bubble",
+      size: "mega",
+      hero: {
+        type: "image",
+        url: `${s.chart_url}?v=${encodeURIComponent(pr.date || idx.trade_date || "1")}`,
+        size: "full",
+        aspectRatio: "16:9",
+        aspectMode: "cover",
+        action: { type: "message", label: `查 ${s.code}`, text: String(s.code) },
+      },
+      body: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "12px",
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            contents: [
+              { type: "text", text: `${s.code} ${s.name}`, weight: "bold", size: "md", color: "#0F172A", flex: 5 },
+              {
+                type: "text",
+                text: `${s.tf_label}｜${s.status}`,
+                weight: "bold",
+                size: "xs",
+                color: isBull ? "#059669" : "#DC2626",
+                align: "end",
+                gravity: "center",
+                flex: 5,
+              },
+            ],
+          },
+          {
+            type: "text",
+            text: `${s.pattern_name}（信心 ${s.score} 分）`,
+            size: "xs",
+            weight: "bold",
+            color: isBull ? "#047857" : "#B91C1C",
+            margin: "xs",
+          },
+          {
+            type: "text",
+            text: `現價 ${s.price} ｜ 頸線 ${s.neckline} ｜ 測距 ${s.target_price} ｜ 防守 ${s.stop_price}`,
+            size: "xxs",
+            color: "#334155",
+            weight: "bold",
+            margin: "sm",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: `${s.station} ｜ 量比 ${s.vol_ratio}x ｜ ${s.summary}`,
+            size: "xxs",
+            color: "#64748B",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          {
+            type: "button",
+            style: "secondary",
+            height: "sm",
+            action: { type: "message", label: `🔍 開啟 ${s.code} ${s.name} 完整診股卡`, text: String(s.code) },
+          },
+        ],
+      },
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `📐 盤後 AI 經典形態雷達 (${pr.date || idx.trade_date} 命中 ${list.length} 筆)`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 function buildIpoLotteryFlex(idx) {
   const ipo = idx.ipo_lottery || {};
   const active = (ipo.active_items || []).slice(0, 8);
@@ -2075,6 +2172,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildCbasFlex(idx);
     } else if (["CB", "可轉債"].some((k) => qUpper.includes(k))) {
       msgObj = buildCbFlex(idx);
+    } else if (["形態", "型態", "W底", "頭肩", "三角"].some((k) => qUpper.includes(k))) {
+      msgObj = buildPatternRadarFlex(idx);
     } else if (["抽籤", "新股", "申購", "IPO"].some((k) => qUpper.includes(k))) {
       msgObj = buildIpoLotteryFlex(idx);
     } else if (["興櫃", "ESB"].some((k) => qUpper.includes(k))) {
@@ -2133,6 +2232,7 @@ module.exports = async function handler(req, res) {
             `👑 魔球 HQ 總裁專線已待命！（${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
             `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
             `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
+            `• 形態 ／ W底 ／ 頭肩 ➔ 盤後 AI 經典形態自動畫線 K 線圖卡\n` +
             `• 抽籤 ／ 新股 ➔ 新股公開申購紅包雷達（承銷價 vs 市價）\n` +
             `• 巴菲特選股 ➔ 巴菲特高ROE安全邊際選股（前5／可展開20檔）\n` +
             `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
