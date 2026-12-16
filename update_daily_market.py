@@ -283,26 +283,43 @@ def enrich_market_overview(market_overview, briefs):
     f_oi = f_fut.get("net_oi", "")
     t_oi = t_fut.get("net_oi", "")
 
-    # 籌碼細部小標籤
+    # 籌碼細部小標籤（確保連買/連賣至少為 1，避免出現「連 0 買 / 連 0 賣」）
+    f_streak = max(1, int(f_streak or 1))
+    t_streak = max(1, int(t_streak or 1))
+    dealer_raw = float(inst.get("dealer_raw", 0.0) or 0.0)
+    total_raw = float(inst.get("total_raw", 0.0) or 0.0)
+    if dealer_raw == 0.0 and isinstance(d_val, str):
+        try:
+            dealer_raw = float(d_val.replace("億", "").replace(",", "").replace("+", "").strip())
+        except Exception:
+            dealer_raw = 0.0
+    if total_raw == 0.0 and isinstance(tot_val, str):
+        try:
+            total_raw = float(tot_val.replace("億", "").replace(",", "").replace("+", "").strip())
+        except Exception:
+            total_raw = 0.0
+
     f_streak_txt = f"連 {f_streak} 買" if foreign_raw >= 0 else f"連 {f_streak} 賣"
-    t_streak_txt = f"連 {t_streak} 買逆勢護盤" if trust_raw >= 0 else f"連 {t_streak} 賣"
+    t_streak_txt = f"連 {t_streak} 買" if trust_raw >= 0 else f"連 {t_streak} 賣"
+    t_verb = "買超" if trust_raw >= 0 else "賣超"
+    d_verb = "買超" if dealer_raw >= 0 else "賣超"
+    tot_verb = "買超" if total_raw >= 0 else "賣超"
 
     if f_oi:
         clean_f_oi = f_oi.replace("-", "").strip()
-        f_verb = "回補" if foreign_raw >= 0 else "再砍"
-        inst["foreign_futures"] = f"外資現貨單日{f_verb} {abs(foreign_raw):,.0f} 億 ({f_streak_txt})，台指期淨空單 {clean_f_oi} 口高檔警戒"
+        f_verb = "買超" if foreign_raw >= 0 else "賣超"
+        inst["foreign_futures"] = f"外資現貨單日{f_verb} {abs(foreign_raw):,.2f} 億 ({f_streak_txt})，台指期淨空單 {clean_f_oi} 口"
     else:
         f_action_str = f"買超 {f_val}" if foreign_raw >= 0 else f"賣超 {f_val}"
         inst["foreign_futures"] = f"外資現貨{f_action_str} ({f_streak_txt})，期貨空單維持高水位避險"
 
     if t_oi:
-        t_verb = "買超" if trust_raw >= 0 else "賣超"
         inst["trust_note"] = f"投信{t_verb} {t_val} ({t_streak_txt})，台指期淨多單 {t_oi} 口"
     else:
-        inst["trust_note"] = f"投信買超 {t_val} 連續第 {t_streak} 個交易日買超力挺"
+        inst["trust_note"] = f"投信{t_verb} {t_val}（{t_streak_txt}）"
 
-    inst["dealer_note"] = f"自營商自行買賣與避險操作合計調節 {d_val}"
-    inst["total_note"] = f"三大法人單日合計調節 {tot_val}"
+    inst["dealer_note"] = f"自營商自行買賣與避險操作合計{d_verb} {d_val}"
+    inst["total_note"] = f"三大法人單日合計{tot_verb} {tot_val}"
 
     # 專業前言
     chg_val = market_overview.get("change_val", 0.0)
@@ -324,11 +341,16 @@ def enrich_market_overview(market_overview, briefs):
         market_overview["monthly_change"] = f"加權指數震盪洗盤，多空於關鍵整數關卡展開激烈攻防"
         lead_action = f"呈現區間震盪整理，指數終場變動 {chg}"
 
+    t_lead_desc = (
+        f"投信買超 {t_val}（連續第 {t_streak} 個交易日買超）"
+        if trust_raw >= 0
+        else f"投信賣超 {t_val}（連續第 {t_streak} 個交易日賣超）"
+    )
     lead_text = (
         f"今日（{month_day_str}，{weekday_str}）台股{lead_action}，終場收在 {close_idx} 點（{chg}），"
         f"市場成交金額為 {vol}。三大法人籌碼動向方面，外資動態為 {f_val}（{f_streak_txt}），台指期未平倉淨空單來到 {f_oi or '高檔'} 口；"
-        f"投信買超 {t_val} 達成連續第 {t_streak} 個交易日逆勢護盤，自營商調節 {d_val}，三大法人合計調節 {tot_val}。"
-        f"下方彙整今日外資與投信前十大核心進出個股，完整技術線型、關鍵支撐壓力與操作策略請參閱今日 VIP 報告。"
+        f"{t_lead_desc}，自營商{d_verb} {d_val}，三大法人合計{tot_verb} {tot_val}。"
+        f"下方彙整今日外資與投信前十大核心進出個股，完整大盤結構、資金流向與族群觀察請參閱今日深度報告。"
     )
     market_overview["lead_paragraph"] = lead_text
     market_overview["f_streak"] = f_streak
@@ -448,30 +470,33 @@ def update_briefs_json(market_overview, force=False):
         action_verb = f"區間震盪收 {c_val:,.0f} 點"
         action_summary = f"呈現高檔震盪整理，終場指數變動 {market_overview.get('index_change', '')} 收在 {c_val:,.2f} 點"
 
+    f_streak = max(1, int(f_streak or 1))
+    t_streak = max(1, int(t_streak or 1))
     f_title_act = f"外資賣超 {abs(foreign_raw):,.0f} 億" if foreign_raw < 0 else f"外資買超 {abs(foreign_raw):,.0f} 億"
-    t_title_act = f"投信連 {t_streak} 買力挺" if trust_raw > 0 else f"投信賣超 {abs(trust_raw):,.0f} 億"
+    t_title_act = f"投信買超 {abs(trust_raw):,.0f} 億" if trust_raw >= 0 else f"投信賣超 {abs(trust_raw):,.0f} 億"
 
     today_title = f"{dt_obj.strftime('%m%d')} 盤後快訊 - 【魔球 VIP 戰情室】{action_verb}！{f_title_act}、{t_title_act}"
 
-    f_action_summary = f"外資現貨續賣 {abs(foreign_raw):,.2f} 億元（連 {f_streak} 賣）" if foreign_raw < 0 else f"外資現貨買超 {abs(foreign_raw):,.2f} 億元（連 {f_streak} 買）"
+    f_action_summary = f"外資現貨賣超 {abs(foreign_raw):,.2f} 億元（連 {f_streak} 賣）" if foreign_raw < 0 else f"外資現貨買超 {abs(foreign_raw):,.2f} 億元（連 {f_streak} 買）"
+    t_action_summary = f"投信買超 {abs(trust_raw):,.2f} 億元（連 {t_streak} 買）" if trust_raw >= 0 else f"投信賣超 {abs(trust_raw):,.2f} 億元（連 {t_streak} 賣）"
     clean_f_oi = market_overview.get('futures_data', {}).get('foreign', {}).get('net_oi', '高檔').replace('-', '').strip()
     clean_f_oi_num = clean_f_oi.replace(',', '')
     oi_tag_str = f"期貨空單{round(int(clean_f_oi_num)/10000)}萬口" if clean_f_oi_num.isdigit() else "期貨空單高檔"
 
     summary_text = (
-        f"台股今日{action_summary}，成交金額放大至 {vol_str} 巨量。三大法人籌碼動向方面，{f_action_summary}，"
-        f"台指期淨空單維持在 {clean_f_oi} 口高檔警戒；投信加碼買超 {market_overview.get('institutions', {}).get('investment_trust', '')} 達成連 {t_streak} 買護盤新猷。"
-        f"今日全體上市櫃 10 月營收公告底定，今晚留意 Fed 官員最新談話，本週重頭戲聚焦週四美 10 月 CPI 通膨與鴻海法說會。完整多空關鍵價位、個股支撐壓力與戰術布局請詳閱 VIP 戰略報告。"
+        f"台股今日{action_summary}，成交金額為 {vol_str}。三大法人籌碼動向方面，{f_action_summary}，"
+        f"台指期淨空單維持在 {clean_f_oi} 口；{t_action_summary}。"
+        f"完整大盤結構、法人資金流向與族群輪動觀察，請詳閱今日盤後深度報告。"
     )
 
     tags = [
         "大盤解析",
-        f"強彈{chg_val:,.0f}點" if chg_val > 0 else f"狂瀉{abs(chg_val):,.0f}點",
+        f"強彈{chg_val:,.0f}點" if chg_val > 0 else f"重挫{abs(chg_val):,.0f}點",
         f"收復{round_k}" if chg_val > 0 else f"失守{round_k}",
         f"外資連{f_streak}賣" if foreign_raw < 0 else f"外資連{f_streak}買",
-        f"投信連{t_streak}買" if trust_raw > 0 else f"投信連{t_streak}賣",
+        f"投信連{t_streak}買" if trust_raw >= 0 else f"投信連{t_streak}賣",
         oi_tag_str,
-        "10月營收底定",
+        "三大法人籌碼",
         "魔球VIP戰情室"
     ]
 

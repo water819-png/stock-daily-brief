@@ -279,29 +279,41 @@ function renderMarketOverview(container, m) {
       </div>
     </div>
 
-    <!-- 三大法人買賣超看板 -->
+    <!-- 三大法人買賣超看板（動態紅買綠賣） -->
+    ${(() => {
+      const clsOf = (v) => {
+        const s = String(v || '').trim();
+        if (s.startsWith('-')) return 'sell';
+        if (s.startsWith('+')) return 'buy';
+        const num = parseFloat(s.replace(/[^0-9.\-]/g, ''));
+        return !isNaN(num) && num < 0 ? 'sell' : (!isNaN(num) && num > 0 ? 'buy' : '');
+      };
+      const tCls = clsOf(inst.investment_trust);
+      const tTitle = tCls === 'sell' ? '投信動向' : '投信護盤';
+      return `
     <div class="inst-cards-row">
       <div class="inst-pill">
         <div class="inst-name">外資及陸資</div>
-        <div class="inst-val sell">${inst.foreign || '--'}</div>
+        <div class="inst-val ${clsOf(inst.foreign)}">${inst.foreign || '--'}</div>
         <div class="inst-sub">${inst.foreign_futures || '期貨空單維持高水位'}</div>
       </div>
       <div class="inst-pill">
-        <div class="inst-name">投信護盤</div>
-        <div class="inst-val buy">${inst.investment_trust || '--'}</div>
-        <div class="inst-sub">${inst.trust_note || '連續買超力挺護盤'}</div>
+        <div class="inst-name">${tTitle}</div>
+        <div class="inst-val ${tCls}">${inst.investment_trust || '--'}</div>
+        <div class="inst-sub">${inst.trust_note || '投信單日進出動向'}</div>
       </div>
       <div class="inst-pill">
         <div class="inst-name">自營商合計</div>
-        <div class="inst-val sell">${inst.dealer || '--'}</div>
+        <div class="inst-val ${clsOf(inst.dealer)}">${inst.dealer || '--'}</div>
         <div class="inst-sub">${inst.dealer_note || '自行買賣與避險操作'}</div>
       </div>
       <div class="inst-pill">
         <div class="inst-name">三大法人合計</div>
-        <div class="inst-val sell">${inst.total || '--'}</div>
+        <div class="inst-val ${clsOf(inst.total)}">${inst.total || '--'}</div>
         <div class="inst-sub">${inst.total_note || '三大法人合計動向'}</div>
       </div>
-    </div>
+    </div>`;
+    })()}
 
     ${renderMarketBreadthHtml(m.market_breadth)}
 
