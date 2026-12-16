@@ -2070,6 +2070,109 @@ function buildFastMovesFlex(idx) {
   };
 }
 
+function buildCommandOverviewFlex(idx) {
+  const makeCard = (title, sub, bg, titleCol, items) => {
+    const rows = items.map((item, i) => ({
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "8px",
+      backgroundColor: "#F8FAFC",
+      cornerRadius: "8px",
+      action: { type: "message", label: item.cmd, text: item.cmd },
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          contents: [
+            { type: "text", text: item.label, weight: "bold", size: "xs", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+            { type: "text", text: item.hint, weight: "bold", size: "xxs", color: "#0369A1", align: "end", flex: 4, adjustMode: "shrink-to-fit" },
+          ],
+        },
+        { type: "text", text: item.desc, size: "xxs", color: "#475569", margin: "xs", wrap: true },
+      ],
+    }));
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "md" },
+          { type: "text", text: sub, color: "#CBD5E1", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "11px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          { type: "text", text: "👆 直接點擊任一列即可立即執行｜隨時輸入 /? 或 總覽 喚出", size: "xxs", color: "#64748B", align: "center", wrap: true },
+        ],
+      },
+    };
+  };
+
+  const bubbles = [
+    makeCard(
+      "👑 總裁專線總覽 (1/3)｜盤勢籌碼",
+      `基準日 ${idx.trade_date || "--"}｜收錄 ${idx.stock_count || 0} 檔｜左右滑動看全部 20 項`,
+      "#0F172A",
+      "#FDE68A",
+      [
+        { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
+        { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
+        { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "強弱主流族群排行（輸入「盤中資金流向」可抓即時）" },
+        { label: "🐋 大戶籌碼", hint: "大戶", cmd: "大戶籌碼", desc: "TDCC 400張 / 千張大戶週增減與類股領頭羊" },
+        { label: "🎯 主動 ETF", hint: "主動ETF", cmd: "主動ETF", desc: "四大主動式 ETF（00981A 等）每日調倉鎖碼追蹤" },
+        { label: "📅 近期焦點", hint: "近期焦點", cmd: "近期焦點", desc: "重大財經與換股行事曆（自動隱藏已過期日程）" },
+      ]
+    ),
+    makeCard(
+      "🎯 總裁專線總覽 (2/3)｜選股形態",
+      "點擊任一列直接出卡｜營收・巴菲特・吃豆腐皆可展開 20 檔",
+      "#1E1B4B",
+      "#C4B5FD",
+      [
+        { label: "🏆 總部 TOP5", hint: "TOP5", cmd: "總部TOP5", desc: "投研團隊共識精選前 5 檔（亦相容 TOP3）" },
+        { label: "🔥 營收爆發", hint: "營收 / 營收20", cmd: "營收爆發", desc: "月營收雙成長爆發股（點底部鈕展開至 20 檔）" },
+        { label: "💎 巴菲特選股", hint: "巴菲特 / 巴菲特20", cmd: "巴菲特選股", desc: "高 ROE、低 PE、高殖利率護城河（可展開 20 檔）" },
+        { label: "🧈 吃豆腐前哨", hint: "吃豆腐 / 吃豆腐20", cmd: "吃豆腐", desc: "被動巨獸 ETF 換股前哨名單與預估買盤" },
+        { label: "📐 盤後 AI 形態", hint: "形態 / 爆量 / 60分", cmd: "形態", desc: "W底/頭肩/三角、10日倍量起漲下殺、60分MA60 圖卡" },
+        { label: "⚡ 快勢背離", hint: "快勢 / 背離", cmd: "快勢背離", desc: "40 日 KD 頂底背離 ＋ MACD 零軸金叉/死叉" },
+        { label: "🎟️ 新股抽籤雷達", hint: "抽籤 / IPO", cmd: "抽籤", desc: "公開申購承銷價 vs 市價、預估紅包金額與截止日" },
+      ]
+    ),
+    makeCard(
+      "💎 總裁專線總覽 (3/3)｜衍生與個股",
+      "直接輸入任何「股票代號／股名」即可叫出完整實戰診股卡",
+      "#064E3B",
+      "#6EE7B7",
+      [
+        { label: "🐴 黑馬雷達", hint: "黑馬", cmd: "黑馬雷達", desc: "黑馬雷達 2.0 強勢突破候選池" },
+        { label: "💎 CB 可轉債", hint: "CB", cmd: "CB", desc: "可轉債黃金攻守區與轉換溢價掃描" },
+        { label: "🎯 元大 CBAS", hint: "CBAS", cmd: "CBAS", desc: "元大 CBAS 權利金、百元價與 5 維狙擊評分" },
+        { label: "🚀 興櫃強勢榜", hint: "興櫃", cmd: "興櫃", desc: "興櫃爆量活躍股與高獲利（EPS≥5）清單" },
+        { label: "💰 千萬模擬倉", hint: "模擬倉", cmd: "模擬倉", desc: "四大分析師 1,000 萬實盤模擬倉即時戰績" },
+        { label: "🔍 個股實戰診股", hint: "輸入 2330 / 台積電", cmd: "2330", desc: "含 K線力道(4紅2黑)、TDCC大戶、主動ETF、官方換股窗口" },
+        { label: "📋 ETF 成分股／配息", hint: "00878 成分股 / 0056 配息", cmd: "00878 成分股", desc: "即時查任一 ETF 公開前十大成分股與官方配息紀錄" },
+      ]
+    ),
+  ];
+
+  return {
+    type: "flex",
+    altText: `👑 總裁專線功能總覽（20 項指令一覽表｜基準日 ${idx.trade_date || "--"}）`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 async function replyLine(replyToken, messages, accessToken) {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
@@ -2147,7 +2250,9 @@ module.exports = async function handler(req, res) {
     }
 
     let msgObj;
-    if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
+    if (["/?", "?", "？", "/HELP", "HELP", "MENU", "總覽", "功能", "功能總覽", "指令", "指令表", "選單", "說明"].includes(qUpper) || q === "功能表") {
+      msgObj = buildCommandOverviewFlex(idx);
+    } else if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
       msgObj = buildMorningFlex(idx);
     } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
       msgObj = buildFastMovesFlex(idx);
