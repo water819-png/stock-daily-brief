@@ -2070,6 +2070,164 @@ function buildFastMovesFlex(idx) {
   };
 }
 
+function buildOfficialRebalancesFlex(idx, filterEtf = "", mode = "adds") {
+  const all = idx.official_rebalances || [];
+  const todayIso = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  let list = all.filter((rb) => !rb.end_iso || rb.end_iso >= todayIso);
+  if (filterEtf) {
+    const f = filterEtf.toUpperCase();
+    list = list.filter((rb) => String(rb.etf_code || "").toUpperCase() === f);
+  }
+  if (!list.length) {
+    return {
+      type: "text",
+      text: filterEtf
+        ? `目前沒有「${filterEtf}」仍在有效過渡期內的官方換股公告。`
+        : "目前沒有仍在有效換股過渡期內的官方 ETF 換股公告。",
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  // 預先統計跨 ETF 碰撞（⚡共振 / ⚠️對敲）
+  const addCount = {};
+  const delCount = {};
+  for (const rb of all.filter((x) => !x.end_iso || x.end_iso >= todayIso)) {
+    for (const a of rb.adds || []) addCount[a.c] = (addCount[a.c] || 0) + 1;
+    for (const d of rb.deletes || []) delCount[d.c] = (delCount[d.c] || 0) + 1;
+  }
+
+  const makeStockRow = (item, isDel, i) => {
+    const st = idx.stocks?.[item.c] || {};
+    const price = item.p ?? st.p;
+    const chg = item.chg ?? st.c;
+    const pStr = price !== null && price !== undefined && price !== "" ? `${price}` : "--";
+    const chgNum = Number(chg);
+    const chgStr = Number.isFinite(chgNum) ? `(${chgNum > 0 ? "+" : ""}${chgNum.toFixed(2)}%)` : "";
+    const chgCol = Number.isFinite(chgNum) ? (chgNum > 0 ? "#DC2626" : chgNum < 0 ? "#15803D" : "#475569") : "#475569";
+
+    let tag = "";
+    if (!isDel) {
+      if ((delCount[item.c] || 0) > 0) tag = " ⚠️對敲";
+      else if ((addCount[item.c] || 0) >= 2) tag = " ⚡共振";
+    } else {
+      if ((addCount[item.c] || 0) > 0) tag = " ⚠️對敲";
+      else if ((delCount[item.c] || 0) >= 2) tag = " 🔻雙刪";
+    }
+
+    return {
+      type: "box",
+      layout: "horizontal",
+      margin: i === 0 ? "none" : "xs",
+      paddingAll: "7px",
+      backgroundColor: isDel ? "#FEF2F2" : "#F8FAFC",
+      cornerRadius: "6px",
+      action: { type: "message", label: item.c, text: item.c },
+      contents: [
+        {
+          type: "text",
+          text: `${item.c} ${item.n}${tag}`,
+          weight: "bold",
+          size: "xs",
+          color: "#0F172A",
+          flex: 6,
+          adjustMode: "shrink-to-fit",
+        },
+        {
+          type: "text",
+          text: `${pStr} ${chgStr}`.trim(),
+          weight: "bold",
+          size: "xs",
+          color: chgCol,
+          align: "end",
+          flex: 4,
+          adjustMode: "shrink-to-fit",
+        },
+      ],
+    };
+  };
+
+  const makeRebBubble = (rb, isDel) => {
+    const items = isDel ? (rb.deletes || []) : (rb.adds || []);
+    const rows = items.length
+      ? items.map((it, i) => makeStockRow(it, isDel, i))
+      : [{ type: "text", text: isDel ? "本次無刪除成分股" : "本次無新增成分股", size: "xs", color: "#64748B" }];
+
+    const footerContents = [
+      { type: "text", text: `👆 點任一檔直接開診股卡｜收盤基準 ${idx.trade_date || "--"}`, size: "xxs", color: "#64748B", align: "center", wrap: true },
+    ];
+    if (!isDel && (rb.deletes || []).length > 0 && !filterEtf) {
+      footerContents.push({
+        type: "button",
+        style: "secondary",
+        height: "sm",
+        margin: "sm",
+        action: { type: "message", label: `🔻 看 ${rb.etf_code} 刪除名單 (${rb.deletes.length}檔)`, text: `${rb.etf_code} 刪除名單` },
+      });
+    } else if (isDel && (rb.adds || []).length > 0) {
+      footerContents.push({
+        type: "button",
+        style: "secondary",
+        height: "sm",
+        margin: "sm",
+        action: { type: "message", label: `🟢 回看 ${rb.etf_code} 新增名單 (${rb.adds.length}檔)`, text: `${rb.etf_code} 換股` },
+      });
+    }
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: isDel ? "#7F1D1D" : "#064E3B",
+        paddingAll: "13px",
+        contents: [
+          {
+            type: "text",
+            text: `${isDel ? "🔻 刪除名單" : "📢 新增納入"}｜${rb.etf_code} ${rb.etf_name}`,
+            color: isDel ? "#FECACA" : "#6EE7B7",
+            weight: "bold",
+            size: "sm",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: `窗口 ${rb.start}～${rb.end} (${rb.days}日)｜新增 ${(rb.adds || []).length} / 刪除 ${(rb.deletes || []).length}`,
+            color: "#E2E8F0",
+            size: "xxs",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      footer: { type: "box", layout: "vertical", paddingAll: "9px", contents: footerContents },
+    };
+  };
+
+  const bubbles = [];
+  if (filterEtf && mode === "both") {
+    const rb = list[0];
+    bubbles.push(makeRebBubble(rb, false));
+    if ((rb.deletes || []).length) bubbles.push(makeRebBubble(rb, true));
+  } else if (filterEtf && mode === "deletes") {
+    bubbles.push(makeRebBubble(list[0], true));
+  } else {
+    for (const rb of list.slice(0, 10)) {
+      bubbles.push(makeRebBubble(rb, false));
+    }
+  }
+
+  return {
+    type: "flex",
+    altText: filterEtf
+      ? `📢 ${filterEtf} 官方換股名單與即時報價`
+      : `📢 近期官方 ETF 換股總覽（共 ${list.length} 檔進行中｜點個股看診股卡）`,
+    quickReply: quickReplyItems(),
+    contents: bubbles.length === 1 ? bubbles[0] : { type: "carousel", contents: bubbles },
+  };
+}
+
 function buildCommandOverviewFlex(idx) {
   const makeCard = (title, sub, bg, titleCol, items) => {
     const rows = items.map((item, i) => ({
@@ -2143,6 +2301,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "🔥 營收爆發", hint: "營收 / 營收20", cmd: "營收爆發", desc: "月營收雙成長爆發股（點底部鈕展開至 20 檔）" },
         { label: "💎 巴菲特選股", hint: "巴菲特 / 巴菲特20", cmd: "巴菲特選股", desc: "高 ROE、低 PE、高殖利率護城河（可展開 20 檔）" },
         { label: "🧈 吃豆腐前哨", hint: "吃豆腐 / 吃豆腐20", cmd: "吃豆腐", desc: "被動巨獸 ETF 換股前哨名單與預估買盤" },
+        { label: "📢 最近換股名單", hint: "最近換股 / 00919 換股", cmd: "最近換股", desc: "近期官方已公告換股 ETF 清單＋收盤價，點個股直開診股卡" },
         { label: "📐 盤後 AI 形態", hint: "形態 / 爆量 / 60分", cmd: "形態", desc: "W底/頭肩/三角、10日倍量起漲下殺、60分MA60 圖卡" },
         { label: "⚡ 快勢背離", hint: "快勢 / 背離", cmd: "快勢背離", desc: "40 日 KD 頂底背離 ＋ MACD 零軸金叉/死叉" },
         { label: "🎟️ 新股抽籤雷達", hint: "抽籤 / IPO", cmd: "抽籤", desc: "公開申購承銷價 vs 市價、預估紅包金額與截止日" },
@@ -2273,7 +2432,15 @@ module.exports = async function handler(req, res) {
       msgObj = buildCalendarFlex(idx);
     } else if (["大盤", "盤勢", "市場"].some((k) => q.includes(k))) {
       msgObj = buildMarketFlex(idx);
-    } else if (["吃豆腐", "豆腐", "換股"].some((k) => q.includes(k))) {
+    } else if (/^(00\d{2,4}[A-Z]?)\s*(刪除|剔除)/.test(qUpper)) {
+      const mDel = qUpper.match(/^(00\d{2,4}[A-Z]?)/);
+      msgObj = buildOfficialRebalancesFlex(idx, mDel[1], "deletes");
+    } else if (/^(00\d{2,4}[A-Z]?)\s*(換股|定審|新增|納入)/.test(qUpper)) {
+      const mReb = qUpper.match(/^(00\d{2,4}[A-Z]?)/);
+      msgObj = buildOfficialRebalancesFlex(idx, mReb[1], "both");
+    } else if (["最近換股", "近期換股", "誰在換股", "換股名單", "換股明細", "官方換股", "換股"].some((k) => q.includes(k))) {
+      msgObj = buildOfficialRebalancesFlex(idx, "", "adds");
+    } else if (["吃豆腐", "豆腐"].some((k) => q.includes(k))) {
       const wantAll = qUpper.includes("20") || q.includes("全") || q.includes("有誰") || q.includes("全部") || q.includes("明細");
       msgObj = buildTofuFlex(idx, wantAll);
     } else if (["TOP5", "TOP 5", "TOP3", "TOP 3", "精選", "推薦"].some((k) => qUpper.includes(k))) {
