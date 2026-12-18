@@ -838,25 +838,37 @@ const INTRADAY_THEME_BASKETS = [
   { theme: "🚢 航運／貨櫃與航空", stocks: [{ code: "2603", name: "長榮", m: "上市" }, { code: "2609", name: "陽明", m: "上市" }, { code: "2618", name: "長榮航", m: "上市" }] },
   { theme: "🏦 金融／金控護盤", stocks: [{ code: "2881", name: "富邦金", m: "上市" }, { code: "2882", name: "國泰金", m: "上市" }, { code: "2891", name: "中信金", m: "上市" }] },
   { theme: "🏗️ 營建資產族群", stocks: [{ code: "2548", name: "華固", m: "上市" }, { code: "2597", name: "潤弘", m: "上市" }, { code: "2542", name: "興富發", m: "上市" }] },
+  { theme: "🛡️ 資安／軟體雲端", stocks: [{ code: "6690", name: "安碁資訊", m: "上櫃" }, { code: "6752", name: "叡揚", m: "上櫃" }, { code: "5203", name: "訊連", m: "上市" }] },
+  { theme: "🖥️ 工業電腦／邊緣AI", stocks: [{ code: "2395", name: "研華", m: "上市" }, { code: "6414", name: "樺漢", m: "上市" }, { code: "3088", name: "艾訊", m: "上櫃" }] },
+  { theme: "🧬 生技醫療／新藥", stocks: [{ code: "6446", name: "藥華藥", m: "上市" }, { code: "4105", name: "東洋", m: "上櫃" }, { code: "1795", name: "美時", m: "上市" }] },
+  { theme: "📡 網通／Wi-Fi 7", stocks: [{ code: "2345", name: "智邦", m: "上市" }, { code: "6285", name: "啟碁", m: "上市" }, { code: "5388", name: "中磊", m: "上市" }] },
 ];
 
 async function buildMoneyFlowFlex(idx, forceIntraday = false) {
   const runLive = forceIntraday || isTwIntradayHours();
   if (runLive) {
-    const scored = await Promise.all(
-      INTRADAY_THEME_BASKETS.map(async (b) => {
-        const qs = await Promise.all(
-          b.stocks.map(async (st) => {
-            const live = await fetchLiveYahooQuote(st.code, st.m);
-            return { ...st, chg: live ? live.chgPct : 0, price: live ? live.price : 0, ok: Boolean(live) };
-          })
-        );
-        const valid = qs.filter((x) => x.ok);
-        const avg = valid.length ? Math.round((valid.reduce((a, x) => a + x.chg, 0) / valid.length) * 100) / 100 : 0;
-        return { theme: b.theme, avg_chg: avg, stocks: qs.sort((a, b2) => b2.chg - a.chg) };
-      })
-    );
+    const scoreBasket = async (b) => {
+      const qs = await Promise.all(
+        b.stocks.map(async (st) => {
+          const live = await fetchLiveYahooQuote(st.code, st.m);
+          const p = live ? live.price : 0;
+          const vl = live && live.volLots ? live.volLots : 0;
+          const turnoverYi = p > 0 && vl > 0 ? (p * vl * 1000) / 1e8 : 0;
+          return { ...st, chg: live ? live.chgPct : 0, price: p, turnoverYi, ok: Boolean(live) };
+        })
+      );
+      const valid = qs.filter((x) => x.ok);
+      const avg = valid.length ? Math.round((valid.reduce((a, x) => a + x.chg, 0) / valid.length) * 100) / 100 : 0;
+      const totalTurnoverYi = Math.round(qs.reduce((a, x) => a + x.turnoverYi, 0) * 10) / 10;
+      return { theme: b.theme, avg_chg: avg, turnover_yi: totalTurnoverYi, stocks: qs.sort((a, b2) => b2.chg - a.chg) };
+    };
+    const mid = Math.ceil(INTRADAY_THEME_BASKETS.length / 2);
+    const s1 = await Promise.all(INTRADAY_THEME_BASKETS.slice(0, mid).map(scoreBasket));
+    const s2 = await Promise.all(INTRADAY_THEME_BASKETS.slice(mid).map(scoreBasket));
+    const scored = [...s1, ...s2];
     scored.sort((a, b) => b.avg_chg - a.avg_chg);
+
+    const fmtValYi = (v) => (v >= 1 ? `${v.toFixed(1)}億` : v > 0 ? `${Math.round(v * 10000)}萬` : "--");
 
     const makeLiveRows = (list, isCold = false) =>
       list.map((th, i) => ({
@@ -871,8 +883,17 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
             type: "box",
             layout: "horizontal",
             contents: [
-              { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 7, wrap: true },
-              { type: "text", text: `均 ${fmtSigned(th.avg_chg, "%")}`, weight: "bold", size: "xs", color: th.avg_chg >= 0 ? "#DC2626" : "#16A34A", align: "end", flex: 3 },
+              { type: "text", text: th.theme, weight: "bold", size: "xs", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+              {
+                type: "text",
+                text: `${fmtSigned(th.avg_chg, "%")} ｜ ${fmtValYi(th.turnover_yi)}`,
+                weight: "bold",
+                size: "xxs",
+                color: th.avg_chg >= 0 ? "#DC2626" : "#16A34A",
+                align: "end",
+                flex: 4,
+                adjustMode: "shrink-to-fit",
+              },
             ],
           },
           {
@@ -906,7 +927,7 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
         paddingAll: "14px",
         contents: [
           { type: "text", text: "⚡ 盤中即時・資金流入 TOP 5", color: "#E0F2FE", weight: "bold", size: "lg" },
-          { type: "text", text: "即時掃描 14 大主流族群 ｜ 右滑看資金流出", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
+          { type: "text", text: "即時掃描 18 大族群 (含領頭成交值) ｜ 右滑看流出", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows(scored.slice(0, 5), false) },
@@ -922,7 +943,7 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
         paddingAll: "14px",
         contents: [
           { type: "text", text: "❄️ 盤中即時・資金流出 TOP 4", color: "#DCFCE7", weight: "bold", size: "lg" },
-          { type: "text", text: "14 大族群漲幅墊底／翻黑 ｜ 點個股看防守位", color: "#86EFAC", size: "xxs", margin: "xs", wrap: true },
+          { type: "text", text: "18 大族群漲幅墊底／翻黑 (含成交值) ｜ 點個股看防守", color: "#86EFAC", size: "xxs", margin: "xs", wrap: true },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows([...scored].reverse().slice(0, 4), true) },
@@ -2078,27 +2099,28 @@ function buildFastMovesFlex(idx) {
 }
 
 const TW50_CONSTITUENTS = [
-  { code: "2330", name: "台積電" }, { code: "2454", name: "聯發科" }, { code: "2317", name: "鴻海" },
-  { code: "2308", name: "台達電" }, { code: "3711", name: "日月光投控" }, { code: "2383", name: "台光電" },
-  { code: "2881", name: "富邦金" }, { code: "2891", name: "中信金" }, { code: "1303", name: "南亞" },
-  { code: "2303", name: "聯電" }, { code: "2382", name: "廣達" }, { code: "2882", name: "國泰金" },
-  { code: "2412", name: "中華電" }, { code: "2345", name: "智邦" }, { code: "3017", name: "奇鋐" },
-  { code: "3231", name: "緯創" }, { code: "6669", name: "緯穎" }, { code: "2360", name: "致茂" },
-  { code: "2884", name: "玉山金" }, { code: "2886", name: "兆豐金" }, { code: "2885", name: "元大金" },
-  { code: "3037", name: "欣興" }, { code: "2357", name: "華碩" }, { code: "2301", name: "光寶科" },
-  { code: "2892", name: "第一金" }, { code: "2880", name: "華南金" }, { code: "2890", name: "永豐金" },
-  { code: "2887", name: "台新新光金" }, { code: "2883", name: "凱基金" }, { code: "5880", name: "合庫金" },
-  { code: "1216", name: "統一" }, { code: "2603", name: "長榮" }, { code: "3008", name: "大立光" },
-  { code: "3045", name: "台灣大" }, { code: "4904", name: "遠傳" }, { code: "2327", name: "國巨*" },
-  { code: "2368", name: "金像電" }, { code: "3653", name: "健策" }, { code: "3443", name: "創意" },
-  { code: "2408", name: "南亞科" }, { code: "2344", name: "華邦電" }, { code: "3665", name: "貿聯-KY" },
-  { code: "4958", name: "臻鼎-KY" }, { code: "8046", name: "南電" }, { code: "6505", name: "台塑化" },
-  { code: "1301", name: "台塑" }, { code: "2395", name: "研華" }, { code: "6446", name: "藥華藥" },
-  { code: "2379", name: "瑞昱" }, { code: "3034", name: "聯詠" },
+  { code: "2330", name: "台積電", lots: 25932365 }, { code: "2454", name: "聯發科", lots: 1604924 }, { code: "2317", name: "鴻海", lots: 14075746 },
+  { code: "2308", name: "台達電", lots: 2597543 }, { code: "3711", name: "日月光投控", lots: 4494535 }, { code: "2383", name: "台光電", lots: 358321 },
+  { code: "2881", name: "富邦金", lots: 14007365 }, { code: "2891", name: "中信金", lots: 19675933 }, { code: "1303", name: "南亞", lots: 7930822 },
+  { code: "2303", name: "聯電", lots: 12569520 }, { code: "2382", name: "廣達", lots: 4107627 }, { code: "2882", name: "國泰金", lots: 14669210 },
+  { code: "2412", name: "中華電", lots: 7757447 }, { code: "2345", name: "智邦", lots: 561118 }, { code: "3017", name: "奇鋐", lots: 395449 },
+  { code: "3231", name: "緯創", lots: 3429842 }, { code: "6669", name: "緯穎", lots: 584779 }, { code: "2360", name: "致茂", lots: 425246 },
+  { code: "2884", name: "玉山金", lots: 17723510 }, { code: "2886", name: "兆豐金", lots: 14833378 }, { code: "2885", name: "元大金", lots: 14110832 },
+  { code: "3037", name: "欣興", lots: 1644236 }, { code: "2357", name: "華碩", lots: 742760 }, { code: "2301", name: "光寶科", lots: 2276108 },
+  { code: "2892", name: "第一金", lots: 14379469 }, { code: "2880", name: "華南金", lots: 14056135 }, { code: "2890", name: "永豐金", lots: 15422169 },
+  { code: "2887", name: "台新新光金", lots: 25115062 }, { code: "2883", name: "凱基金", lots: 16974612 }, { code: "5880", name: "合庫金", lots: 16072960 },
+  { code: "1216", name: "統一", lots: 5682015 }, { code: "2603", name: "長榮", lots: 2165043 }, { code: "3008", name: "大立光", lots: 131618 },
+  { code: "3045", name: "台灣大", lots: 3763015 }, { code: "4904", name: "遠傳", lots: 3607705 }, { code: "2327", name: "國巨*", lots: 2063128 },
+  { code: "2368", name: "金像電", lots: 532451 }, { code: "3653", name: "健策", lots: 147204 }, { code: "3443", name: "創意", lots: 134012 },
+  { code: "2408", name: "南亞科", lots: 3450206 }, { code: "2344", name: "華邦電", lots: 4720491 }, { code: "3665", name: "貿聯-KY", lots: 199578 },
+  { code: "4958", name: "臻鼎-KY", lots: 1135510 }, { code: "8046", name: "南電", lots: 646165 }, { code: "6505", name: "台塑化", lots: 9525960 },
+  { code: "1301", name: "台塑", lots: 6365741 }, { code: "2395", name: "研華", lots: 869736 }, { code: "6446", name: "藥華藥", lots: 422480 },
+  { code: "2379", name: "瑞昱", lots: 515513 }, { code: "3034", name: "聯詠", lots: 611511 },
 ];
 
-async function fetchFastTwQuote(code) {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code + ".TW")}?range=1d&interval=5m`;
+async function fetchFastTwQuote(code, rawSymbol = null) {
+  const sym = rawSymbol || `${code}.TW`;
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=1d&interval=5m`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1800);
   try {
@@ -2115,6 +2137,8 @@ async function fetchFastTwQuote(code) {
     const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
     return {
       price: Math.round(price * 100) / 100,
+      prev: Math.round(prev * 100) / 100,
+      chgPts: Math.round((price - prev) * 100) / 100,
       chgPct: Math.round(chgPct * 100) / 100,
     };
   } catch (_) {
@@ -2122,6 +2146,142 @@ async function fetchFastTwQuote(code) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function buildContributionFlex(idx) {
+  const half = 25;
+  const fetchOne = async (st) => {
+    const live = await fetchFastTwQuote(st.code);
+    const fb = idx.stocks?.[st.code] || {};
+    const price = live ? live.price : Number(fb.p || 0);
+    const chgPct = live ? live.chgPct : Number(fb.c || 0);
+    const prev = live ? live.prev : (chgPct !== -100 && price > 0 ? price / (1 + chgPct / 100) : price);
+    return {
+      code: st.code,
+      name: st.name || fb.n || st.code,
+      lots: st.lots || 0,
+      price,
+      prev,
+      chgPts: price - prev,
+      chgPct: Number.isFinite(chgPct) ? chgPct : 0,
+      isLive: Boolean(live),
+    };
+  };
+
+  const [taiexLive, ...batch1] = await Promise.all([
+    fetchFastTwQuote("^TWII", "^TWII"),
+    ...TW50_CONSTITUENTS.slice(0, half).map(fetchOne),
+  ]);
+  const batch2 = await Promise.all(TW50_CONSTITUENTS.slice(half).map(fetchOne));
+  const items = [...batch1, ...batch2];
+
+  const mkt = idx.market || {};
+  const taiexPrev = taiexLive ? taiexLive.prev : Number(mkt.index_close || 37000);
+  const taiexCur = taiexLive ? taiexLive.price : taiexPrev;
+  const taiexChgPts = taiexLive ? taiexLive.chgPts : 0;
+  const taiexChgPct = taiexLive ? taiexLive.chgPct : 0;
+  const twseMcapYi = Number(mkt.twse_mcap_yi || 1318000);
+
+  for (const it of items) {
+    const dMcapYi = (it.chgPts * it.lots * 1000) / 1e8;
+    it.contrib = twseMcapYi > 0 ? Math.round(taiexPrev * (dMcapYi / twseMcapYi) * 100) / 100 : 0;
+  }
+
+  const posList = items.filter((x) => x.contrib > 0).sort((a, b) => b.contrib - a.contrib).slice(0, 10);
+  const negList = items.filter((x) => x.contrib < 0).sort((a, b) => a.contrib - b.contrib).slice(0, 10);
+  const posSum = Math.round(posList.reduce((a, x) => a + x.contrib, 0) * 10) / 10;
+  const negSum = Math.round(negList.reduce((a, x) => a + x.contrib, 0) * 10) / 10;
+
+  const nowTw = new Date(Date.now() + 8 * 3600 * 1000);
+  const hhmm = nowTw.toISOString().slice(11, 16);
+  const idxLine = taiexLive
+    ? `加權 ${taiexCur.toLocaleString("en-US")} (${taiexChgPts >= 0 ? "+" : ""}${taiexChgPts.toFixed(1)}點 / ${taiexChgPct >= 0 ? "+" : ""}${taiexChgPct.toFixed(2)}%)｜${hhmm}`
+    : `基準日 ${idx.trade_date || "--"}`;
+
+  const makeContribCard = (title, sub, bg, titleCol, list, isPos) => {
+    const rows = list.length
+      ? list.map((it, i) => ({
+          type: "box",
+          layout: "horizontal",
+          margin: i === 0 ? "none" : "xs",
+          paddingAll: "7px",
+          backgroundColor: i % 2 === 0 ? "#F8FAFC" : "#FFFFFF",
+          cornerRadius: "6px",
+          action: { type: "message", label: it.code, text: it.code },
+          contents: [
+            {
+              type: "text",
+              text: `${String(i + 1).padStart(2, "0")} ${it.name} (${it.code})`,
+              weight: "bold",
+              size: "xs",
+              color: "#0F172A",
+              flex: 5,
+              adjustMode: "shrink-to-fit",
+            },
+            {
+              type: "text",
+              text: `${it.contrib >= 0 ? "+" : ""}${it.contrib.toFixed(2)}點 (${it.chgPct >= 0 ? "+" : ""}${it.chgPct.toFixed(1)}%)`,
+              weight: "bold",
+              size: "xs",
+              color: isPos ? "#DC2626" : "#15803D",
+              align: "end",
+              flex: 5,
+              adjustMode: "shrink-to-fit",
+            },
+          ],
+        }))
+      : [{ type: "text", text: isPos ? "目前無正貢獻權值股" : "目前無負貢獻權值股", size: "xs", color: "#64748B" }];
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "md", wrap: true },
+          { type: "text", text: sub, color: "#E2E8F0", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          { type: "text", text: "👆 點任一檔直開實戰診股卡｜依台灣50權值即時估算", size: "xxs", color: "#64748B", align: "center", wrap: true },
+        ],
+      },
+    };
+  };
+
+  const bubbles = [
+    makeContribCard(
+      `🔥 大盤正貢獻 TOP 10 (+${posSum}點)`,
+      idxLine,
+      "#7F1D1D",
+      "#FECACA",
+      posList,
+      true
+    ),
+    makeContribCard(
+      `❄️ 大盤負貢獻 TOP 10 (${negSum}點)`,
+      idxLine,
+      "#14532D",
+      "#BBF7D0",
+      negList,
+      false
+    ),
+  ];
+
+  return {
+    type: "flex",
+    altText: `🏆 大盤點數貢獻榜：正貢獻 +${posSum}點 ｜ 負貢獻 ${negSum}點`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
 }
 
 async function buildTw50LiveFlex(idx, sortByWeight = false) {
@@ -2222,6 +2382,17 @@ async function buildTw50LiveFlex(idx, sortByWeight = false) {
           type: "message",
           label: useWeightOrder ? "🔥 改依即時漲幅排序" : "⚖️ 改依 0050 權重排序",
           text: useWeightOrder ? "前50大" : "前50大 權重",
+        },
+      });
+      footerContents.push({
+        type: "button",
+        style: "secondary",
+        height: "sm",
+        margin: "xs",
+        action: {
+          type: "message",
+          label: "🏆 看大盤正／負點數貢獻榜",
+          text: "貢獻榜",
         },
       });
     }
@@ -2481,8 +2652,9 @@ function buildCommandOverviewFlex(idx) {
       [
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
-        { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "14 大主流族群強弱（盤中即時／盤後全市場）" },
-        { label: "🏆 台灣50 即時排行", hint: "前50大 / 前50大 權重", cmd: "前50大", desc: "0050 前 50 大權值盤中即時漲幅排序（5張×10檔，可切權重）" },
+        { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
+        { label: "🏆 台灣50 即時排行", hint: "前50大 / 權重", cmd: "前50大", desc: "0050 前 50 大權值盤中即時漲幅排序（5張×10檔）" },
+        { label: "🔥 大盤點數貢獻榜", hint: "貢獻榜 / 點數貢獻", cmd: "貢獻榜", desc: "盤中即時正貢獻 TOP 10 ｜ 負貢獻 TOP 10（秒判拉積盤）" },
         { label: "🐋 大戶籌碼", hint: "大戶", cmd: "大戶籌碼", desc: "TDCC 400張 / 千張大戶週增減與類股領頭羊" },
         { label: "🎯 主動 ETF", hint: "主動ETF", cmd: "主動ETF", desc: "四大主動式 ETF（00981A 等）每日調倉鎖碼追蹤" },
         { label: "📅 近期焦點", hint: "近期焦點", cmd: "近期焦點", desc: "重大財經與換股行事曆（自動隱藏已過期日程）" },
@@ -2612,6 +2784,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildMorningFlex(idx);
     } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
       msgObj = buildFastMovesFlex(idx);
+    } else if (["貢獻榜", "點數貢獻", "正貢獻", "負貢獻", "拉積盤", "權值貢獻"].some((k) => q.includes(k))) {
+      msgObj = await buildContributionFlex(idx);
     } else if (["前50大", "前50", "50大", "台灣50", "臺灣50", "權值50", "0050排行"].some((k) => qUpper.includes(k))) {
       const sortByWeight = q.includes("權重");
       msgObj = await buildTw50LiveFlex(idx, sortByWeight);
