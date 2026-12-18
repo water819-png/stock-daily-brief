@@ -827,10 +827,17 @@ const INTRADAY_THEME_BASKETS = [
   { theme: "💡 CPO 矽光子／光通訊", stocks: [{ code: "6442", name: "光聖", m: "上市" }, { code: "3363", name: "上詮", m: "上櫃" }, { code: "4979", name: "華星光", m: "上櫃" }] },
   { theme: "🛰️ 低軌衛星／太空資料", stocks: [{ code: "2313", name: "華通", m: "上市" }, { code: "3491", name: "昇達科", m: "上櫃" }, { code: "3105", name: "穩懋", m: "上櫃" }] },
   { theme: "🔥 AI 伺服器與液冷散熱", stocks: [{ code: "3017", name: "奇鋐", m: "上市" }, { code: "3324", name: "雙鴻", m: "上櫃" }, { code: "6669", name: "緯穎", m: "上市" }] },
-  { theme: "🧱 銅箔／玻纖布與載板", stocks: [{ code: "1802", name: "台玻", m: "上市" }, { code: "8358", name: "金居", m: "上櫃" }, { code: "3715", name: "欣興", m: "上市" }] },
+  { theme: "🧱 銅箔／玻纖布與載板", stocks: [{ code: "1802", name: "台玻", m: "上市" }, { code: "8358", name: "金居", m: "上櫃" }, { code: "3037", name: "欣興", m: "上市" }] },
   { theme: "🔬 探針卡／IC 測試介面", stocks: [{ code: "6223", name: "旺矽", m: "上櫃" }, { code: "6515", name: "穎崴", m: "上市" }, { code: "6510", name: "精測", m: "上櫃" }] },
   { theme: "🤖 機器人／自動化設備", stocks: [{ code: "4576", name: "大銀微", m: "上市" }, { code: "2464", name: "盟立", m: "上市" }, { code: "2049", name: "上銀", m: "上市" }] },
   { theme: "💾 記憶體與模組族群", stocks: [{ code: "8299", name: "群聯", m: "上櫃" }, { code: "3006", name: "晶豪科", m: "上市" }, { code: "3260", name: "威剛", m: "上櫃" }] },
+  { theme: "⚙️ CoWoS／半導體設備", stocks: [{ code: "3131", name: "弘塑", m: "上櫃" }, { code: "3583", name: "辛耘", m: "上市" }, { code: "6187", name: "萬潤", m: "上櫃" }] },
+  { theme: "🟢 PCB／CCL 銅箔基板", stocks: [{ code: "2383", name: "台光電", m: "上市" }, { code: "6274", name: "台燿", m: "上櫃" }, { code: "2368", name: "金像電", m: "上市" }] },
+  { theme: "🧠 IC 設計／ASIC 矽智財", stocks: [{ code: "2454", name: "聯發科", m: "上市" }, { code: "3443", name: "創意", m: "上市" }, { code: "3661", name: "世芯-KY", m: "上市" }] },
+  { theme: "🔌 重電／電力儲能", stocks: [{ code: "1519", name: "華城", m: "上市" }, { code: "1503", name: "士電", m: "上市" }, { code: "1513", name: "中興電", m: "上市" }] },
+  { theme: "🚢 航運／貨櫃與航空", stocks: [{ code: "2603", name: "長榮", m: "上市" }, { code: "2609", name: "陽明", m: "上市" }, { code: "2618", name: "長榮航", m: "上市" }] },
+  { theme: "🏦 金融／金控護盤", stocks: [{ code: "2881", name: "富邦金", m: "上市" }, { code: "2882", name: "國泰金", m: "上市" }, { code: "2891", name: "中信金", m: "上市" }] },
+  { theme: "🏗️ 營建資產族群", stocks: [{ code: "2548", name: "華固", m: "上市" }, { code: "2597", name: "潤弘", m: "上市" }, { code: "2542", name: "興富發", m: "上市" }] },
 ];
 
 async function buildMoneyFlowFlex(idx, forceIntraday = false) {
@@ -898,11 +905,11 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
         backgroundColor: "#0C4A6E",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "⚡ 盤中即時・資金流入 TOP 4", color: "#E0F2FE", weight: "bold", size: "lg" },
-          { type: "text", text: "即時掃描 7 大主流族群 ｜ 右滑看資金流出", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
+          { type: "text", text: "⚡ 盤中即時・資金流入 TOP 5", color: "#E0F2FE", weight: "bold", size: "lg" },
+          { type: "text", text: "即時掃描 14 大主流族群 ｜ 右滑看資金流出", color: "#7DD3FC", size: "xxs", margin: "xs", wrap: true },
         ],
       },
-      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows(scored.slice(0, 4), false) },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows(scored.slice(0, 5), false) },
     };
 
     const liveOutBubble = {
@@ -914,11 +921,11 @@ async function buildMoneyFlowFlex(idx, forceIntraday = false) {
         backgroundColor: "#14532D",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "❄️ 盤中即時・資金流出（弱勢族群）", color: "#DCFCE7", weight: "bold", size: "lg" },
-          { type: "text", text: "漲幅墊底／翻黑族群 ｜ 點個股看防守位", color: "#86EFAC", size: "xxs", margin: "xs", wrap: true },
+          { type: "text", text: "❄️ 盤中即時・資金流出 TOP 4", color: "#DCFCE7", weight: "bold", size: "lg" },
+          { type: "text", text: "14 大族群漲幅墊底／翻黑 ｜ 點個股看防守位", color: "#86EFAC", size: "xxs", margin: "xs", wrap: true },
         ],
       },
-      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows([...scored].reverse().slice(0, 3), true) },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents: makeLiveRows([...scored].reverse().slice(0, 4), true) },
     };
 
     return {
