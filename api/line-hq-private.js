@@ -2077,6 +2077,195 @@ function buildFastMovesFlex(idx) {
   };
 }
 
+const TW50_CONSTITUENTS = [
+  { code: "2330", name: "台積電" }, { code: "2454", name: "聯發科" }, { code: "2317", name: "鴻海" },
+  { code: "2308", name: "台達電" }, { code: "3711", name: "日月光投控" }, { code: "2383", name: "台光電" },
+  { code: "2881", name: "富邦金" }, { code: "2891", name: "中信金" }, { code: "1303", name: "南亞" },
+  { code: "2303", name: "聯電" }, { code: "2382", name: "廣達" }, { code: "2882", name: "國泰金" },
+  { code: "2412", name: "中華電" }, { code: "2345", name: "智邦" }, { code: "3017", name: "奇鋐" },
+  { code: "3231", name: "緯創" }, { code: "6669", name: "緯穎" }, { code: "2360", name: "致茂" },
+  { code: "2884", name: "玉山金" }, { code: "2886", name: "兆豐金" }, { code: "2885", name: "元大金" },
+  { code: "3037", name: "欣興" }, { code: "2357", name: "華碩" }, { code: "2301", name: "光寶科" },
+  { code: "2892", name: "第一金" }, { code: "2880", name: "華南金" }, { code: "2890", name: "永豐金" },
+  { code: "2887", name: "台新新光金" }, { code: "2883", name: "凱基金" }, { code: "5880", name: "合庫金" },
+  { code: "1216", name: "統一" }, { code: "2603", name: "長榮" }, { code: "3008", name: "大立光" },
+  { code: "3045", name: "台灣大" }, { code: "4904", name: "遠傳" }, { code: "2327", name: "國巨*" },
+  { code: "2368", name: "金像電" }, { code: "3653", name: "健策" }, { code: "3443", name: "創意" },
+  { code: "2408", name: "南亞科" }, { code: "2344", name: "華邦電" }, { code: "3665", name: "貿聯-KY" },
+  { code: "4958", name: "臻鼎-KY" }, { code: "8046", name: "南電" }, { code: "6505", name: "台塑化" },
+  { code: "1301", name: "台塑" }, { code: "2395", name: "研華" }, { code: "6446", name: "藥華藥" },
+  { code: "2379", name: "瑞昱" }, { code: "3034", name: "聯詠" },
+];
+
+async function fetchFastTwQuote(code) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code + ".TW")}?range=1d&interval=5m`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1800);
+  try {
+    const resp = await fetch(url, {
+      signal: controller.signal,
+      headers: { "User-Agent": "Mozilla/5.0" },
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const meta = data?.chart?.result?.[0]?.meta;
+    if (!meta || !meta.regularMarketPrice) return null;
+    const price = Number(meta.regularMarketPrice);
+    const prev = Number(meta.chartPreviousClose || meta.previousClose || price);
+    const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
+    return {
+      price: Math.round(price * 100) / 100,
+      chgPct: Math.round(chgPct * 100) / 100,
+    };
+  } catch (_) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function buildTw50LiveFlex(idx, sortByWeight = false) {
+  const half = 25;
+  const fetchOne = async (st, wIdx) => {
+    const live = await fetchFastTwQuote(st.code);
+    const fb = idx.stocks?.[st.code] || {};
+    const price = live ? live.price : (fb.p ?? null);
+    const chg = live ? live.chgPct : (fb.c ?? 0);
+    return {
+      code: st.code,
+      name: st.name || fb.n || st.code,
+      wRank: wIdx + 1,
+      price,
+      chg: Number.isFinite(Number(chg)) ? Number(chg) : 0,
+      isLive: Boolean(live),
+    };
+  };
+
+  const batch1 = await Promise.all(TW50_CONSTITUENTS.slice(0, half).map((s, i) => fetchOne(s, i)));
+  const batch2 = await Promise.all(TW50_CONSTITUENTS.slice(half).map((s, i) => fetchOne(s, half + i)));
+  const items = [...batch1, ...batch2];
+  const liveCount = items.filter((x) => x.isLive).length;
+  const upCnt = items.filter((x) => x.chg > 0).length;
+  const dnCnt = items.filter((x) => x.chg < 0).length;
+  const flCnt = items.length - upCnt - dnCnt;
+
+  const useWeightOrder = sortByWeight || liveCount === 0;
+  if (!useWeightOrder) {
+    items.sort((a, b) => b.chg - a.chg || a.wRank - b.wRank);
+  } else {
+    items.sort((a, b) => a.wRank - b.wRank);
+  }
+
+  const nowTw = new Date(Date.now() + 8 * 3600 * 1000);
+  const hhmm = nowTw.toISOString().slice(11, 16);
+  const modeTitle = useWeightOrder ? "0050 權重排序" : "即時漲幅排序";
+  const subText = `🔴 漲 ${upCnt} ｜ 🟢 跌 ${dnCnt} ｜ ⚪ 平 ${flCnt} ｜ ${liveCount > 0 ? `即時 ${hhmm}` : `收盤 ${idx.trade_date || "--"}`}`;
+
+  const bubbles = [];
+  for (let p = 0; p < 5; p++) {
+    const start = p * 10;
+    const chunk = items.slice(start, start + 10);
+    const rows = chunk.map((it, i) => {
+      const rankNum = start + i + 1;
+      const pStr = it.price !== null && it.price !== undefined ? `${it.price}` : "--";
+      const chgStr = `${it.chg > 0 ? "+" : ""}${it.chg.toFixed(2)}%`;
+      const chgCol = it.chg > 0 ? "#DC2626" : it.chg < 0 ? "#15803D" : "#475569";
+      return {
+        type: "box",
+        layout: "horizontal",
+        margin: i === 0 ? "none" : "xs",
+        paddingAll: "6px",
+        backgroundColor: i % 2 === 0 ? "#F8FAFC" : "#FFFFFF",
+        cornerRadius: "6px",
+        action: { type: "message", label: it.code, text: it.code },
+        contents: [
+          {
+            type: "text",
+            text: `#${rankNum} ${it.code} ${it.name}`,
+            weight: "bold",
+            size: "xs",
+            color: "#0F172A",
+            flex: 6,
+            adjustMode: "shrink-to-fit",
+          },
+          {
+            type: "text",
+            text: `${pStr} (${chgStr})`,
+            weight: "bold",
+            size: "xs",
+            color: chgCol,
+            align: "end",
+            flex: 4,
+            adjustMode: "shrink-to-fit",
+          },
+        ],
+      };
+    });
+
+    const headerBg = !useWeightOrder
+      ? (p === 0 ? "#7F1D1D" : p === 4 ? "#14532D" : "#0F172A")
+      : "#1E3A8A";
+    const titleCol = !useWeightOrder
+      ? (p === 0 ? "#FECACA" : p === 4 ? "#BBF7D0" : "#FDE68A")
+      : "#BFDBFE";
+
+    const footerContents = [
+      { type: "text", text: "👆 點任一檔直開實戰診股卡｜左右滑動看全部 50 檔", size: "xxs", color: "#64748B", align: "center", wrap: true },
+    ];
+    if (p === 0) {
+      footerContents.push({
+        type: "button",
+        style: "secondary",
+        height: "sm",
+        margin: "sm",
+        action: {
+          type: "message",
+          label: useWeightOrder ? "🔥 改依即時漲幅排序" : "⚖️ 改依 0050 權重排序",
+          text: useWeightOrder ? "前50大" : "前50大 權重",
+        },
+      });
+    }
+
+    bubbles.push({
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: headerBg,
+        paddingAll: "12px",
+        contents: [
+          {
+            type: "text",
+            text: `🏆 台灣50 (${modeTitle}) #${start + 1}~#${start + chunk.length}`,
+            color: titleCol,
+            weight: "bold",
+            size: "sm",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: subText,
+            color: "#E2E8F0",
+            size: "xxs",
+            margin: "xs",
+            wrap: true,
+          },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "9px", contents: rows },
+      footer: { type: "box", layout: "vertical", paddingAll: "8px", contents: footerContents },
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: `🏆 0050 前50大權值即時排行（${modeTitle}｜漲${upCnt} 跌${dnCnt}）`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 function buildOfficialRebalancesFlex(idx, filterEtf = "", mode = "adds") {
   const all = idx.official_rebalances || [];
   const todayIso = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -2292,7 +2481,8 @@ function buildCommandOverviewFlex(idx) {
       [
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
-        { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "強弱主流族群排行（輸入「盤中資金流向」可抓即時）" },
+        { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "14 大主流族群強弱（盤中即時／盤後全市場）" },
+        { label: "🏆 台灣50 即時排行", hint: "前50大 / 前50大 權重", cmd: "前50大", desc: "0050 前 50 大權值盤中即時漲幅排序（5張×10檔，可切權重）" },
         { label: "🐋 大戶籌碼", hint: "大戶", cmd: "大戶籌碼", desc: "TDCC 400張 / 千張大戶週增減與類股領頭羊" },
         { label: "🎯 主動 ETF", hint: "主動ETF", cmd: "主動ETF", desc: "四大主動式 ETF（00981A 等）每日調倉鎖碼追蹤" },
         { label: "📅 近期焦點", hint: "近期焦點", cmd: "近期焦點", desc: "重大財經與換股行事曆（自動隱藏已過期日程）" },
@@ -2422,6 +2612,9 @@ module.exports = async function handler(req, res) {
       msgObj = buildMorningFlex(idx);
     } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
       msgObj = buildFastMovesFlex(idx);
+    } else if (["前50大", "前50", "50大", "台灣50", "臺灣50", "權值50", "0050排行"].some((k) => qUpper.includes(k))) {
+      const sortByWeight = q.includes("權重");
+      msgObj = await buildTw50LiveFlex(idx, sortByWeight);
     } else if (["資金流向", "主流", "族群", "資金"].some((k) => q.includes(k))) {
       const forceLive = q.includes("盤中") || q.includes("即時");
       msgObj = await buildMoneyFlowFlex(idx, forceLive);
