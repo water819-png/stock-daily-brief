@@ -9,6 +9,12 @@ const {
   buildEtfDividendFlex,
   buildEtfQuickButtonsRow,
 } = require("../lib/etf-info");
+const {
+  touchUser,
+  getMember,
+  redeemLicense,
+  buildMemberStatusFlex,
+} = require("../lib/member-auth");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -858,11 +864,33 @@ module.exports = async function handler(req, res) {
     if (ev.type !== "message" || ev.message?.type !== "text" || !ev.replyToken) {
       continue;
     }
+    const uid = ev.source?.userId || "";
     const q = String(ev.message.text || "").trim();
     const qUpper = q.toUpperCase();
+    // 靜默記錄互動用戶識別碼與暱稱（不影響回覆速度與既有免費功能）
+    await touchUser(uid, accessToken);
     let msgObj;
 
-    if (["早報", "今日早報", "美股", "開盤"].some((k) => q.includes(k))) {
+    if (["MYID", "我的ID", "UID"].includes(qUpper)) {
+      msgObj = {
+        type: "text",
+        text: `🔑 您的 LINE 專屬識別碼：\n${uid}\n\n（可將此識別碼提供給管理員協助開通會員權限；本服務僅以識別碼辨識權限效期，不收集其他個資。）`,
+        quickReply: quickReplyItems(),
+      };
+    } else if (["我的權限", "會員狀態", "會員權限", "權限"].includes(q)) {
+      const mInfo = await getMember(uid);
+      msgObj = buildMemberStatusFlex(mInfo, uid, quickReplyItems());
+    } else if (/^(序號\s*)?(MB-[A-Z0-9]+-[A-Z0-9]+)$/.test(qUpper)) {
+      const mLic = qUpper.match(/(MB-[A-Z0-9]+-[A-Z0-9]+)/);
+      const rRes = await redeemLicense(uid, mLic[1], accessToken);
+      msgObj = {
+        type: "text",
+        text: rRes.ok
+          ? `🎉 序號開通成功！\n• 目前身分：【${rRes.role_label}】\n• 有效期限：至 ${rRes.expires_at}（${rRes.days} 天）\n\n隨時輸入「我的權限」可查閱有效期限。`
+          : `⚠️ ${rRes.error}`,
+        quickReply: quickReplyItems(),
+      };
+    } else if (["早報", "今日早報", "美股", "開盤"].some((k) => q.includes(k))) {
       msgObj = buildMorningFlex(idx);
     } else if (["大盤", "盤勢", "市場", "行情"].includes(q)) {
       msgObj = buildMarketFlex(idx);

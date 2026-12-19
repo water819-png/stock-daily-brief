@@ -13,6 +13,14 @@ const {
   buildEtfQuickButtonsRow,
 } = require("../lib/etf-info");
 const {
+  parseRoleInput,
+  grantRole,
+  revokeRole,
+  listMembers,
+  createLicense,
+  buildMemberListFlex,
+} = require("../lib/member-auth");
+const {
   loadUsIndex,
   isUsTickerQuery,
   fetchLiveUsYahooQuote,
@@ -2826,6 +2834,60 @@ module.exports = async function handler(req, res) {
     let msgObj;
     if (["/?", "?", "？", "/HELP", "HELP", "MENU", "總覽", "功能", "功能總覽", "指令", "指令表", "選單", "說明"].includes(qUpper) || q === "功能表") {
       msgObj = buildCommandOverviewFlex(idx);
+    } else if (/^授權\s+/.test(q)) {
+      const parts = q.split(/\s+/);
+      const targetUid = parts[1] || "";
+      const roleKey = parseRoleInput(parts[2] || "");
+      const days = parseInt(parts[3] || "30", 10) || 30;
+      const note = parts.slice(4).join(" ");
+      if (!targetUid || !roleKey) {
+        msgObj = {
+          type: "text",
+          text: "⚠️ 格式：授權 <對方userId> <股東|普通|VIP> <天數> [備註]\n範例：授權 U123456... 股東 60 姐夫公司-王董",
+          quickReply: quickReplyItems(),
+        };
+      } else {
+        const gRes = await grantRole(targetUid, roleKey, days, note, "ceo_line");
+        msgObj = {
+          type: "text",
+          text: gRes.ok
+            ? `✅ 已授權開通成功！\n• 帳號：${gRes.user_id}\n• 身分：【${gRes.role_label}】\n• 效期：至 ${gRes.expires_at || "長期"}${gRes.note ? `\n• 備註：${gRes.note}` : ""}`
+            : `❌ 授權失敗：${gRes.error}`,
+          quickReply: quickReplyItems(),
+        };
+      }
+    } else if (/^撤銷\s+/.test(q)) {
+      const targetUid = (q.split(/\s+/)[1] || "").trim();
+      const rRes = targetUid ? await revokeRole(targetUid) : { ok: false, error: "請輸入：撤銷 <對方userId>" };
+      msgObj = {
+        type: "text",
+        text: rRes.ok ? `✅ 已撤銷權限，帳號 ${rRes.user_id} 已退回【公開免費版】。` : `❌ 撤銷失敗：${rRes.error}`,
+        quickReply: quickReplyItems(),
+      };
+    } else if (/^發序號\s+/.test(q)) {
+      const parts = q.split(/\s+/);
+      const roleKey = parseRoleInput(parts[1] || "");
+      const days = parseInt(parts[2] || "30", 10) || 30;
+      const note = parts.slice(3).join(" ");
+      if (!roleKey || roleKey === "free") {
+        msgObj = {
+          type: "text",
+          text: "⚠️ 格式：發序號 <股東|普通|VIP> <天數> [備註]\n範例：發序號 股東 60 姐夫公司",
+          quickReply: quickReplyItems(),
+        };
+      } else {
+        const lRes = await createLicense(roleKey, days, note);
+        msgObj = {
+          type: "text",
+          text: lRes.ok
+            ? `🔑 單次綁定序號已產生（請直接轉貼給對方）：\n\n${lRes.code}\n\n• 身分：【${lRes.role_label}】\n• 天數：${lRes.days} 天${lRes.note ? `\n• 備註：${lRes.note}` : ""}\n• 對方於公開客戶版 LINE 直接貼上此序號即可開通。`
+            : `❌ 產生序號失敗：${lRes.error}`,
+          quickReply: quickReplyItems(),
+        };
+      }
+    } else if (["會員名單", "授權名單", "會員管理"].includes(q)) {
+      const lRes = await listMembers(15);
+      msgObj = buildMemberListFlex(lRes, quickReplyItems());
     } else if (usIdx && ["美股擊球", "黃金擊球"].some((k) => q.includes(k))) {
       msgObj = buildUsGoldenPitchFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股巨鯨", "美股13F"].some((k) => qUpper.includes(k)) || qUpper === "13F")) {
