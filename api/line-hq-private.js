@@ -3,10 +3,13 @@ const fs = require("fs");
 const path = require("path");
 const {
   parseEtfIntent,
+  parseStockEtfHolderIntent,
   fetchEtfHoldings,
   fetchEtfDividends,
+  fetchStockEtfHolders,
   buildEtfHoldingsFlex,
   buildEtfDividendFlex,
+  buildStockEtfHoldersFlex,
   buildEtfQuickButtonsRow,
 } = require("../lib/etf-info");
 
@@ -408,7 +411,21 @@ function buildStockFlex(code, s, live, tradeDate) {
         paddingAll: "14px",
         contents: (() => {
           const etfRow = buildEtfQuickButtonsRow(code);
-          return etfRow ? [...bodyContents, etfRow] : bodyContents;
+          if (etfRow) return [...bodyContents, etfRow];
+          // 個股診股卡底部附上「一鍵反查哪些 ETF 持有此股」按鈕
+          if (/^[1-9][0-9]{3,5}$/.test(String(code || ""))) {
+            return [
+              ...bodyContents,
+              {
+                type: "button",
+                style: "secondary",
+                height: "sm",
+                margin: "md",
+                action: { type: "message", label: "🏦 查哪些 ETF 持有此股", text: `${code} ETF` },
+              },
+            ];
+          }
+          return bodyContents;
         })(),
       },
       footer: {
@@ -2689,6 +2706,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "💰 千萬模擬倉", hint: "模擬倉", cmd: "模擬倉", desc: "四大分析師 1,000 萬實盤模擬倉即時戰績" },
         { label: "🔍 個股實戰診股", hint: "輸入 2330 / 台積電", cmd: "2330", desc: "含 K線力道(4紅2黑)、TDCC大戶、主動ETF、官方換股窗口" },
         { label: "📋 ETF 成分股／配息", hint: "00878 成分股 / 0056 配息", cmd: "00878 成分股", desc: "即時查任一 ETF 公開前十大成分股與官方配息紀錄" },
+        { label: "🏦 個股被哪些 ETF 持有", hint: "2382 ETF / 廣達 ETF", cmd: "2382 ETF", desc: "反查任一檔台股被全市場哪些被動／主動 ETF 持有與金額" },
       ]
     ),
   ];
@@ -2838,9 +2856,15 @@ module.exports = async function handler(req, res) {
     } else if (["模擬倉", "戰績", "1000萬"].some((k) => q.includes(k))) {
       msgObj = buildTournamentFlex(idx);
     } else {
-      // 優先檢查是否查詢 ETF 成分股或配息（例如：00878 成分股、0056 配息）
-      const etfIntent = parseEtfIntent(q, idx);
-      if (etfIntent) {
+      // 優先檢查是否查詢 ETF 成分股或配息（例如：00878 成分股、0056 配息），或反查個股被哪些 ETF 持有（例如：2382 ETF、廣達 ETF）
+      const stockHolderIntent = parseStockEtfHolderIntent(q, idx);
+      const etfIntent = stockHolderIntent ? null : parseEtfIntent(q, idx);
+      if (stockHolderIntent) {
+        const sCode = stockHolderIntent.code;
+        const stInfo = idx.stocks?.[sCode] || {};
+        const hData = await fetchStockEtfHolders(sCode);
+        msgObj = buildStockEtfHoldersFlex(sCode, stInfo.n || "", Number(stInfo.p || 0), hData, quickReplyItems());
+      } else if (etfIntent) {
         const etfCode = etfIntent.code;
         const etfSt = idx.stocks?.[etfCode] || {};
         if (etfIntent.mode === "holdings") {
