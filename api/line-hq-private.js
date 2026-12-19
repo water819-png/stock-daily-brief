@@ -31,6 +31,7 @@ const {
   buildUsEarningsFlex,
   buildUsInsidersFlex,
   buildUsSqueezeFlex,
+  buildUsPatternRadarFlex,
 } = require("../lib/us-hq-bot");
 
 let _cachedIndex = null;
@@ -2741,6 +2742,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "📅 美股重點財報", hint: "美股財報", cmd: "美股財報", desc: "近期重點美股財報行事曆（BMO/AMC、關鍵看點）" },
         { label: "👤 SEC 內部人動向", hint: "美股內部人 / SEC", cmd: "美股內部人", desc: "SEC Form 4 高管異常買賣與 10b5-1 例行排程警訊" },
         { label: "🎯 美股選擇權軋空", hint: "美股軋空", cmd: "美股軋空", desc: "VIX／Put-Call 恐慌溫度計與高空單軋空監控名單" },
+        { label: "📐 美股 AI 形態圖卡", hint: "美股形態 / 美股K線", cmd: "美股形態", desc: "80 檔核心美股 W底／200MA破底翻／50MA帶量突破畫線 K 線圖" },
         { label: "🔍 美股核心 80 檔診股", hint: "輸入 NVDA / TSLA", cmd: "NVDA", desc: "Yahoo 即時價＋3D估值＋訴訟/Form4＋一鍵跳查台股夥伴" },
       ]
     ),
@@ -2896,6 +2898,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsEarningsFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股內部人", "內部人", "FORM4", "FORM 4"].some((k) => qUpper.includes(k)) || qUpper === "SEC")) {
       msgObj = buildUsInsidersFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股形態", "美股型態", "美股K線"].some((k) => qUpper.includes(k))) {
+      msgObj = buildUsPatternRadarFlex(usIdx, quickReplyItems());
     } else if (usIdx && ["美股軋空", "軋空"].some((k) => q.includes(k))) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
