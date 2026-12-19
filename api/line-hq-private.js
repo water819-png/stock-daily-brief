@@ -12,6 +12,18 @@ const {
   buildStockEtfHoldersFlex,
   buildEtfQuickButtonsRow,
 } = require("../lib/etf-info");
+const {
+  loadUsIndex,
+  isUsTickerQuery,
+  fetchLiveUsYahooQuote,
+  buildUsStockFlex,
+  buildUsMarketFlex,
+  buildUsGoldenPitchFlex,
+  buildUsWhalesFlex,
+  buildUsEarningsFlex,
+  buildUsInsidersFlex,
+  buildUsSqueezeFlex,
+} = require("../lib/us-hq-bot");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -2662,8 +2674,8 @@ function buildCommandOverviewFlex(idx) {
 
   const bubbles = [
     makeCard(
-      "👑 總裁專線總覽 (1/3)｜盤勢籌碼",
-      `基準日 ${idx.trade_date || "--"}｜收錄 ${idx.stock_count || 0} 檔｜左右滑動看全部 20 項`,
+      "👑 總裁專線總覽 (1/4)｜盤勢籌碼",
+      `基準日 ${idx.trade_date || "--"}｜收錄 ${idx.stock_count || 0} 檔｜左右滑動看全部 27 項`,
       "#0F172A",
       "#FDE68A",
       [
@@ -2678,7 +2690,7 @@ function buildCommandOverviewFlex(idx) {
       ]
     ),
     makeCard(
-      "🎯 總裁專線總覽 (2/3)｜選股形態",
+      "🎯 總裁專線總覽 (2/4)｜選股形態",
       "點擊任一列直接出卡｜營收・巴菲特・吃豆腐皆可展開 20 檔",
       "#1E1B4B",
       "#C4B5FD",
@@ -2694,7 +2706,7 @@ function buildCommandOverviewFlex(idx) {
       ]
     ),
     makeCard(
-      "💎 總裁專線總覽 (3/3)｜衍生與個股",
+      "💎 總裁專線總覽 (3/4)｜衍生與個股",
       "直接輸入任何「股票代號／股名」即可叫出完整實戰診股卡",
       "#064E3B",
       "#6EE7B7",
@@ -2709,11 +2721,26 @@ function buildCommandOverviewFlex(idx) {
         { label: "🏦 個股被哪些 ETF 持有", hint: "2382 ETF / 廣達 ETF", cmd: "2382 ETF", desc: "反查任一檔台股被全市場哪些被動／主動 ETF 持有與金額" },
       ]
     ),
+    makeCard(
+      "🇺🇸 總裁專線總覽 (4/4)｜美股 HQ 戰情",
+      "直接輸入任何美股英文代號（如 NVDA、AAPL、ORCL、PLTR）即時診股",
+      "#1E3A8A",
+      "#7DD3FC",
+      [
+        { label: "🇺🇸 美股大盤戰情", hint: "美股大盤 / 美股", cmd: "美股大盤", desc: "四大指數、DXY 美元、美債10Y、四大止穩燈與 11 板塊輪動" },
+        { label: "💎 美股黃金擊球", hint: "美股擊球 / 黃金擊球", cmd: "美股擊球", desc: "落入便宜價／年線擊球區之核心美股（依 3M 打折排序）" },
+        { label: "🐋 華爾街 5 大巨鯨", hint: "美股巨鯨 / 13F", cmd: "美股巨鯨", desc: "巴菲特、黃仁勳、木頭姐、Pelosi、對沖基金最新持股動向" },
+        { label: "📅 美股重點財報", hint: "美股財報", cmd: "美股財報", desc: "近期重點美股財報行事曆（BMO/AMC、關鍵看點）" },
+        { label: "👤 SEC 內部人動向", hint: "美股內部人 / SEC", cmd: "美股內部人", desc: "SEC Form 4 高管異常買賣與 10b5-1 例行排程警訊" },
+        { label: "🎯 美股選擇權軋空", hint: "美股軋空", cmd: "美股軋空", desc: "VIX／Put-Call 恐慌溫度計與高空單軋空監控名單" },
+        { label: "🔍 美股核心 80 檔診股", hint: "輸入 NVDA / TSLA", cmd: "NVDA", desc: "Yahoo 即時價＋3D估值＋訴訟/Form4＋一鍵跳查台股夥伴" },
+      ]
+    ),
   ];
 
   return {
     type: "flex",
-    altText: `👑 總裁專線功能總覽（20 項指令一覽表｜基準日 ${idx.trade_date || "--"}）`,
+    altText: `👑 總裁專線功能總覽（台股＋美股 27 項指令一覽表｜基準日 ${idx.trade_date || "--"}）`,
     quickReply: quickReplyItems(),
     contents: { type: "carousel", contents: bubbles },
   };
@@ -2770,6 +2797,7 @@ module.exports = async function handler(req, res) {
   }
 
   const idx = loadIndex();
+  const usIdx = loadUsIndex();
 
   for (const ev of events) {
     if (ev.type !== "message" || ev.message?.type !== "text" || !ev.replyToken) {
@@ -2798,6 +2826,18 @@ module.exports = async function handler(req, res) {
     let msgObj;
     if (["/?", "?", "？", "/HELP", "HELP", "MENU", "總覽", "功能", "功能總覽", "指令", "指令表", "選單", "說明"].includes(qUpper) || q === "功能表") {
       msgObj = buildCommandOverviewFlex(idx);
+    } else if (usIdx && ["美股擊球", "黃金擊球"].some((k) => q.includes(k))) {
+      msgObj = buildUsGoldenPitchFlex(usIdx, quickReplyItems());
+    } else if (usIdx && (["美股巨鯨", "美股13F"].some((k) => qUpper.includes(k)) || qUpper === "13F")) {
+      msgObj = buildUsWhalesFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股財報"].some((k) => q.includes(k))) {
+      msgObj = buildUsEarningsFlex(usIdx, quickReplyItems());
+    } else if (usIdx && (["美股內部人", "內部人", "FORM4", "FORM 4"].some((k) => qUpper.includes(k)) || qUpper === "SEC")) {
+      msgObj = buildUsInsidersFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股軋空", "軋空"].some((k) => q.includes(k))) {
+      msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
+    } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
+      msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
     } else if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
       msgObj = buildMorningFlex(idx);
     } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
@@ -2906,23 +2946,28 @@ module.exports = async function handler(req, res) {
             quickReply: quickReplyItems(),
           };
         }
+      } else if (isUsTickerQuery(qUpper)) {
+        // 🇺🇸 美股英文代號自動分流：核心 80 檔深度診股卡 / 非核心全美股 Yahoo 即時報價卡
+        const usStock = usIdx?.stocks?.[qUpper] || null;
+        const usLive = await fetchLiveUsYahooQuote(qUpper);
+        if (usStock || usLive) {
+          msgObj = buildUsStockFlex(qUpper, usStock, usLive, usIdx?.updated_at, quickReplyItems());
+        } else {
+          msgObj = {
+            type: "text",
+            text: `查無美股代號「${qUpper}」之即時報價，請確認英文代號是否正確（例如：NVDA、AAPL、TSLA、PLTR、ORCL、QQQ）。`,
+            quickReply: quickReplyItems(),
+          };
+        }
       } else {
         msgObj = {
           type: "text",
           text:
-            `👑 魔球 HQ 總裁專線已待命！（${idx.stock_count} 檔，基準日 ${idx.trade_date}）\n\n` +
-            `• 輸入代號／股名（如 2317、奇鋐）➔ 完整實戰診股卡\n` +
-            `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
-            `• 形態 ／ 爆量 ／ 60分 ➔ 盤後形態、10日倍量起漲/下殺、60分MA60戰法 K線圖卡\n` +
-            `• 抽籤 ／ 新股 ➔ 新股公開申購紅包雷達（承銷價 vs 市價）\n` +
-            `• 巴菲特選股 ➔ 巴菲特高ROE安全邊際選股（前5／可展開20檔）\n` +
-            `• 大盤 ➔ 大盤戰情與建議現金水位\n` +
-            `• TOP5 ➔ 總部精選 TOP 5\n` +
-            `• 黑馬 ➔ 黑馬雷達 2.0\n` +
-            `• CB ➔ 可轉債黃金攻守區\n` +
-            `• 興櫃 ➔ 興櫃爆量強勢榜\n` +
-            `• 模擬倉 ➔ 四大分析師 1,000 萬實盤戰績\n` +
-            `• 我的ID ➔ 取得本人白名單鎖定碼`,
+            `👑 魔球 HQ 總裁專線已待命！（台股 ${idx.stock_count} 檔 ＋ 🇺🇸 美股核心 ${usIdx?.stock_count || 80} 檔）\n\n` +
+            `• 輸入台股代號／股名（如 2317、奇鋐）➔ 完整台股實戰診股卡\n` +
+            `• 輸入美股英文代號（如 NVDA、PLTR、ORCL、QQQ）➔ 🇺🇸 美股即時報價＋3D估值診股卡\n` +
+            `• 美股大盤 ／ 美股擊球 ／ 美股巨鯨 ／ 美股財報 ／ 美股內部人 ／ 美股軋空 ➔ 🇺🇸 美股 HQ 戰情\n` +
+            `• 輸入 /? 或 總覽 ➔ 互動式 4 大卡 27 項完整指令總覽`,
           quickReply: quickReplyItems(),
         };
       }
