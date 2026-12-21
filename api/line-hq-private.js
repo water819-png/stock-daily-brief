@@ -2475,6 +2475,93 @@ async function buildTw50LiveFlex(idx, sortByWeight = false) {
   };
 }
 
+function buildResonanceCrossFlex(idx, warnFirst = false) {
+  let rc = null;
+  try {
+    const p = path.join(process.cwd(), "data", "resonance_cross.json");
+    if (fs.existsSync(p)) rc = JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  const strats = rc && rc.strategies ? rc.strategies : {};
+  if (!Object.keys(strats).length) {
+    return { type: "text", text: "尚無多維共振選股掃描資料，請先於 HQ 執行盤後更新。", quickReply: quickReplyItems() };
+  }
+
+  const meta = [
+    { key: "strong_leader", bg: "#450A0A", col: "#FCA5A5", badgeBg: "#FEF2F2", badgeCol: "#B91C1C" },
+    { key: "smart_money_dip", bg: "#0C4A6E", col: "#7DD3FC", badgeBg: "#F0F9FF", badgeCol: "#0369A1" },
+    { key: "value_ignition", bg: "#3B0764", col: "#E9D5FF", badgeBg: "#FAF5FF", badgeCol: "#7E22CE" },
+    { key: "tofu_unfinished", bg: "#451A03", col: "#FDE68A", badgeBg: "#FFFBEB", badgeCol: "#B45309" },
+    { key: "dump_warning", bg: "#064E3B", col: "#6EE7B7", badgeBg: "#ECFDF5", badgeCol: "#047857" },
+  ];
+  const ordered = warnFirst ? [meta[4], ...meta.slice(0, 4)] : meta;
+  const dt = rc.trade_date || "";
+
+  const bubbles = ordered.map((m, idxCard) => {
+    const st = strats[m.key] || { title: m.key, sub: "", items: [] };
+    const items = (st.items || []).slice(0, 6);
+    const rows = items.length
+      ? items.map((x, i) => ({
+          type: "box",
+          layout: "vertical",
+          margin: i === 0 ? "none" : "sm",
+          paddingAll: "7px",
+          backgroundColor: m.badgeBg,
+          cornerRadius: "8px",
+          action: { type: "message", label: x.n || x.c, text: x.c },
+          contents: [
+            {
+              type: "box",
+              layout: "horizontal",
+              contents: [
+                { type: "text", text: `#${i + 1} ${x.n} (${x.c})`, size: "xs", weight: "bold", color: "#0F172A", flex: 5, wrap: false },
+                { type: "text", text: x.p > 0 ? `${x.p}` : "--", size: "xs", weight: "bold", color: m.badgeCol, align: "end", flex: 2 },
+              ],
+            },
+            {
+              type: "text",
+              text: (x.hits || []).slice(0, 4).join(" · ") || x.ind || "",
+              size: "xxs",
+              color: "#475569",
+              wrap: true,
+              margin: "xs",
+            },
+          ],
+        }))
+      : [{ type: "text", text: "本日無符合條件之個股", size: "xs", color: "#64748B", align: "center" }];
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: m.bg,
+        paddingAll: "12px",
+        contents: [
+          { type: "text", text: `${st.title} (${idxCard + 1}/5)`, color: m.col, weight: "bold", size: "md", wrap: true },
+          { type: "text", text: `${dt}｜${st.sub}`, color: "#CBD5E1", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          { type: "text", text: "👆 點擊任一檔直開深度診股卡｜左右滑切換 5 大戰法", size: "xxs", color: "#64748B", align: "center" },
+        ],
+      },
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `🎯 多維共振選股 5 大戰法 (${dt})`,
+    quickReply: quickReplyItems(),
+    contents: { type: "carousel", contents: bubbles },
+  };
+}
+
 function buildWeeklyMomentumFlex(idx) {
   let wm = null;
   try {
@@ -2900,6 +2987,7 @@ function buildCommandOverviewFlex(idx) {
       "#1E1B4B",
       "#C4B5FD",
       [
+        { label: "🎯 多維共振選股", hint: "共振 / 排雷", cmd: "共振", desc: "5 大跨模組交集戰法（主升段/吃貨/價值點火/吃豆腐/排雷）" },
         { label: "🏆 總部 TOP5", hint: "TOP5", cmd: "總部TOP5", desc: "投研團隊共識精選前 5 檔（亦相容 TOP3）" },
         { label: "🔥 營收爆發", hint: "營收 / 營收20", cmd: "營收爆發", desc: "月營收雙成長爆發股（點底部鈕展開至 20 檔）" },
         { label: "💎 巴菲特選股", hint: "巴菲特 / 巴菲特20", cmd: "巴菲特選股", desc: "高 ROE、低 PE、高殖利率護城河（可展開 20 檔）" },
@@ -3101,6 +3189,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["共振", "交叉選股", "多維共振", "排雷", "高檔排雷"].some((k) => q.includes(k))) {
+      msgObj = buildResonanceCrossFlex(idx, q.includes("排雷"));
     } else if (["週漲幅", "周漲幅", "一週族群", "一周族群", "近一週", "近一周", "週主流", "退散"].some((k) => q.includes(k))) {
       msgObj = buildWeeklyMomentumFlex(idx);
     } else if (["3M新高", "3M新低", "新高新低", "3M創高", "3M破底", "3M"].includes(qUpper) || q.includes("3M新高") || q.includes("3M新低")) {
