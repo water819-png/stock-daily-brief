@@ -33,6 +33,7 @@ const {
   buildUsSqueezeFlex,
   buildUsPatternRadarFlex,
 } = require("../lib/us-hq-bot");
+const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -2971,6 +2972,7 @@ function buildCommandOverviewFlex(idx) {
       "#FDE68A",
       [
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
+        { label: "🌉 台美即時連動", hint: "台美連動 / 美股異動", cmd: "台美連動", desc: "即時抓 24 檔美股指標(含盤後/盤前)大漲大跌 ➔ 台股多空名單" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
         { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
         { label: "📈 近一週族群漲勢", hint: "週漲幅 / 退散", cmd: "週漲幅", desc: "近 5 交易日漲勢集中 vs 退散 TOP 6（含新聞熱度對照）" },
@@ -3189,6 +3191,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["台美連動", "美股異動", "美股連動", "夜盤連動", "盤前連動"].some((k) => q.includes(k))) {
+      msgObj = await buildUsTwLinkageFlex(quickReplyItems());
     } else if (["共振", "交叉選股", "多維共振", "排雷", "高檔排雷"].some((k) => q.includes(k))) {
       msgObj = buildResonanceCrossFlex(idx, q.includes("排雷"));
     } else if (["週漲幅", "周漲幅", "一週族群", "一周族群", "近一週", "近一周", "週主流", "退散"].some((k) => q.includes(k))) {
