@@ -2475,6 +2475,93 @@ async function buildTw50LiveFlex(idx, sortByWeight = false) {
   };
 }
 
+function buildWeeklyMomentumFlex(idx) {
+  let wm = null;
+  try {
+    const p = path.join(process.cwd(), "data", "weekly_momentum.json");
+    if (fs.existsSync(p)) wm = JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  if (!wm || !(wm.top_sectors || []).length) {
+    return { type: "text", text: "尚無近一週族群漲勢集中／退散統計資料。", quickReply: quickReplyItems() };
+  }
+
+  const periodStr = `${(wm.start_date || "").slice(5)} ➔ ${(wm.end_date || "").slice(5)} (5交易日)`;
+  const makeCard = (title, sub, bg, titleCol, list, isWeak) => {
+    const rows = (list || []).slice(0, 6).map((sec, i) => {
+      const picks = (isWeak ? sec.laggards : sec.leaders) || [];
+      const pills = picks.slice(0, 3).map((x) => ({
+        type: "box",
+        layout: "vertical",
+        backgroundColor: x.r >= 0 ? "#FEE2E2" : "#DCFCE7",
+        cornerRadius: "6px",
+        paddingAll: "4px",
+        action: { type: "message", label: x.n, text: x.c },
+        contents: [
+          { type: "text", text: x.n, size: "xxs", weight: "bold", color: "#0F172A", align: "center", adjustMode: "shrink-to-fit" },
+          { type: "text", text: `${x.r >= 0 ? "+" : ""}${x.r}%`, size: "xxs", weight: "bold", color: x.r >= 0 ? "#DC2626" : "#15803D", align: "center" },
+        ],
+      }));
+      return {
+        type: "box",
+        layout: "vertical",
+        margin: i === 0 ? "none" : "sm",
+        paddingAll: "8px",
+        backgroundColor: "#F8FAFC",
+        cornerRadius: "8px",
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            contents: [
+              { type: "text", text: `${i + 1}. ${sec.sector} (${sec.count}檔)`, weight: "bold", size: "xs", color: "#0F172A", flex: 6, adjustMode: "shrink-to-fit" },
+              { type: "text", text: `均 ${sec.avg_ret5 >= 0 ? "+" : ""}${sec.avg_ret5}%`, weight: "bold", size: "xs", color: sec.avg_ret5 >= 0 ? "#DC2626" : "#15803D", align: "end", flex: 4 },
+            ],
+          },
+          { type: "text", text: `上漲比 ${sec.up_ratio}% ｜ ${sec.heat_tag} (新聞${sec.news_hits})`, size: "xxs", color: "#475569", margin: "xs" },
+          ...(pills.length ? [{ type: "box", layout: "horizontal", margin: "xs", spacing: "xs", contents: pills }] : []),
+        ],
+      };
+    });
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "sm", wrap: true },
+          { type: "text", text: sub, color: "#E2E8F0", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          { type: "text", text: "👆 點任一代表股直開實戰診股卡｜右滑看退散族群", size: "xxs", color: "#64748B", align: "center", wrap: true },
+        ],
+      },
+    };
+  };
+
+  return {
+    type: "flex",
+    altText: `📈 近一週族群漲勢集中 ＆ 退散雷達 (${periodStr})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "carousel",
+      contents: [
+        makeCard("🔥 近一週漲勢集中 TOP 6", `${periodStr}｜含新聞熱度對照`, "#7F1D1D", "#FECACA", wm.top_sectors, false),
+        makeCard("❄️ 近一週退散轉弱 TOP 6", `${periodStr}｜資金撤退／表現墊底`, "#14532D", "#BBF7D0", wm.weak_sectors, true),
+      ],
+    },
+  };
+}
+
 function build3mHighLowFlex(idx) {
   let snap = null;
   try {
@@ -2799,6 +2886,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
         { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
+        { label: "📈 近一週族群漲勢", hint: "週漲幅 / 退散", cmd: "週漲幅", desc: "近 5 交易日漲勢集中 vs 退散 TOP 6（含新聞熱度對照）" },
         { label: "🏆 台灣50 即時排行", hint: "前50大 / 權重", cmd: "前50大", desc: "0050 前 50 大權值盤中即時漲幅排序（5張×10檔）" },
         { label: "🔥 大盤點數貢獻榜", hint: "貢獻榜 / 點數貢獻", cmd: "貢獻榜", desc: "盤中即時正貢獻 TOP 10 ｜ 負貢獻 TOP 10（秒判拉積盤）" },
         { label: "🐋 大戶籌碼", hint: "大戶", cmd: "大戶籌碼", desc: "TDCC 400張 / 千張大戶週增減與類股領頭羊" },
@@ -3013,6 +3101,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["週漲幅", "周漲幅", "一週族群", "一周族群", "近一週", "近一周", "週主流", "退散"].some((k) => q.includes(k))) {
+      msgObj = buildWeeklyMomentumFlex(idx);
     } else if (["3M新高", "3M新低", "新高新低", "3M創高", "3M破底", "3M"].includes(qUpper) || q.includes("3M新高") || q.includes("3M新低")) {
       msgObj = build3mHighLowFlex(idx);
     } else if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
