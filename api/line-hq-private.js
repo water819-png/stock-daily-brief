@@ -2475,6 +2475,114 @@ async function buildTw50LiveFlex(idx, sortByWeight = false) {
   };
 }
 
+function build3mHighLowFlex(idx) {
+  let snap = null;
+  try {
+    const p3m = path.join(process.cwd(), "data", "snapshot_3m.json");
+    if (fs.existsSync(p3m)) {
+      snap = JSON.parse(fs.readFileSync(p3m, "utf-8"));
+    }
+  } catch (_) {}
+  if (!snap || !(snap.stocks || []).length) {
+    return { type: "text", text: "尚無最新 3M 新高／新低掃描快照資料。", quickReply: quickReplyItems() };
+  }
+
+  const dt = snap.date || idx.trade_date || "--";
+  const all = snap.stocks || [];
+  const enrich = (s) => {
+    const st = idx.stocks?.[s.code] || {};
+    const chg = Number(st.c);
+    return {
+      code: s.code,
+      name: s.name || st.n || s.code,
+      price: s.price,
+      key: s.key_price,
+      chg: Number.isFinite(chg) ? chg : null,
+    };
+  };
+
+  const highs = all.filter((s) => String(s.direction || "").includes("紅")).map(enrich);
+  const lows = all.filter((s) => String(s.direction || "").includes("黑")).map(enrich);
+  highs.sort((a, b) => (b.chg ?? -99) - (a.chg ?? -99));
+  lows.sort((a, b) => (a.chg ?? 99) - (b.chg ?? 99));
+
+  const makeCard = (title, sub, bg, titleCol, list, isLow) => {
+    const top = list.slice(0, 12);
+    const rows = top.length
+      ? top.map((it, i) => {
+          const chgStr = it.chg !== null ? ` (${it.chg > 0 ? "+" : ""}${it.chg.toFixed(1)}%)` : "";
+          return {
+            type: "box",
+            layout: "horizontal",
+            margin: i === 0 ? "none" : "xs",
+            paddingAll: "6px",
+            backgroundColor: i % 2 === 0 ? "#F8FAFC" : "#FFFFFF",
+            cornerRadius: "6px",
+            action: { type: "message", label: it.code, text: it.code },
+            contents: [
+              {
+                type: "text",
+                text: `${i + 1}. ${it.name} (${it.code})`,
+                weight: "bold",
+                size: "xs",
+                color: "#0F172A",
+                flex: 6,
+                adjustMode: "shrink-to-fit",
+              },
+              {
+                type: "text",
+                text: `${it.price}${chgStr}`,
+                weight: "bold",
+                size: "xs",
+                color: isLow ? "#15803D" : "#DC2626",
+                align: "end",
+                flex: 4,
+                adjustMode: "shrink-to-fit",
+              },
+            ],
+          };
+        })
+      : [{ type: "text", text: "今日無符合標的", size: "xs", color: "#64748B" }];
+
+    return {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: bg,
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: title, color: titleCol, weight: "bold", size: "sm", wrap: true },
+          { type: "text", text: sub, color: "#E2E8F0", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "9px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [
+          { type: "text", text: "👆 點任一檔直開實戰診股卡｜依當日漲跌幅排序精選前 12 檔", size: "xxs", color: "#64748B", align: "center", wrap: true },
+        ],
+      },
+    };
+  };
+
+  return {
+    type: "flex",
+    altText: `📊 3M 新高新低 (${dt})｜紅K創高 ${highs.length} 檔 ｜ 黑K破低 ${lows.length} 檔`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "carousel",
+      contents: [
+        makeCard(`🔴 紅K創 3M 新高 (共 ${highs.length} 檔)`, `基準日 ${dt}｜右滑看破 3M 新低避雷`, "#7F1D1D", "#FECACA", highs, false),
+        makeCard(`🟢 黑K破 3M 新低 (共 ${lows.length} 檔)`, `基準日 ${dt}｜弱勢破底警戒名單`, "#14532D", "#BBF7D0", lows, true),
+      ],
+    },
+  };
+}
+
 function buildOfficialRebalancesFlex(idx, filterEtf = "", mode = "adds") {
   const all = idx.official_rebalances || [];
   const todayIso = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
@@ -2711,6 +2819,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "📢 最近換股名單", hint: "最近換股 / 00919 換股", cmd: "最近換股", desc: "近期官方已公告換股 ETF 清單＋收盤價，點個股直開診股卡" },
         { label: "📐 盤後 AI 形態", hint: "形態 / 爆量 / 60分", cmd: "形態", desc: "W底/頭肩/三角、10日倍量起漲下殺、60分MA60 圖卡" },
         { label: "⚡ 快勢背離", hint: "快勢 / 背離", cmd: "快勢背離", desc: "40 日 KD 頂底背離 ＋ MACD 零軸金叉/死叉" },
+        { label: "📊 3M 新高新低", hint: "3M新高 / 3M新低", cmd: "3M新高", desc: "全市場紅K創3個月新高／黑K破3個月新低前 12 檔" },
         { label: "🎟️ 新股抽籤雷達", hint: "抽籤 / IPO", cmd: "抽籤", desc: "公開申購承銷價 vs 市價、預估紅包金額與截止日" },
       ]
     ),
@@ -2904,6 +3013,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["3M新高", "3M新低", "新高新低", "3M創高", "3M破底", "3M"].includes(qUpper) || q.includes("3M新高") || q.includes("3M新低")) {
+      msgObj = build3mHighLowFlex(idx);
     } else if (["早報", "今日早報", "開盤"].some((k) => q.includes(k))) {
       msgObj = buildMorningFlex(idx);
     } else if (["背離", "快勢盤", "快勢", "MACD", "KD"].some((k) => qUpper.includes(k))) {
