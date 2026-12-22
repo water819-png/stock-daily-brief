@@ -34,6 +34,7 @@ const {
   buildUsPatternRadarFlex,
 } = require("../lib/us-hq-bot");
 const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
+const { parseWhyMoverIntent, buildWhyMoverFlex } = require("../lib/stock-why-mover");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -434,16 +435,32 @@ function buildStockFlex(code, s, live, tradeDate) {
         contents: (() => {
           const etfRow = buildEtfQuickButtonsRow(code);
           if (etfRow) return [...bodyContents, etfRow];
-          // 個股診股卡底部附上「一鍵反查哪些 ETF 持有此股」按鈕
+          // 個股診股卡底部附上「💡 漲跌原因」＋「🏦 持有 ETF」雙快捷按鈕
           if (/^[1-9][0-9]{3,5}$/.test(String(code || ""))) {
             return [
               ...bodyContents,
               {
-                type: "button",
-                style: "secondary",
-                height: "sm",
+                type: "box",
+                layout: "horizontal",
+                spacing: "sm",
                 margin: "md",
-                action: { type: "message", label: "🏦 查哪些 ETF 持有此股", text: `${code} ETF` },
+                contents: [
+                  {
+                    type: "button",
+                    style: "primary",
+                    color: "#4F46E5",
+                    height: "sm",
+                    flex: 1,
+                    action: { type: "message", label: "💡 漲跌原因", text: `${code} 漲跌原因` },
+                  },
+                  {
+                    type: "button",
+                    style: "secondary",
+                    height: "sm",
+                    flex: 1,
+                    action: { type: "message", label: "🏦 持有 ETF", text: `${code} ETF` },
+                  },
+                ],
               },
             ];
           }
@@ -557,7 +574,10 @@ function buildMarketFlex(idx) {
         type: "box",
         layout: "vertical",
         paddingAll: "14px",
-        contents: [{ type: "text", text: lines.join("\n") || "尚無最新大盤快訊", size: "xs", color: "#1E293B", wrap: true }],
+        contents: [
+          ...buildActiveMajorEventBannerNodes(),
+          { type: "text", text: lines.join("\n") || "尚無最新大盤快訊", size: "xs", color: "#1E293B", wrap: true },
+        ],
       },
       footer: {
         type: "box",
@@ -1949,7 +1969,7 @@ function buildMorningFlex(idx) {
   if (!mb.date && !(mb.headlines || []).length) {
     return { type: "text", text: "尚無最新 VIP 開盤早報資料。", quickReply: quickReplyItems() };
   }
-  const c1Body = [];
+  const c1Body = [...buildActiveMajorEventBannerNodes()];
   if (mb.theme) {
     c1Body.push({ type: "text", text: mb.theme, size: "xs", weight: "bold", color: "#0F172A", wrap: true });
   }
@@ -2476,6 +2496,190 @@ async function buildTw50LiveFlex(idx, sortByWeight = false) {
   };
 }
 
+function loadMajorEventsBook() {
+  try {
+    const p = path.join(process.cwd(), "data", "major_events.json");
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  return { events: [] };
+}
+
+function buildActiveMajorEventBannerNodes() {
+  const book = loadMajorEventsBook();
+  const ev = (book.events || [])[0];
+  if (!ev || !ev.date) return [];
+  const evMs = new Date(`${ev.date}T00:00:00+08:00`).getTime();
+  const nowTwMs = Date.now() + 8 * 3600 * 1000;
+  // 僅近 3 天內有新重磅事件時於早報/大盤卡頂部亮出 0 消耗快捷提醒橫幅
+  if (isNaN(evMs) || nowTwMs - evMs > 3.5 * 86400 * 1000) return [];
+  return [
+    {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#FEF2F2",
+      borderColor: "#EF4444",
+      borderWidth: "1px",
+      cornerRadius: "8px",
+      paddingAll: "8px",
+      margin: "none",
+      action: { type: "message", label: "查看重磅事件", text: "重大事件" },
+      contents: [
+        {
+          type: "text",
+          text: `🚨 重磅事件：${ev.title}`,
+          size: "xs",
+          weight: "bold",
+          color: "#B91C1C",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: "👆 點此看影響層面與利多／利空個股（0推播消耗）",
+          size: "xxs",
+          color: "#DC2626",
+          margin: "xs",
+        },
+      ],
+    },
+    { type: "separator", margin: "md" },
+  ];
+}
+
+function buildMajorEventsFlex() {
+  const book = loadMajorEventsBook();
+  const events = (book.events || []).slice(0, 5);
+  if (!events.length) {
+    return {
+      type: "text",
+      text: "📕 【重大事件衝擊簿】\n目前無跨族群／總經法規／核心權值級重磅警示事件（維持寧缺勿濫，早報與盤後報每次執行時皆會自動偵測建檔）。",
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  const makeStockRows = (arr, isBull) => {
+    if (!arr || !arr.length) {
+      return [{ type: "text", text: "無特定單一個股", size: "xxs", color: "#64748B" }];
+    }
+    return arr.slice(0, 4).map((s, idx) => ({
+      type: "box",
+      layout: "horizontal",
+      margin: idx === 0 ? "xs" : "xs",
+      paddingAll: "6px",
+      backgroundColor: isBull ? "#FEF2F2" : "#ECFDF5",
+      cornerRadius: "6px",
+      action: { type: "message", label: s.n || s.c, text: s.c },
+      contents: [
+        {
+          type: "text",
+          text: `${s.n} (${s.c})`,
+          size: "xxs",
+          weight: "bold",
+          color: isBull ? "#B91C1C" : "#047857",
+          flex: 3,
+          wrap: false,
+        },
+        {
+          type: "text",
+          text: s.reason || "",
+          size: "xxs",
+          color: "#334155",
+          flex: 5,
+          wrap: true,
+        },
+      ],
+    }));
+  };
+
+  const bubbles = events.map((ev, i) => ({
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#7F1D1D",
+      paddingAll: "13px",
+      contents: [
+        {
+          type: "text",
+          text: `🚨 ${ev.title} (${i + 1}/${events.length})`,
+          color: "#FEF2F2",
+          weight: "bold",
+          size: "sm",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: `${ev.tier || "重磅事件"} ｜ ${ev.updated_at || ev.date || ""} (${ev.session || ""})`,
+          color: "#FECACA",
+          size: "xxs",
+          margin: "xs",
+          wrap: true,
+        },
+      ],
+    },
+    body: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "11px",
+      contents: [
+        {
+          type: "text",
+          text: `🌐 ${ev.scope || ""}`,
+          size: "xxs",
+          weight: "bold",
+          color: "#991B1B",
+          wrap: true,
+        },
+        {
+          type: "text",
+          text: ev.causal_chain || "",
+          size: "xs",
+          color: "#1E293B",
+          wrap: true,
+          margin: "xs",
+          lineSpacing: "3px",
+        },
+        { type: "separator", margin: "md" },
+        {
+          type: "text",
+          text: `🔴 受惠／偏多留意：${ev.bull_sectors || ""}`,
+          size: "xs",
+          weight: "bold",
+          color: "#DC2626",
+          margin: "md",
+          wrap: true,
+        },
+        ...makeStockRows(ev.bull_stocks, true),
+        {
+          type: "text",
+          text: `🟢 受害／空方避雷：${ev.bear_sectors || ""}`,
+          size: "xs",
+          weight: "bold",
+          color: "#059669",
+          margin: "md",
+          wrap: true,
+        },
+        ...makeStockRows(ev.bear_stocks, false),
+      ],
+    },
+    footer: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "8px",
+      contents: [
+        { type: "text", text: "👆 點擊個股直開深度診股卡｜左右滑看近期重磅事件", size: "xxs", color: "#64748B", align: "center" },
+      ],
+    },
+  }));
+
+  return {
+    type: "flex",
+    altText: `📕 重大事件衝擊簿（共 ${events.length} 筆重磅事件）`,
+    quickReply: quickReplyItems(),
+    contents: bubbles.length === 1 ? bubbles[0] : { type: "carousel", contents: bubbles },
+  };
+}
+
 function buildResonanceCrossFlex(idx, warnFirst = false) {
   let rc = null;
   try {
@@ -2972,6 +3176,7 @@ function buildCommandOverviewFlex(idx) {
       "#FDE68A",
       [
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
+        { label: "📕 重大事件衝擊簿", hint: "重大事件 / 重磅", cmd: "重大事件", desc: "晶片禁令/黃仁勳/台積電等重磅因果鏈與利多利空股" },
         { label: "🌉 台美即時連動", hint: "台美連動 / 美股異動", cmd: "台美連動", desc: "即時抓 24 檔美股指標(含盤後/盤前)大漲大跌 ➔ 台股多空名單" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
         { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
@@ -3007,6 +3212,7 @@ function buildCommandOverviewFlex(idx) {
       "#064E3B",
       "#6EE7B7",
       [
+        { label: "🕵️ 個股漲跌歸因偵探", hint: "3036 在漲什麼", cmd: "3036 漲跌原因", desc: "輸入『代號/股名 在漲什麼/在跌什麼』即時抓新聞×籌碼×換股歸因" },
         { label: "🐴 黑馬雷達", hint: "黑馬", cmd: "黑馬雷達", desc: "黑馬雷達 2.0 強勢突破候選池" },
         { label: "💎 CB 可轉債", hint: "CB", cmd: "CB", desc: "可轉債黃金攻守區與轉換溢價掃描" },
         { label: "🎯 元大 CBAS", hint: "CBAS", cmd: "CBAS", desc: "元大 CBAS 權利金、百元價與 5 維狙擊評分" },
@@ -3191,6 +3397,10 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["重大事件", "事件簿", "重磅", "重磅事件", "重大消息"].some((k) => q.includes(k))) {
+      msgObj = buildMajorEventsFlex();
+    } else if (parseWhyMoverIntent(q, idx)) {
+      msgObj = await buildWhyMoverFlex(parseWhyMoverIntent(q, idx), idx, quickReplyItems());
     } else if (["台美連動", "美股異動", "美股連動", "夜盤連動", "盤前連動"].some((k) => q.includes(k))) {
       msgObj = await buildUsTwLinkageFlex(quickReplyItems());
     } else if (["共振", "交叉選股", "多維共振", "排雷", "高檔排雷"].some((k) => q.includes(k))) {
