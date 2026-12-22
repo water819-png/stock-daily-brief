@@ -2,14 +2,6 @@ const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
 const {
-  parseEtfIntent,
-  fetchEtfHoldings,
-  fetchEtfDividends,
-  buildEtfHoldingsFlex,
-  buildEtfDividendFlex,
-  buildEtfQuickButtonsRow,
-} = require("../lib/etf-info");
-const {
   touchUser,
   getMember,
   redeemLicense,
@@ -51,44 +43,6 @@ function verifySignature(rawBody, signature, secret) {
   const a = Buffer.from(hash);
   const b = Buffer.from(signature);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-async function fetchLiveYahooQuote(code, market) {
-  const mStr = String(market || "");
-  const suffixes = mStr.includes("櫃") ? [".TWO", ".TW"] : [".TW", ".TWO"];
-  for (const suffix of suffixes) {
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(code + suffix)}?range=1d&interval=5m`;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2200);
-    try {
-      const resp = await fetch(url, {
-        signal: controller.signal,
-        headers: { "User-Agent": "Mozilla/5.0" },
-      });
-      if (!resp.ok) continue;
-      const data = await resp.json();
-      const meta = data?.chart?.result?.[0]?.meta;
-      if (!meta || !meta.regularMarketPrice) continue;
-      const price = Number(meta.regularMarketPrice);
-      const prev = Number(meta.chartPreviousClose || meta.previousClose || price);
-      const chgPct = prev > 0 ? ((price - prev) / prev) * 100 : 0;
-      return {
-        price: Math.round(price * 100) / 100,
-        chgPct: Math.round(chgPct * 100) / 100,
-        dayHigh: meta.regularMarketDayHigh ? Math.round(Number(meta.regularMarketDayHigh) * 100) / 100 : null,
-        dayLow: meta.regularMarketDayLow ? Math.round(Number(meta.regularMarketDayLow) * 100) / 100 : null,
-        volLots: meta.regularMarketVolume ? Math.round(Number(meta.regularMarketVolume) / 1000) : null,
-        shortName: meta.shortName || meta.longName || "",
-        marketLabel: suffix === ".TWO" ? "上櫃" : "上市",
-        isLive: true,
-      };
-    } catch (_) {
-      continue;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  return null;
 }
 
 function quickReplyItems() {
@@ -349,10 +303,7 @@ function buildStockFlex(code, s, live, tradeDate) {
         type: "box",
         layout: "vertical",
         paddingAll: "14px",
-        contents: (() => {
-          const etfRow = buildEtfQuickButtonsRow(code);
-          return etfRow ? [...bodyContents, etfRow] : bodyContents;
-        })(),
+        contents: bodyContents,
       },
       footer: {
         type: "box",
@@ -361,7 +312,7 @@ function buildStockFlex(code, s, live, tradeDate) {
         contents: [
           {
             type: "text",
-            text: "魔球量化數據工具 ｜ 僅彙整公開財報與技術指標運算，無買賣推介之意",
+            text: "魔球公開數據工具｜資料來源：臺灣證券交易所／櫃買中心／集保結算所開放資料 (OGDL)，僅供客觀統計參考，無買賣推介之意",
             size: "xxs",
             color: "#94A3B8",
             align: "center",
@@ -905,18 +856,15 @@ module.exports = async function handler(req, res) {
     } else if (["近期焦點", "行事曆", "大事", "焦點"].some((k) => q.includes(k))) {
       msgObj = buildCalendarFlex(idx);
     } else {
-      // 優先檢查是否查詢 ETF 成分股或配息（例如：00878 成分股、0056 配息）
-      const etfIntent = parseEtfIntent(q, idx);
-      if (etfIntent) {
-        const etfCode = etfIntent.code;
-        const etfSt = idx.stocks?.[etfCode] || {};
-        if (etfIntent.mode === "holdings") {
-          const hData = await fetchEtfHoldings(etfCode);
-          msgObj = buildEtfHoldingsFlex(etfCode, etfSt.n || "", hData, quickReplyItems());
-        } else {
-          const dData = await fetchEtfDividends(etfCode);
-          msgObj = buildEtfDividendFlex(etfCode, etfSt.n || "", dData, Number(etfSt.p || 0), quickReplyItems());
-        }
+      // 依政府開放資料合規規範，公開版停用第三方網站抓取 ETF 成分股/配息（總裁專線不受影響）
+      if (/^(00\d{2,4}[A-Z]?)\s*(成分股|持股|配息|除息|股利)/i.test(qUpper)) {
+        msgObj = {
+          type: "text",
+          text:
+            `📋 依政府開放資料與商用合規規範，公開版已停用第三方網站（MoneyDJ／非 OpenAPI 接口）抓取 ETF 成分股與歷史配息。\n\n` +
+            `📌 實際成分股與最新除息公告請以臺灣證券交易所公開資訊觀測站及各投信官網為準；您仍可直接輸入台股上市櫃代號（例如：2330、鴻海）查詢官方盤後公開數據。`,
+          quickReply: quickReplyItems(),
+        };
       } else {
       // 嘗試比對代號（4~6碼英數字）或股票名稱
       const codeMatch = qUpper.match(/^([0-9]{4,6}[A-Z]?)$/);
@@ -927,40 +875,26 @@ module.exports = async function handler(req, res) {
       }
 
       if (code && idx.stocks?.[code]) {
-        // 公開合規版：直接使用證交所／櫃買中心官方盤後收盤數據（不轉發盤中即時報價，嚴守行情授權規範）
+        // 公開合規版：100% 使用證交所／櫃買中心／集保官方盤後開放資料（零 Yahoo/第三方爬蟲）
         const s = idx.stocks[code];
         msgObj = buildStockFlex(code, s, null, idx.trade_date);
       } else if (code) {
-        // 未收錄之 ETF 備援：僅使用 Yahoo 延遲報價（約延遲 20 分鐘，明確標示非即時行情）
-        const live = await fetchLiveYahooQuote(code, "");
-        if (live) {
-          const fallbackS = {
-            n: live.shortName || (code.startsWith("00") ? `台股 ETF ${code}` : `台股 ${code}`),
-            m: live.marketLabel || "上市",
-            ind: code.startsWith("00") ? "台股掛牌 ETF 延遲參考行情" : "公開延遲參考行情",
-            p: live.price,
-            c: live.chgPct,
-          };
-          msgObj = buildStockFlex(code, fallbackS, live, idx.trade_date);
-        } else {
-          msgObj = {
-            type: "text",
-            text: `查無代號「${code}」之公開行情資料，請確認代號是否正確（例如：2330、00878、00662、00640L）。`,
-            quickReply: quickReplyItems(),
-          };
-        }
+        msgObj = {
+          type: "text",
+          text: `查無代號「${code}」之官方上市櫃盤後開放資料，請確認代號是否正確（例如：2330、2317、2454）。`,
+          quickReply: quickReplyItems(),
+        };
       } else {
         msgObj = {
           type: "text",
           text:
-            `📊 魔球量化數據查詢工具（已收錄 ${idx.stock_count} 檔，盤後基準日 ${idx.trade_date}）\n\n` +
+            `📊 魔球公開數據查詢工具（已收錄 ${idx.stock_count} 檔上市櫃個股，盤後基準日 ${idx.trade_date}）\n\n` +
             `📌 請直接輸入：\n` +
-            `• 股票代號或名稱（例如：2330、鴻海、00878）➔ 盤後公開數據與籌碼統計\n` +
-            `• 00878 成分股 ／ 0056 配息 ➔ ETF 公開前十大成分股與配息紀錄\n` +
-            `• 早報 ➔ 國際美股收盤與財經快訊速覽\n` +
+            `• 股票代號或名稱（例如：2330、鴻海）➔ 官方盤後公開數據與籌碼統計\n` +
+            `• 早報 ➔ 國際總經與財經快訊速覽\n` +
             `• 大盤 ➔ 盤後大盤與三大法人公開統計\n` +
-            `• 近期焦點 ➔ 台美股近期重大財經行事曆\n\n` +
-            `※ 本工具僅呈現公開盤後統計與延遲參考資訊（非即時行情），不提供個股篩選或任何買賣推介。`,
+            `• 近期焦點 ➔ 近期重大財經行事曆\n\n` +
+            `※ 資料來源：臺灣證券交易所、櫃買中心、集保結算所開放資料（OGDL）。本工具僅呈現客觀盤後公開統計，不提供個股篩選或任何買賣推介。`,
           quickReply: quickReplyItems(),
         };
       }
