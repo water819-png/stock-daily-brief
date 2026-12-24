@@ -839,13 +839,13 @@ function buildTofuFlex(idx, showAll = false) {
   if (!showAll) {
     return {
       type: "flex",
-      altText: `🧈 12月 ETF 吃豆腐前哨 TOP 5 (${idx.trade_date})`,
+      altText: `🧈 被動巨獸 ETF 吃豆腐前哨 TOP 5 (${idx.trade_date})`,
       quickReply: quickReplyItems(),
       contents: makeBubble(
         list.slice(0, 5),
         0,
-        "🧈 12月 ETF 吃豆腐前哨 TOP 5",
-        "12/04 0056公告 ➔ 12/16 00919/00918 ｜ 點選開診股卡",
+        "🧈 被動巨獸 ETF 吃豆腐前哨 TOP 5",
+        "被動巨獸換股前哨監控 ｜ 點選開診股卡",
         true
       ),
     };
@@ -859,7 +859,7 @@ function buildTofuFlex(idx, showAll = false) {
       makeBubble(
         list.slice(start, end),
         start,
-        `🧈 12月吃豆腐前哨 #${start + 1}～#${end} (共${list.length}檔)`,
+        `🧈 ETF 吃豆腐前哨 #${start + 1}～#${end} (共${list.length}檔)`,
         "左右滑動瀏覽全部 20 檔 ｜ 點選任一列直開診股卡",
         false
       )
@@ -867,7 +867,7 @@ function buildTofuFlex(idx, showAll = false) {
   }
   return {
     type: "flex",
-    altText: `🧈 12月 ETF 吃豆腐前哨完整 ${list.length} 檔 (${idx.trade_date})`,
+    altText: `🧈 被動巨獸 ETF 吃豆腐前哨完整 ${list.length} 檔 (${idx.trade_date})`,
     quickReply: quickReplyItems(),
     contents: { type: "carousel", contents: bubbles },
   };
