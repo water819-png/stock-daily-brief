@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>👑 魔球總裁私人雲端戰情室 (HQ Cloud)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050811;
+      --card: #0d1424;
+      --card2: #141e33;
+      --border: rgba(251, 191, 36, 0.22);
+      --border-sub: rgba(148, 163, 184, 0.16);
+      --txt: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 80% 0%, #2e1065 0%, var(--bg) 46%);
+      color: var(--txt);
+      font-family: "Inter", "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+    }
+    /* Password Gate */
+    .gate {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .gate-card {
+      background: rgba(13, 20, 36, 0.96); border: 1px solid var(--border); border-radius: 16px;
+      max-width: 410px; width: 100%; padding: 28px 24px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+    }
+    .inp {
+      width: 100%; padding: 10px 14px; border-radius: 9px; border: 1px solid rgba(251,191,36,0.4);
+      background: #070b14; color: #fff; font-size: 13.5px; outline: none;
+    }
+    .btn-gold {
+      padding: 9px 18px; border-radius: 9px; font-size: 13px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #d97706, #b45309); border: 1px solid #fbbf24; color: #fff;
+    }
+    /* Main HQ */
+    #appWrap { display: none; }
+    .topbar {
+      position: sticky; top: 0; z-index: 60; backdrop-filter: blur(14px);
+      background: rgba(5, 8, 17, 0.9); border-bottom: 1px solid var(--border); padding: 11px 18px;
+    }
+    .topbar-inner {
+      max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .search-wrap { position: relative; flex: 1; max-width: 360px; min-width: 200px; }
+    .dd {
+      position: absolute; top: 41px; left: 0; right: 0; background: #0d1424;
+      border: 1px solid var(--border); border-radius: 9px; max-height: 290px; overflow-y: auto; display: none; z-index: 90;
+    }
+    .dd-item { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; font-size: 12.5px; border-bottom: 1px solid var(--border-sub); }
+    .dd-item:hover { background: rgba(245,158,11,0.18); }
+    .container { max-width: 1320px; margin: 0 auto; padding: 16px 18px 60px; }
+    .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 15px; }
+    .tab {
+      padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border-sub); color: var(--muted);
+    }
+    .tab.active { background: linear-gradient(135deg, rgba(217,119,6,0.3), rgba(147,51,234,0.28)); border-color: var(--gold); color: #fef3c7; }
+    .panel { background: var(--card); border: 1px solid var(--border-sub); border-radius: 13px; padding: 15px 16px; margin-bottom: 15px; }
+    .p-title { font-size: 14.5px; font-weight: 900; color: #fde68a; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 10px; }
+    .item-card { background: var(--card2); border: 1px solid var(--border-sub); border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: 0.14s; }
+    .item-card:hover { border-color: var(--gold); transform: translateY(-1px); }
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10.5px; background: rgba(147,51,234,0.22); border: 1px solid rgba(192,132,252,0.35); color: #e9d5ff; margin: 2px 3px 0 0; }
+    .up { color: #fb7185; font-weight: 800; }
+    .dn { color: #34d399; font-weight: 800; }
+    .sub-btn { padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: var(--card2); border: 1px solid var(--border-sub); color: var(--muted); }
+    .sub-btn.active { border-color: #c084fc; background: rgba(147,51,234,0.32); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border-sub); text-align: left; }
+    th { color: var(--muted); font-size: 11px; }
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 120; padding: 14px; }
+    .modal-bg.show { display: flex; }
+    .modal-box { background: #0d1424; border: 1px solid var(--gold); border-radius: 14px; max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; }
+  </style>
+</head>
+<body>
+  <!-- 密碼鎖大門（未驗證前瀏覽器零敏感數據） -->
+  <div id="gateWrap" class="gate">
+    <div class="gate-card">
+      <div style="font-size:34px;margin-bottom:6px;">👑</div>
+      <div style="font-size:18px;font-weight:900;color:#fde68a;">魔球總裁私人雲端戰情室</div>
+      <div style="font-size:12px;color:var(--muted);margin:6px 0 18px;line-height:1.55;">
+        後端 API 加密保護・手機／平板／外地秒開全武器庫<br/>（多維共振・黑馬2.0・勝率記分板・抽籤・CBAS・美股HQ）
+      </div>
+      <input id="bossPwInput" type="password" class="inp" placeholder="請輸入總裁密碼 (BOSS_WEB_PASS 或總裁 LINE UID)" onkeydown="if(event.key==='Enter')unlockBoss()" />
+      <div id="gateErr" style="color:#fb7185;font-size:12px;min-height:20px;margin-top:8px;"></div>
+      <button class="btn-gold" style="width:100%;margin-top:6px;" onclick="unlockBoss()">🔓 解鎖進入總裁雲端 HQ</button>
+      <div style="margin-top:14px;"><a href="/portal.html" style="color:#93c5fd;font-size:11.5px;text-decoration:none;">← 前往公開版會員數據網 (定位 1)</a></div>
+    </div>
+  </div>
+
+  <!-- 解鎖後主畫面 -->
+  <div id="appWrap">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div style="display:flex;align-items:center;gap:9px;">
+          <span style="font-size:22px;">👑</span>
+          <div>
+            <div style="font-weight:900;font-size:15px;color:#fde68a;">總裁私人極速雲端 HQ</div>
+            <div id="bossDateSub" style="font-size:11px;color:var(--muted);"></div>
+          </div>
+        </div>
+        <div class="search-wrap">
+          <input id="twSearchInp" class="inp" placeholder="🔍 速查 2,165 檔全武裝診股卡（含買點/目標/停損/大戶）..." autocomplete="off" />
+          <div id="twSearchDd" class="dd"></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a href="/portal.html" style="color:#93c5fd;font-size:12px;text-decoration:none;">🌐 公開會員網</a>
+          <button class="sub-btn" onclick="lockBoss()">🔒 登出</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="tabs">
+        <button class="tab active" onclick="swBossTab('pulse', this)">⚡ 警報 ＆ 40天勝率記分板</button>
+        <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振 5 大戰法</button>
+        <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬 2.0 ＆ 巴菲特／營收</button>
+        <button class="tab" onclick="swBossTab('etfcbas', this)">🏦 主動 ETF・抽籤・CBAS</button>
+        <button class="tab" onclick="swBossTab('ushq', this)">🗽 華爾街美股 HQ ＆ 台美連動</button>
+      </div>
+
+      <section id="bsec-pulse"></section>
+      <section id="bsec-resonance" style="display:none;"></section>
+      <section id="bsec-darkhorse" style="display:none;"></section>
+      <section id="bsec-etfcbas" style="display:none;"></section>
+      <section id="bsec-ushq" style="display:none;"></section>
+    </main>
+  </div>
+
+  <!-- 全武裝個股實戰診斷彈窗 -->
+  <div id="stockModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal-box" id="stockModalBody"></div>
+  </div>
+
+  <script>
+    const PW_KEY = 'mb_boss_cloud_pw';
+    let BDATA = null;
+    let RES_KEY = 'strong_leader';
+
+    async function bossFetch(payload) {
+      const password = localStorage.getItem(PW_KEY) || '';
+      const r = await fetch('/api/boss-hq', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, ...payload })
+      });
+      return { status: r.status, data: await r.json() };
+    }
+
+    async function unlockBoss(autoPw) {
+      const pw = autoPw || document.getElementById('bossPwInput').value.trim();
+      const err = document.getElementById('gateErr');
+      if (!pw) { err.textContent = '請輸入密碼'; return; }
+      err.style.color = '#93c5fd';
+      err.textContent = '⏳ 正在解鎖雲端戰情包...';
+      localStorage.setItem(PW_KEY, pw);
+      const { status, data } = await bossFetch({ action: 'dashboard' });
+      if (status !== 200 || !data.ok) {
+        localStorage.removeItem(PW_KEY);
+        err.style.color = '#fb7185';
+        err.textContent = '❌ ' + (data.error || '密碼錯誤');
+        return;
+      }
+      BDATA = data;
+      document.getElementById('gateWrap').style.display = 'none';
+      document.getElementById('appWrap').style.display = 'block';
+      document.getElementById('bossDateSub').textContent = `台股基準日 ${data.trade_date} ｜ 打包更新 ${data.updated_at}`;
+      renderPulse();
+      renderResonance();
+      renderDarkHorse();
+      renderEtfCbas();
+      renderUsHq();
+      setupBossSearch(data.tw_search || []);
+    }
+
+    function lockBoss() {
+      localStorage.removeItem(PW_KEY);
+      location.reload();
+    }
+
+    function swBossTab(id, btn) {
+      ['pulse','resonance','darkhorse','etfcbas','ushq'].forEach(k => {
+        document.getElementById('bsec-' + k).style.display = k === id ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+
+    async function openBossStock(code) {
+      const { data } = await bossFetch({ action: 'stock', code });
+      if (!data.ok) { alert(data.error); return; }
+      const s = data.stock;
+      const w = s.w || {};
+      const ta = s.ta || {};
+      const hr = s.hr || {};
+      const erHtml = (s.er || []).map(r => `<span class="tag" style="background:rgba(245,158,11,0.25);border-color:#fbbf24;color:#fef3c7;">📢 ${r.etf} ${r.act==='del'?'刪除':'新納入'} (${r.start}~${r.end})</span>`).join('');
+      document.getElementById('stockModalBody').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div style="font-size:20px;font-weight:900;">${s.n} (${data.code}) <span style="font-size:13px;color:#fbbf24;">★ ${s.st || '--'} (${s.sc || '--'}分)</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${s.m || ''}・${s.ind || ''} ｜ ${s.tag || ''}</div>
+          </div>
+          <button class="sub-btn" onclick="document.getElementById('stockModal').classList.remove('show')">✕</button>
+        </div>
+        <div style="font-size:24px;font-weight:900;margin:10px 0;" class="${(s.c||0)>=0?'up':'dn'}">${s.p} <span style="font-size:15px;">(${(s.c||0)>=0?'+':''}${s.c}%)</span></div>
+        ${erHtml ? `<div style="margin-bottom:8px;">${erHtml}</div>` : ''}
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px;font-size:12.5px;line-height:1.7;">
+          <div>🎯 <strong>實戰擊球區</strong>：${s.bl || '--'} ~ ${s.bh || '--'} ｜ <strong>目標價</strong>：<span class="up">${s.tp || '--'}</span> ｜ <strong>停損價</strong>：<span class="dn">${s.sl || '--'}</span></div>
+          <div>💎 <strong>估值河流</strong>：便宜 ${s.cp || '--'} ／ 合理 ${s.fp || '--'} ／ 昂貴 ${s.ep || '--'} （${s.vz || ''}）</div>
+          <div>📊 <strong>基本面</strong>：PE ${s.pe || '--'} ｜ 殖利率 ${s.yd || '--'}% ｜ 月營收 YoY <span class="${(s.yoy||0)>=0?'up':'dn'}">${(s.yoy||0)>=0?'+':''}${s.yoy ?? '--'}%</span> ｜ 距3M高 ${hr.dd3 ?? '--'}%</div>
+          <div>🏦 <strong>法人融資</strong>：外資 ${(s.fl||0).toLocaleString()}張 ｜ 投信 ${(s.tl||0).toLocaleString()}張 ｜ 融資 ${s.md ?? '--'}張 （${s.ct || ''}）</div>
+          <div>🐋 <strong>集保大戶</strong>：400張 ${w.w4 ?? '--'}% (${(w.d4||0)>=0?'+':''}${w.d4 ?? 0}%) ｜ 股東人數 ${(w.dh||0)>=0?'+':''}${w.dh ?? 0}人 （${w.v || ''}）</div>
+          <div>📐 <strong>技術關鍵K</strong>：${ta.tr || ''} ｜ ${ta.kc || ''}</div>
+          <div>⚡ <strong>K棒能量</strong>：${ta.kp || ''}</div>
+        </div>`;
+      document.getElementById('stockModal').classList.add('show');
+    }
+
+    function renderPulse() {
+      const m = BDATA.market || {};
+      const tx = m.taiex || {};
+      const me = BDATA.major_events || [];
+      const bw = BDATA.bellwether_alerts || [];
+      const wr = BDATA.winrate_scoreboard || {};
+      const ps = BDATA.punish_summary || {};
+
+      const meHtml = me.length ? me.slice(0, 3).map(e => {
+        const bulls = (e.bull_stocks || []).map(s => `<span onclick="openBossStock('${s.c}')" class="tag" style="cursor:pointer;background:rgba(220,38,38,0.22);border-color:#f87171;color:#fecaca;">🔴 ${s.n}(${s.c}) ${s.reason||''}</span>`).join('');
+        const bears = (e.bear_stocks || []).map(s => `<span onclick="openBossStock('${s.c}')" class="tag" style="cursor:pointer;background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">🟢 ${s.n}(${s.c}) ${s.reason||''}</span>`).join('');
+        return `<div style="background:var(--card2);border:1px solid rgba(248,113,113,0.4);border-radius:10px;padding:12px;margin-bottom:8px;">
+          <div style="font-weight:900;color:#fca5a5;">🚨 【${e.tier}】${e.title} <span style="font-size:11px;color:var(--muted);">${e.updated_at || e.date}</span></div>
+          <div style="font-size:12px;color:#cbd5e1;margin:5px 0;">${e.causal_chain || ''}</div>
+          <div>${bulls} ${bears}</div>
+        </div>`;
+      }).join('') : '<div style="color:var(--muted);font-size:12.5px;">🟢 目前無跨族群／法規級重磅警示事件</div>';
+
+      const bwHtml = bw.length ? `<div class="grid">` + bw.map(a => `
+        <div class="item-card" onclick="openBossStock('${a.code}')">
+          <div style="display:flex;justify-content:space-between;"><strong>${a.level} ${a.name}(${a.code})</strong><span class="${a.chg>=0?'up':'dn'}">${a.chg>=0?'+':''}${a.chg}%</span></div>
+          <div style="font-size:11px;color:#fde68a;margin:4px 0;">${a.group}｜${a.hint}</div>
+          <div>${(a.peers||[]).map(p=>`<span class="tag">${p.n} ${p.chg>=0?'+':''}${p.chg}%</span>`).join('')}</div>
+        </div>`).join('') + `</div>` : '<div style="color:var(--muted);font-size:12.5px;">🟢 35 檔核心族群龍頭今日皆無 ±7%(超權值±5%) 劇震警示</div>';
+
+      const wrRows = (wr.strategies || []).map(s => {
+        const fmt = (o) => o && o.count ? `${o.win_rate_pct}% (<span class="${o.avg_ret_pct>=0?'up':'dn'}">${o.avg_ret_pct>=0?'+':''}${o.avg_ret_pct}%</span>)` : '--';
+        return `<tr><td><strong>${s.name}</strong></td><td>${s.total_signals || 0}</td><td>${fmt(s.t1)}</td><td>${fmt(s.t3)}</td><td>${fmt(s.t5)}</td><td>${fmt(s.latest)}</td></tr>`;
+      }).join('');
+
+      const relHtml = (ps.releasing_soon || []).map(x => `<span onclick="openBossStock('${x.c}')" class="tag" style="cursor:pointer;background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;font-size:12px;padding:4px 9px;">🔓 ${x.n}(${x.c}) ${x.interval}｜${x.end}出關</span>`).join('');
+
+      document.getElementById('bsec-pulse').innerHTML = `
+        <div class="panel">
+          <div class="p-title"><span>📊 大盤戰情速覽 (${m.date || BDATA.trade_date})</span><span style="font-size:12px;color:#93c5fd;">建議現金水位：${m.cash_level || '--'}</span></div>
+          <div style="font-size:14px;font-weight:800;">加權指數：${tx.close || '--'} (${tx.change || ''}) ｜ 成交量：${tx.volume || '--'} ｜ 外資 ${(m.inst||{}).foreign || '--'} ｜ 投信 ${(m.inst||{}).trust || '--'}</div>
+          ${m.summary ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px;line-height:1.6;">${m.summary}</div>` : ''}
+        </div>
+        <div class="panel"><div class="p-title">📕 重大事件衝擊簿（含利多／利空個股）</div>${meHtml}</div>
+        <div class="panel"><div class="p-title">⚡ 指標龍頭劇震連動警示 ＆ 🔓 4日內處置即將出關</div>${bwHtml}${relHtml ? `<div style="margin-top:10px;">${relHtml}</div>` : ''}</div>
+        <div class="panel">
+          <div class="p-title"><span>🎯 歷史選股實戰勝率記分板</span><span style="font-size:11.5px;color:var(--muted);">${wr.price_window || ''}</span></div>
+          <div style="overflow-x:auto;"><table><thead><tr><th>策略名稱</th><th>訊號數</th><th>T+1 勝率(均報)</th><th>T+3 勝率(均報)</th><th>T+5 勝率(均報)</th><th>抱到最新</th></tr></thead><tbody>${wrRows}</tbody></table></div>
+        </div>`;
+    }
+
+    function setResKey(k) { RES_KEY = k; renderResonance(); }
+    function renderResonance() {
+      const strats = BDATA.resonance_cross || {};
+      const order = [
+        ['strong_leader', '🔥 真主升段領頭羊'],
+        ['smart_money_dip', '🎯 經理人＋大戶低檔吃貨'],
+        ['value_ignition', '💎 巴菲特價值點火'],
+        ['tofu_unfinished', '🧈 吃豆腐未買完低基期'],
+        ['dump_warning', '🚨 高檔出貨排雷']
+      ];
+      const cur = strats[RES_KEY] || { title: '', sub: '', items: [] };
+      const btns = order.map(([k, lbl]) => `<button class="sub-btn ${RES_KEY===k?'active':''}" onclick="setResKey('${k}')">${lbl} (${(strats[k]?.items||[]).length})</button>`).join(' ');
+      const cards = (cur.items || []).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${x.c}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.n} (${x.c})</strong><span style="color:#fbbf24;font-weight:900;">$${x.p}｜${x.sc}分</span></div>
+          <div style="font-size:11px;color:var(--muted);margin:3px 0;">${x.ind || ''}</div>
+          <div>${(x.hits||[]).map(h=>`<span class="tag">${h}</span>`).join('')}</div>
+        </div>`).join('');
+      document.getElementById('bsec-resonance').innerHTML = `
+        <div class="panel">
+          <div class="p-title"><span>🎯 多維共振選股（跨 8 大量化系統交集）</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${btns}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">${cur.title} — ${cur.sub}</div>
+          <div class="grid">${cards || '<div style="color:var(--muted);">本日無命中標的</div>'}</div>
+        </div>`;
+    }
+
+    function renderDarkHorse() {
+      const dh = BDATA.dark_horse || {};
+      const mkCards = (arr) => `<div class="grid">` + (arr || []).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${x.code}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.name} (${x.code})</strong><span style="color:#34d399;font-weight:900;">$${x.current_price}｜${x.dark_horse_score}分</span></div>
+          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">${x.cycle_badge || x.industry || ''}</div>
+          <div>${(x.proofs||[]).slice(0,3).map(p=>`<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">• ${p}</div>`).join('')}</div>
+        </div>`).join('') + `</div>`;
+
+      const bufHtml = `<div class="grid">` + (BDATA.buffett_picks || []).slice(0, 8).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${x.code}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.name} (${x.code})</strong><span style="color:#fbbf24;font-weight:800;">$${x.price || x.p || '--'}</span></div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">ROE ${x.roe || '--'}% ｜ PE ${x.pe || '--'} ｜ 殖利率 ${x.yield_pct || x.yd || '--'}%</div>
+        </div>`).join('') + `</div>`;
+
+      document.getElementById('bsec-darkhorse').innerHTML = `
+        <div class="panel"><div class="p-title"><span>🦄 黑馬雷達 2.0｜潛伏真黑馬 TOP 12</span><span style="font-size:11.5px;color:var(--muted);">週更基準日：${dh.date || '--'}</span></div>${mkCards(dh.hidden)}</div>
+        <div class="panel"><div class="p-title">💎 巴菲特高 ROE 護城河精選</div>${bufHtml}</div>`;
+    }
+
+    function renderEtfCbas() {
+      const ipoRows = (BDATA.ipo_lottery || []).map(x => `
+        <tr>
+          <td><strong>${x.name} (${x.code})</strong></td>
+          <td>${x.status_label || x.market || ''}</td>
+          <td>${x.sub_price || '--'} vs ${x.market_price || '--'}</td>
+          <td class="${(x.profit_ntd||0)>=0?'up':'dn'}">${x.profit_ntd ? '+' + Number(x.profit_ntd).toLocaleString() + ' 元 (' + x.spread_pct + '%)' : '--'}</td>
+          <td>${x.verdict || ''}</td>
+        </tr>`).join('');
+
+      const actHtml = `<div class="grid">` + (BDATA.active_etf_moves || []).map(f => `
+        <div class="item-card" style="cursor:default;">
+          <div style="font-weight:900;color:#93c5fd;">🎯 ${f.code} ${f.name} (${f.aum_yi || '--'}億｜持股 ${f.stock_wt || '--'}%)</div>
+          <div style="font-size:11.5px;margin-top:6px;"><strong class="up">新進/加碼：</strong>${[...(f.new_adds||[]),...(f.inc||[])].slice(0,6).map(s=>`<span onclick="openBossStock('${s.c||s.code}')" class="tag" style="cursor:pointer;">${s.n||s.name}</span>`).join('') || '無'}</div>
+          <div style="font-size:11.5px;margin-top:4px;"><strong class="dn">減碼/清倉：</strong>${[...(f.dec||[]),...(f.liq||[])].slice(0,5).map(s=>`<span onclick="openBossStock('${s.c||s.code}')" class="tag" style="cursor:pointer;">${s.n||s.name}</span>`).join('') || '無'}</div>
+        </div>`).join('') + `</div>`;
+
+      const cbasRows = (BDATA.cbas_top || []).slice(0, 12).map(x => `
+        <tr onclick="openBossStock('${x.stock_code || String(x.cb_code||'').slice(0,4)}')" style="cursor:pointer;">
+          <td><strong>${x.cb_name || x.name} (${x.cb_code || x.code})</strong></td>
+          <td>${x.cb_price || x.close || '--'}</td>
+          <td style="color:#fbbf24;font-weight:800;">${x.cbas_premium || x.hundred_price || '--'}</td>
+          <td>${x.leverage || '--'}x</td>
+          <td>${x.conv_premium_pct ?? x.premium_pct ?? '--'}%</td>
+          <td>${x.put_date || '--'}</td>
+        </tr>`).join('');
+
+      document.getElementById('bsec-etfcbas').innerHTML = `
+        <div class="panel"><div class="p-title">🎟️ 新股公開申購抽籤紅包雷達</div><div style="overflow-x:auto;"><table><thead><tr><th>標的</th><th>狀態</th><th>承銷 vs 市價</th><th>預估紅包價差</th><th>評級</th></tr></thead><tbody>${ipoRows}</tbody></table></div></div>
+        <div class="panel"><div class="p-title">🎯 四大主動式 ETF 每日調倉鎖碼</div>${actHtml}</div>
+        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元報價</th><th>實質槓桿</th><th>轉換溢價</th><th>賣回日</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>`;
+    }
+
+    function renderUsHq() {
+      const us = BDATA.us_hq || {};
+      const br = us.bridge || {};
+      const adr = br.tsm_adr || {};
+      const gp = (us.golden_pitch || []).map(x => `
+        <div class="item-card" style="cursor:default;">
+          <div style="display:flex;justify-content:space-between;"><strong>${x.symbol || x.sym} ${x.name || ''}</strong><span class="${(x.chg_pct||x.c||0)>=0?'up':'dn'}">$${x.price || x.p || '--'} (${(x.chg_pct||x.c||0)>=0?'+':''}${x.chg_pct ?? x.c ?? 0}%)</span></div>
+          <div style="font-size:11.5px;color:#6ee7b7;margin-top:4px;">${x.valuation_badge || x.zone || '💎 黃金擊球觀察'} ｜ 便宜價 $${x.cheap_price || x.cp || '--'}</div>
+        </div>`).join('');
+      const resHtml = (br.tw_sector_resonance || []).map(r => `
+        <div class="item-card" style="cursor:default;">
+          <div style="font-weight:900;color:#fde68a;">${r.concept} ｜ ${r.sentiment || ''}</div>
+          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">美股驅動：${r.us_driver_stocks || ''}</div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:5px;">${r.note || ''}</div>
+          <div>${(r.tw_targets||[]).map(t=>{const c=t.split(' ')[0];return `<span onclick="openBossStock('${c}')" class="tag" style="cursor:pointer;">${t}</span>`;}).join('')}</div>
+        </div>`).join('');
+      document.getElementById('bsec-ushq').innerHTML = `
+        <div class="panel">
+          <div class="p-title"><span>🌉 台美跨市場情報橋樑</span><span style="font-size:11.5px;color:var(--muted);">${us.updated_at || ''}</span></div>
+          <div style="font-size:13.5px;font-weight:800;color:#fef3c7;margin-bottom:6px;">${br.headline || ''}</div>
+          ${adr.verdict ? `<div style="font-size:12.5px;color:#6ee7b7;margin-bottom:10px;">👑 ${adr.verdict}</div>` : ''}
+          <div class="grid">${resHtml}</div>
+        </div>
+        <div class="panel"><div class="p-title">💎 華爾街美股 HQ｜黃金擊球買進區 (便宜價 / 回測 200MA)</div><div class="grid">${gp || '<div style="color:var(--muted);">請執行美股早報同步刷新</div>'}</div></div>`;
+    }
+
+    function setupBossSearch(list) {
+      const inp = document.getElementById('twSearchInp');
+      const dd = document.getElementById('twSearchDd');
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toUpperCase();
+        if (!q) { dd.style.display = 'none'; return; }
+        const hits = list.filter(x => x[0].includes(q) || (x[1] && x[1].toUpperCase().includes(q))).slice(0, 12);
+        if (!hits.length) { dd.style.display = 'none'; return; }
+        dd.innerHTML = hits.map(x => `
+          <div class="dd-item" onclick="document.getElementById('twSearchDd').style.display='none';document.getElementById('twSearchInp').value='';openBossStock('${x[0]}')">
+            <span><strong>${x[1]}</strong> <span style="color:var(--muted);">${x[0]}・★${x[5]}</span></span>
+            <span class="${x[4]>=0?'up':'dn'}">${x[3]} (${x[4]>=0?'+':''}${x[4]}%)</span>
+          </div>`).join('');
+        dd.style.display = 'block';
+      });
+      document.addEventListener('click', (e) => { if (!e.target.closest('.search-wrap')) dd.style.display = 'none'; });
+    }
+
+    // 若本機已儲存過密碼，自動秒解鎖
+    const saved = localStorage.getItem(PW_KEY);
+    if (saved) unlockBoss(saved);
+  </script>
+</body>
+</html>

@@ -9,6 +9,12 @@
     "api/line-hq-private.js": {
       "includeFiles": "data/*.json",
       "maxDuration": 30
+    },
+    "api/public-portal.js": {
+      "includeFiles": "data/ogdl_public_portal.json"
+    },
+    "api/boss-hq.js": {
+      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json}"
     }
   },
   "headers": [

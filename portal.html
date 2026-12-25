@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔球台股公開數據戰情網｜100% 政府開放資料視覺化儀表板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #0f172a;
+      --card2: #162036;
+      --border: rgba(148, 163, 184, 0.18);
+      --txt: #f8fafc;
+      --muted: #94a3b8;
+      --up: #ef4444;
+      --dn: #10b981;
+      --gold: #f59e0b;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 15% 0%, #172554 0%, var(--bg) 48%);
+      color: var(--txt);
+      font-family: "Inter", "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+    }
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(7, 13, 25, 0.88);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+      box-shadow: 0 0 18px rgba(59,130,246,0.45);
+    }
+    .brand-title { font-weight: 900; font-size: 16px; letter-spacing: 0.3px; }
+    .brand-sub { font-size: 11px; color: #6ee7b7; font-weight: 600; }
+    .search-wrap { position: relative; flex: 1; max-width: 360px; min-width: 210px; }
+    .search-input {
+      width: 100%; padding: 9px 14px; border-radius: 9px;
+      border: 1px solid rgba(96,165,250,0.4);
+      background: rgba(15,23,42,0.9); color: #fff; font-size: 13px; outline: none;
+    }
+    .search-dropdown {
+      position: absolute; top: 42px; left: 0; right: 0;
+      background: #0f172a; border: 1px solid rgba(96,165,250,0.4);
+      border-radius: 9px; max-height: 280px; overflow-y: auto; display: none; z-index: 80;
+      box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+    }
+    .search-item {
+      padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between;
+      font-size: 12.5px; border-bottom: 1px solid rgba(148,163,184,0.1);
+    }
+    .search-item:hover { background: rgba(59,130,246,0.22); }
+    .auth-bar { display: flex; align-items: center; gap: 8px; }
+    .tier-badge {
+      padding: 5px 11px; border-radius: 20px; font-size: 12px; font-weight: 800;
+      background: rgba(148,163,184,0.16); border: 1px solid rgba(148,163,184,0.35);
+    }
+    .btn-key {
+      padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, #d97706, #b45309); border: 1px solid #fbbf24; color: #fff;
+    }
+    .container { max-width: 1280px; margin: 0 auto; padding: 18px 20px 50px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .tab-btn {
+      padding: 9px 16px; border-radius: 9px; font-size: 13px; font-weight: 800; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); transition: 0.15s;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(37,99,235,0.32), rgba(124,58,237,0.28));
+      border-color: #60a5fa; color: #fff;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+    }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 21px; font-weight: 900; margin-top: 4px; }
+    .kpi-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 4px; }
+    .panel {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 18px;
+      position: relative; overflow: hidden;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .panel-title { font-size: 15px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .pill-btn {
+      padding: 5px 12px; border-radius: 7px; font-size: 12px; font-weight: 800; cursor: pointer;
+      border: 1px solid var(--border); background: var(--card2); color: var(--muted);
+    }
+    .pill-btn.active { border-color: #fbbf24; background: rgba(245,158,11,0.22); color: #fef3c7; }
+    /* Finviz-style Sector Heatmap Grid */
+    .treemap {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 8px;
+    }
+    .heat-tile {
+      border-radius: 10px; padding: 13px 12px; color: #fff;
+      display: flex; flex-direction: column; justify-content: space-between; min-height: 92px;
+      border: 1px solid rgba(255,255,255,0.12); transition: transform 0.15s;
+    }
+    .heat-tile:hover { transform: translateY(-2px); }
+    .heat-name { font-size: 13.5px; font-weight: 900; }
+    .heat-ret { font-size: 20px; font-weight: 900; margin: 4px 0; }
+    .heat-meta { font-size: 11px; opacity: 0.88; }
+    /* Frosted Glass Lock Overlay */
+    .blur-box { filter: blur(6px); pointer-events: none; user-select: none; opacity: 0.55; }
+    .lock-overlay {
+      position: absolute; inset: 54px 0 0 0;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(7, 13, 25, 0.55); backdrop-filter: blur(3px); text-align: center; padding: 20px; z-index: 10;
+    }
+    .lock-card {
+      background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(251, 191, 36, 0.5);
+      border-radius: 14px; padding: 18px 24px; max-width: 400px; box-shadow: 0 16px 40px rgba(0,0,0,0.7);
+    }
+    .range-bar {
+      height: 9px; border-radius: 6px; background: #1e293b; position: relative; overflow: hidden; margin: 7px 0;
+    }
+    .range-fill { height: 100%; border-radius: 6px; background: linear-gradient(90deg, #3b82f6, #f59e0b); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { color: var(--muted); font-weight: 700; font-size: 11.5px; }
+    .up { color: #fb7185; font-weight: 800; }
+    .dn { color: #34d399; font-weight: 800; }
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(5px);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-box {
+      background: #0f172a; border: 1px solid rgba(96,165,250,0.45); border-radius: 14px;
+      max-width: 480px; width: 100%; padding: 22px;
+    }
+    .footer {
+      max-width: 1280px; margin: 0 auto; padding: 18px 20px 36px;
+      border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-logo">📊</div>
+        <div>
+          <div class="brand-title">魔球台股公開數據戰情網</div>
+          <div class="brand-sub">🛡️ 100% 證交所／櫃買／集保政府開放資料 (OGDL) ・ 零個股推介</div>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input id="stockSearchInput" class="search-input" type="text" placeholder="🔍 輸入上市櫃代號或名稱（如 2330、鴻海）..." autocomplete="off" />
+        <div id="searchDropdown" class="search-dropdown"></div>
+      </div>
+
+      <div class="auth-bar">
+        <a href="/" style="color:#93c5fd;font-size:12px;text-decoration:none;margin-right:4px;">← 每日快訊站</a>
+        <span id="tierBadge" class="tier-badge">⚪ 公開免費版</span>
+        <button class="btn-key" onclick="openLoginModal()">🔑 序號開通 / 登入</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('overview', this)">🔥 產業資金熱力圖 ＆ 大盤</button>
+      <button class="tab-btn" id="tabBtnStock" onclick="switchTab('stock', this)">🔍 個股純數據透視儀</button>
+      <button class="tab-btn" onclick="switchTab('punish', this)">🔒 處置出關倒數 ＆ 注意股</button>
+      <button class="tab-btn" onclick="switchTab('events', this)">📢 官方換股・除權息・CB表</button>
+      <button class="tab-btn" onclick="switchTab('watchlist', this)">⭐ 我的自選股追蹤牆</button>
+    </div>
+
+    <!-- TAB 1: 大盤與產業熱力圖 -->
+    <section id="sec-overview">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="panel" id="heatmapPanel">
+        <div class="panel-head">
+          <div class="panel-title">
+            <span>🟥🟩 台股產業資金輪動方塊熱力圖</span>
+            <span id="heatmapPeriodLabel" style="font-size:11.5px;color:var(--muted);font-weight:600;"></span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="pill-btn active" onclick="setHeatmapMode('d1', this)">今日收盤 (免費)</button>
+            <button class="pill-btn" onclick="setHeatmapMode('d5', this)">近 5 日週輪動 🔒普通/VIP</button>
+            <button class="pill-btn" onclick="setHeatmapMode('d20', this)">近 20 日月輪動 🔒普通/VIP/股東</button>
+          </div>
+        </div>
+        <div id="heatmapBody"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">📅 台美總經 ＆ MOPS 官方指標龍頭法說會時程</div>
+        </div>
+        <div id="calendarBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 個股純數據透視儀 -->
+    <section id="sec-stock" style="display:none;">
+      <div class="panel" id="stockDetailPanel">
+        <div style="color:var(--muted);">請由上方搜尋框輸入股票代號或名稱...</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 處置出關倒數 & 注意股 -->
+    <section id="sec-punish" style="display:none;">
+      <div class="panel" id="punishPanel"></div>
+    </section>
+
+    <!-- TAB 4: 官方換股 / 除權息 / CB -->
+    <section id="sec-events" style="display:none;">
+      <div class="panel" id="rebalancePanel"></div>
+      <div class="panel" id="cbPanel"></div>
+    </section>
+
+    <!-- TAB 5: 個人自選股追蹤牆 -->
+    <section id="sec-watchlist" style="display:none;">
+      <div class="panel" id="watchlistPanel"></div>
+    </section>
+  </main>
+
+  <!-- 序號登入 Modal（含消保法與純數據工具 Clickwrap 必勾選條款） -->
+  <div id="loginModal" class="modal-bg">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-size:16px;font-weight:900;color:#fbbf24;">🔑 會員序號開通 ／ 識別碼登入</div>
+        <button onclick="closeLoginModal()" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+      </div>
+      <p style="font-size:12px;color:#cbd5e1;line-height:1.6;margin:0 0 12px;">
+        支援 LINE × 網頁雙端同步！請輸入您的<strong>專屬序號（如 <code>MB-VIP-XXXXXX</code>）</strong>，或於官方 LINE 輸入 <code>我的ID</code> 取得之<strong>識別碼（<code>U...</code>）</strong>：
+      </p>
+      <input id="tokenInput" class="search-input" style="max-width:100%;margin-bottom:12px;" placeholder="輸入 MB-VIP-XXXXXX 或 LINE 識別碼 U..." />
+      <label style="display:flex;align-items:flex-start;gap:8px;font-size:11.5px;color:#cbd5e1;line-height:1.55;background:rgba(30,41,59,0.7);padding:10px;border-radius:8px;cursor:pointer;">
+        <input type="checkbox" id="agreeTermsChk" style="margin-top:3px;" />
+        <span>我已詳細閱讀並同意<strong>《純資訊軟體工具服務條款》</strong>：充分理解本系統僅為公開市場歷史數據之自動化整理工具，不具備投顧資格，亦不提供任何個股買賣建議或目標價預測；數位查詢服務一經開通即完成提供，不適用七日無條件退費，投資盈虧概由本人自負。</span>
+      </label>
+      <div id="loginErr" style="color:#fb7185;font-size:12px;margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button class="pill-btn" onclick="logoutMember()">清除登入</button>
+        <button class="btn-key" onclick="submitLogin()">✅ 確認同意並驗證解鎖</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div id="attrText">資料來源：臺灣證券交易所 (TWSE)、證券櫃檯買賣中心 (TPEx)、臺灣集中保管結算所 (TDCC)、公開資訊觀測站 (MOPS) 政府開放資料（OGDL 第 1 版）。</div>
+    <div style="margin-top:4px;">⚠️ 服務性質聲明：本網站為「公開財經數據自動化整理軟體工具」，所有圖表與數值均為客觀歷史統計，不具證券投資顧問資格，亦不構成任何有價證券之買賣推介或未來走勢預測。</div>
+  </footer>
+
+  <script>
+    let STATE = null;
+    let HEAT_MODE = 'd1';
+    const TOKEN_KEY = 'mb_portal_member_token';
+    const WL_KEY = 'mb_portal_watchlist_v1';
+
+    function getSavedWatchlist() {
+      try { return JSON.parse(localStorage.getItem(WL_KEY) || '["2330","2317","2454","2308"]'); } catch (_) { return ["2330","2317"]; }
+    }
+    function toggleWatchlistCode(code) {
+      const list = getSavedWatchlist();
+      const idx = list.indexOf(code);
+      if (idx >= 0) list.splice(idx, 1);
+      else {
+        if (list.length >= 15) { alert('自選股上限為 15 檔'); return; }
+        list.unshift(code);
+      }
+      localStorage.setItem(WL_KEY, JSON.stringify(list));
+      if (CURRENT_STOCK && CURRENT_STOCK.code === code) renderStockCard(CURRENT_STOCK);
+      loadWatchlistWall();
+    }
+
+    async function apiCall(payload) {
+      const token = localStorage.getItem(TOKEN_KEY) || '';
+      const resp = await fetch('/api/public-portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, ...payload })
+      });
+      return resp.json();
+    }
+
+    function heatColor(r) {
+      if (r >= 4) return 'linear-gradient(135deg,#991b1b,#dc2626)';
+      if (r >= 1.5) return 'linear-gradient(135deg,#7f1d1d,#b91c1c)';
+      if (r > 0) return 'linear-gradient(135deg,#451a1a,#7f1d1d)';
+      if (r <= -4) return 'linear-gradient(135deg,#064e3b,#059669)';
+      if (r <= -1.5) return 'linear-gradient(135deg,#065f46,#047857)';
+      if (r < 0) return 'linear-gradient(135deg,#13382e,#065f46)';
+      return 'linear-gradient(135deg,#1e293b,#334155)';
+    }
+
+    function lockHtml(title, desc) {
+      return `
+        <div class="blur-box">
+          <div class="treemap">
+            ${Array.from({length: 8}).map((_,i)=>`<div class="heat-tile" style="background:${i%2?'#7f1d1d':'#065f46'}"><div class="heat-name">產業區塊預覽</div><div class="heat-ret">+3.8%</div><div class="heat-meta">成交比重統計</div></div>`).join('')}
+          </div>
+        </div>
+        <div class="lock-overlay">
+          <div class="lock-card">
+            <div style="font-size:16px;font-weight:900;color:#fbbf24;margin-bottom:6px;">🔒 ${title}</div>
+            <div style="font-size:12.5px;color:#cbd5e1;line-height:1.6;margin-bottom:14px;">${desc}</div>
+            <button class="btn-key" onclick="openLoginModal()">🔑 輸入會員序號立即解鎖</button>
+          </div>
+        </div>`;
+    }
+
+    let CURRENT_STOCK = null;
+
+    async function initPortal() {
+      const d = await apiCall({ action: 'init' });
+      if (!d.ok) return;
+      STATE = d;
+      document.getElementById('attrText').textContent = d.attribution || '';
+      const mb = d.member || { role: 'free', label: '公開免費版' };
+      const badge = document.getElementById('tierBadge');
+      const icons = { free: '⚪', partner: '🏛️', basic: '🔵', vip: '👑' };
+      badge.textContent = `${icons[mb.role] || '⚪'} ${mb.label}${mb.expires_at ? ' (至 ' + mb.expires_at + ')' : ''}`;
+      badge.style.borderColor = mb.role === 'vip' ? '#fbbf24' : mb.role !== 'free' ? '#60a5fa' : 'rgba(148,163,184,0.35)';
+
+      renderKpis();
+      renderHeatmap();
+      renderCalendar();
+      renderPunish();
+      renderEventsAndCb();
+      if (d.default_stock) {
+        CURRENT_STOCK = d.default_stock;
+        renderStockCard(CURRENT_STOCK);
+      }
+      setupSearch(d.search_index || []);
+    }
+
+    function renderKpis() {
+      const m = STATE.market || {};
+      const tx = m.taiex || {};
+      const inst = m.inst || {};
+      const br = m.breadth || {};
+      const mg = m.margin_summary || {};
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">📅 盤後加權指數 (${m.date || STATE.trade_date})</div>
+          <div class="kpi-val">${tx.close || '--'}</div>
+          <div class="kpi-sub">${tx.change || ''} ｜ 成交值 ${tx.volume || '--'}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🏦 三大法人盤後合計</div>
+          <div class="kpi-val" style="font-size:16px;margin-top:8px;">外資 ${inst.foreign || '--'}</div>
+          <div class="kpi-sub">投信 ${inst.trust || '--'} ｜ 自營 ${inst.dealer || '--'}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">🌡️ 全市場漲跌家數分布</div>
+          <div class="kpi-val" style="font-size:16px;margin-top:8px;"><span class="up">漲 ${br.up || 0}</span> / <span class="dn">跌 ${br.down || 0}</span></div>
+          <div class="kpi-sub">漲停 ${br.limit_up || 0} 家 ｜ 跌停 ${br.limit_down || 0} 家</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">💳 上市櫃融資餘額合計</div>
+          <div class="kpi-val" style="font-size:18px;margin-top:6px;">${mg.total_yi ? mg.total_yi + ' 億' : '--'}</div>
+          <div class="kpi-sub">單日變動：${mg.total_chg_yi !== undefined && mg.total_chg_yi !== null ? (mg.total_chg_yi >= 0 ? '+' : '') + mg.total_chg_yi + ' 億' : '--'}</div>
+        </div>`;
+    }
+
+    function setHeatmapMode(m, btn) {
+      HEAT_MODE = m;
+      document.querySelectorAll('#heatmapPanel .pill-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderHeatmap();
+    }
+
+    function renderHeatmap() {
+      const hm = (STATE.heatmaps || {})[HEAT_MODE] || {};
+      const box = document.getElementById('heatmapBody');
+      const lbl = document.getElementById('heatmapPeriodLabel');
+      if (hm.locked) {
+        lbl.textContent = '';
+        box.innerHTML = lockHtml(
+          HEAT_MODE === 'd5' ? '近 5 日週產業資金輪動熱力圖' : '近 20 日月產業資金輪動熱力圖',
+          '解鎖普通會員／VIP／股東權限，一眼看清近一週與近一月資金真正集中的強勢產業與退潮板塊（100% 證交所與櫃買官方收盤統計）。'
+        );
+        return;
+      }
+      lbl.textContent = hm.start_date ? `(${hm.start_date} ➔ ${hm.end_date})` : '';
+      const secs = hm.sectors || [];
+      box.innerHTML = `<div class="treemap">` + secs.map(s => `
+        <div class="heat-tile" style="background:${heatColor(s.avg_ret)};">
+          <div class="heat-name">${s.sector} <span style="font-size:11px;font-weight:500;opacity:0.8;">(${s.count}檔)</span></div>
+          <div class="heat-ret">${s.avg_ret >= 0 ? '+' : ''}${s.avg_ret}%</div>
+          <div class="heat-meta">上漲比 ${s.up_ratio}% (漲${s.up}/跌${s.down})${s.turnover_yi > 0 ? '｜' + s.turnover_yi + '億' : ''}</div>
+        </div>`).join('') + `</div>`;
+    }
+
+    function renderCalendar() {
+      const evs = STATE.calendar_events || [];
+      document.getElementById('calendarBody').innerHTML = evs.map(e => `
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px 13px;">
+          <div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px;">
+            <span style="color:#93c5fd;font-weight:800;">${e.market === '美股' ? '🇺🇸' : '🇹🇼'} ${e.date}</span>
+            <span style="color:#fbbf24;font-weight:700;">${e.tag || ''}</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:700;color:#f8fafc;">${e.title}</div>
+        </div>`).join('');
+    }
+
+    async function selectStock(code) {
+      const res = await apiCall({ action: 'stock', code });
+      if (!res.ok) { alert(res.error); return; }
+      CURRENT_STOCK = res.stock;
+      renderStockCard(CURRENT_STOCK);
+      document.getElementById('tabBtnStock').click();
+    }
+
+    function renderStockCard(s) {
+      const wl = getSavedWatchlist();
+      const inWl = wl.includes(s.code);
+      const pos3m = (s.h3 > s.l3 && s.p > 0) ? Math.max(2, Math.min(98, Math.round(((s.p - s.l3) / (s.h3 - s.l3)) * 100))) : 50;
+      const paBanner = s.pa ? `<div style="background:rgba(225,29,72,0.18);border:1px solid #fb7185;color:#fecdd3;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;margin-bottom:10px;">${s.pa}</div>` : '';
+
+      let deepHtml = '';
+      if (s.locked_deep) {
+        deepHtml = `<div style="position:relative;min-height:190px;margin-top:14px;">` +
+          lockHtml('個股 TDCC 集保大戶流向 ＆ 月營收／法人籌碼透視', '升級會員即可查看該股 400張/千張大戶持股比例與週變化、股東人數增減、最新月營收 YoY/MoM 及官方 ETF 換股狀態。') +
+          `</div>`;
+      } else {
+        const w = s.w || {};
+        const erBadges = (s.er || []).map(r => `<span style="padding:3px 8px;border-radius:6px;background:rgba(245,158,11,0.2);border:1px solid #fbbf24;font-size:11.5px;color:#fef3c7;">📢 ${r.etf} 已公告${r.act === 'del' ? '刪除' : '納入'} (${r.start}~${r.end})</span>`).join(' ');
+        deepHtml = `
+          ${erBadges ? `<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;">${erBadges}</div>` : ''}
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin-top:14px;">
+            <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:13px;">
+              <div style="font-size:12px;color:#93c5fd;font-weight:800;margin-bottom:6px;">🐋 TDCC 集保大戶持股統計 (${w.d || '最新週'})</div>
+              <div style="font-size:13px;">400張以上大戶：<strong>${w.w4 ?? '--'}%</strong> <span class="${(w.d4||0)>=0?'up':'dn'}">(${(w.d4||0)>=0?'+':''}${w.d4 ?? 0}%)</span></div>
+              <div class="range-bar"><div class="range-fill" style="width:${Math.min(100, w.w4||0)}%;"></div></div>
+              <div style="font-size:12.5px;color:#cbd5e1;">千張以上大戶：<strong>${w.w10 ?? '--'}%</strong> (${(w.d10||0)>=0?'+':''}${w.d10 ?? 0}%)</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px;">總股東人數：${w.h ? w.h.toLocaleString() : '--'} 人 (週變動 ${(w.dh||0)>=0?'+':''}${w.dh ?? 0} 人)</div>
+            </div>
+            <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:13px;">
+              <div style="font-size:12px;color:#fbbf24;font-weight:800;margin-bottom:6px;">💰 公開資訊觀測站最新月營收 (${s.rev_ym || '最新月'})</div>
+              <div style="font-size:18px;font-weight:900;">${s.rev_yi ? s.rev_yi + ' 億元' : '--'}</div>
+              <div style="font-size:13px;margin-top:5px;">年增率 YoY：<span class="${(s.yoy||0)>=0?'up':'dn'}">${(s.yoy||0)>=0?'+':''}${s.yoy ?? '--'}%</span></div>
+              <div style="font-size:12.5px;color:#cbd5e1;margin-top:3px;">月增率 MoM：<span class="${(s.mom||0)>=0?'up':'dn'}">${(s.mom||0)>=0?'+':''}${s.mom ?? '--'}%</span></div>
+            </div>
+            <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:13px;">
+              <div style="font-size:12px;color:#6ee7b7;font-weight:800;margin-bottom:6px;">🏦 盤後法人與融資單日變化</div>
+              <div style="font-size:13px;">外資買賣超：<span class="${(s.fl||0)>=0?'up':'dn'}">${(s.fl||0)>=0?'+':''}${(s.fl||0).toLocaleString()} 張</span></div>
+              <div style="font-size:13px;margin-top:4px;">投信買賣超：<span class="${(s.tl||0)>=0?'up':'dn'}">${(s.tl||0)>=0?'+':''}${(s.tl||0).toLocaleString()} 張</span></div>
+              <div style="font-size:13px;margin-top:4px;">融資增減：<span class="${(s.md||0)>=0?'up':'dn'}">${(s.md||0)>=0?'+':''}${(s.md||0).toLocaleString()} 張</span></div>
+            </div>
+          </div>`;
+      }
+
+      document.getElementById('stockDetailPanel').innerHTML = `
+        ${paBanner}
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+          <div>
+            <div style="font-size:22px;font-weight:900;">${s.n} <span style="color:var(--muted);font-size:16px;">${s.code}</span> <span style="font-size:12px;padding:2px 8px;border-radius:5px;background:var(--card2);color:#93c5fd;">${s.m}・${s.ind}</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">盤後基準日：${STATE.trade_date}（非盤中即時報價）</div>
+          </div>
+          <div style="text-align:right;display:flex;align-items:center;gap:12px;">
+            <div>
+              <div style="font-size:24px;font-weight:900;" class="${s.c>=0?'up':'dn'}">${s.p} <span style="font-size:15px;">(${s.c>=0?'+':''}${s.c}%)</span></div>
+            </div>
+            <button class="pill-btn ${inWl?'active':''}" onclick="toggleWatchlistCode('${s.code}')">${inWl ? '⭐ 已在自選' : '☆ 加入自選'}</button>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px;">
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <div style="font-size:11.5px;color:var(--muted);">📊 官方公告本益比 / 淨值比 / 殖利率</div>
+            <div style="font-size:14px;font-weight:800;margin-top:6px;">PE ${s.pe || '--'} 倍 ｜ PB ${s.pb || '--'} ｜ 殖利率 ${s.yd || '--'}%</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">20MA：${s.m20 || '--'} ｜ 60MA：${s.m60 || '--'}</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+            <div style="font-size:11.5px;color:var(--muted);">📏 近 3 個月收盤高低位置（純區間統計）</div>
+            <div class="range-bar"><div class="range-fill" style="width:${pos3m}%;"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#cbd5e1;">
+              <span>3M 低：${s.l3 || '--'}</span>
+              <span>現價位置 ${pos3m}%</span>
+              <span>3M 高：${s.h3 || '--'}</span>
+            </div>
+          </div>
+        </div>
+        ${deepHtml}`;
+    }
+
+    function renderPunish() {
+      const ps = STATE.punish_summary || {};
+      const box = document.getElementById('punishPanel');
+      const head = `<div class="panel-head"><div class="panel-title">🔒 官方處置股 (${ps.punish_count}檔｜4日內將出關 ${ps.releasing_count}檔) ＆ 注意股 (${ps.attention_count}檔)</div></div>`;
+      if (ps.locked) {
+        box.innerHTML = head + `<div style="position:relative;min-height:220px;">` + lockHtml('官方處置股出關倒數 ＆ 注意股完整明細', '解鎖普通會員／VIP 即可檢視全部處置股分盤級距、精準解禁出關日期與當日注意股上榜原因。') + `</div>`;
+        return;
+      }
+      const pRows = (ps.punish || []).map(x => `
+        <tr onclick="selectStock('${x.c}')" style="cursor:pointer;">
+          <td><strong>${x.releasing_soon ? '🔓 ' : '🔒 '}${x.n} (${x.c})</strong></td>
+          <td>${x.m}</td>
+          <td><span style="color:#fda4af;font-weight:800;">${x.interval}</span></td>
+          <td>${x.start} ~ <strong>${x.end}</strong></td>
+          <td style="color:${x.releasing_soon ? '#34d399' : '#cbd5e1'};font-weight:800;">剩 ${x.days_left} 天${x.releasing_soon ? ' (即將解禁)' : ''}</td>
+          <td style="color:var(--muted);">${x.reason}</td>
+        </tr>`).join('');
+      const aRows = (ps.attention || []).map(x => `
+        <tr onclick="selectStock('${x.c}')" style="cursor:pointer;">
+          <td><strong>⚠️ ${x.n} (${x.c})</strong></td><td>${x.m}</td><td>${x.price || '--'}</td><td style="color:#cbd5e1;">${x.info || ''}</td>
+        </tr>`).join('');
+      box.innerHTML = head +
+        `<h4 style="margin:6px 0 8px;color:#fda4af;">🔒 處置中上市櫃個股（點擊個股查看純數據卡）</h4>
+         <div style="overflow-x:auto;"><table><thead><tr><th>股名/代號</th><th>市場</th><th>撮合分盤</th><th>處置期間</th><th>倒數狀態</th><th>公告事由</th></tr></thead><tbody>${pRows}</tbody></table></div>
+         <h4 style="margin:18px 0 8px;color:#fbbf24;">⚠️ 最新注意股公告</h4>
+         <div style="overflow-x:auto;"><table><thead><tr><th>股名/代號</th><th>市場</th><th>收盤價</th><th>注意交易資訊摘要</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
+    }
+
+    function renderEventsAndCb() {
+      const rbBox = document.getElementById('rebalancePanel');
+      const cbBox = document.getElementById('cbPanel');
+      if (!STATE.perms.rebalance_exdiv) {
+        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 換股 (${STATE.rebalance_count}檔ETF) ＆ 除權息預告 (${STATE.ex_div_count}筆)</div></div><div style="position:relative;min-height:200px;">` +
+          lockHtml('官方已公告 ETF 換股清單 ＆ 除權息預告表', '解鎖普通會員／VIP／股東權限，即可查閱臺灣指數公司已正式公告之換股過渡期名單與證交所除權息預告。') + `</div>`;
+      } else {
+        const rbs = (STATE.official_rebalances || []).map(r => {
+          const adds = (r.adds || []).map(x => `<span onclick="selectStock('${x.c}')" style="cursor:pointer;padding:2px 7px;border-radius:5px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.4);font-size:11.5px;">+${x.n}(${x.c})</span>`).join(' ');
+          const dels = (r.deletes || []).map(x => `<span onclick="selectStock('${x.c}')" style="cursor:pointer;padding:2px 7px;border-radius:5px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);font-size:11.5px;">-${x.n}(${x.c})</span>`).join(' ');
+          return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
+            <div style="font-weight:900;color:#fbbf24;margin-bottom:6px;">📢 ${r.etf_code || r.etf || ''} ${r.etf_name || ''} ｜ 過渡期：${r.start_date || r.start || ''} ~ ${r.end_iso || r.end || ''}</div>
+            <div style="font-size:12px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:5px;"><strong style="color:#fda4af;">新納入：</strong>${adds || '無'}</div>
+            <div style="font-size:12px;display:flex;flex-wrap:wrap;gap:5px;"><strong style="color:#6ee7b7;">刪除：</strong>${dels || '無'}</div>
+          </div>`;
+        }).join('') || '<div style="color:var(--muted);">目前無處於換股過渡期內之官方公告。</div>';
+        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 成分股定審異動</div></div>${rbs}`;
+      }
+
+      if (!STATE.perms.cb_screener) {
+        cbBox.innerHTML = `<div class="panel-head"><div class="panel-title">💎 櫃買中心可轉債 (CB) 公開轉換條件查詢表 (${STATE.cb_count}檔)</div></div><div style="position:relative;min-height:200px;">` +
+          lockHtml('VIP 專屬：全市場可轉債 (CB) 公開條件篩選表', '升級 VIP 會員即可檢視櫃買中心可轉債市價、轉換價、轉換溢價率與賣回日完整對照表。') + `</div>`;
+      } else {
+        const rows = (STATE.cb_terms || []).slice(0, 60).map(r => `
+          <tr onclick="selectStock('${r.stock_code}')" style="cursor:pointer;">
+            <td><strong>${r.cb_name} (${r.cb_code})</strong></td><td>${r.cb_close}</td><td>${r.stock_close}</td><td>${r.conv_price}</td><td>${r.premium_pct}%</td><td>${r.put_date || '--'}</td>
+          </tr>`).join('');
+        cbBox.innerHTML = `<div class="panel-head"><div class="panel-title">💎 櫃買中心可轉債 (CB) 公開轉換條件表</div></div>
+          <div style="overflow-x:auto;"><table><thead><tr><th>CB名稱/代號</th><th>CB收盤</th><th>母股收盤</th><th>轉換價</th><th>轉換溢價率</th><th>賣回/到期日</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+    }
+
+    async function loadWatchlistWall() {
+      const box = document.getElementById('watchlistPanel');
+      if (!STATE || !STATE.perms.watchlist_wall) {
+        box.innerHTML = `<div class="panel-head"><div class="panel-title">⭐ 個人自選股一頁追蹤牆（上限 15 檔）</div></div><div style="position:relative;min-height:220px;">` +
+          lockHtml('VIP ／ 股東專屬：個人 15 檔自選股一頁式籌碼與營收追蹤牆', '解鎖後可自由加入 15 檔關注個股，一頁同時對照收盤漲跌、外資投信買賣超、TDCC 大戶週增減、最新月營收 YoY 與處置警示。') + `</div>`;
+        return;
+      }
+      const codes = getSavedWatchlist();
+      const res = await apiCall({ action: 'watchlist', codes });
+      const rows = (res.items || []).map(s => `
+        <tr>
+          <td onclick="selectStock('${s.code}')" style="cursor:pointer;"><strong>${s.n} (${s.code})</strong> ${s.pa ? `<span style="color:#fb7185;font-size:11px;">${s.pa}</span>` : ''}</td>
+          <td class="${s.c>=0?'up':'dn'}">${s.p} (${s.c>=0?'+':''}${s.c}%)</td>
+          <td>${s.pe || '--'} / ${s.yd || '--'}%</td>
+          <td class="${(s.yoy||0)>=0?'up':'dn'}">${s.yoy !== undefined ? (s.yoy>=0?'+':'')+s.yoy+'%' : '--'}</td>
+          <td class="${(s.fl||0)>=0?'up':'dn'}">${(s.fl||0).toLocaleString()}</td>
+          <td class="${(s.tl||0)>=0?'up':'dn'}">${(s.tl||0).toLocaleString()}</td>
+          <td class="${((s.w||{}).d4||0)>=0?'up':'dn'}">${s.w ? `${s.w.w4}% (${s.w.d4>=0?'+':''}${s.w.d4}%)` : '--'}</td>
+          <td><button class="pill-btn" onclick="toggleWatchlistCode('${s.code}')">移除</button></td>
+        </tr>`).join('');
+      box.innerHTML = `<div class="panel-head"><div class="panel-title">⭐ 我的自選股追蹤牆 (${codes.length}/15 檔｜可由上方搜尋個股加入)</div></div>
+        <div style="overflow-x:auto;"><table><thead><tr><th>個股</th><th>盤後價</th><th>PE / 殖利率</th><th>月營收YoY</th><th>外資(張)</th><th>投信(張)</th><th>400張大戶(週變)</th><th>管理</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    function setupSearch(list) {
+      const inp = document.getElementById('stockSearchInput');
+      const dd = document.getElementById('searchDropdown');
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toUpperCase();
+        if (!q) { dd.style.display = 'none'; return; }
+        const hits = list.filter(x => x[0].includes(q) || (x[1] && x[1].toUpperCase().includes(q))).slice(0, 12);
+        if (!hits.length) { dd.style.display = 'none'; return; }
+        dd.innerHTML = hits.map(x => `
+          <div class="search-item" onclick="document.getElementById('searchDropdown').style.display='none';document.getElementById('stockSearchInput').value='';selectStock('${x[0]}')">
+            <span><strong>${x[1]}</strong> <span style="color:var(--muted);">${x[0]}・${x[2]||''}</span></span>
+            <span class="${x[4]>=0?'up':'dn'}">${x[3]} (${x[4]>=0?'+':''}${x[4]}%)</span>
+          </div>`).join('');
+        dd.style.display = 'block';
+      });
+      document.addEventListener('click', (e) => { if (!e.target.closest('.search-wrap')) dd.style.display = 'none'; });
+    }
+
+    function switchTab(id, btn) {
+      ['overview','stock','punish','events','watchlist'].forEach(k => {
+        document.getElementById('sec-' + k).style.display = k === id ? 'block' : 'none';
+      });
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      if (id === 'watchlist') loadWatchlistWall();
+    }
+
+    function openLoginModal() {
+      document.getElementById('tokenInput').value = localStorage.getItem(TOKEN_KEY) || '';
+      document.getElementById('loginErr').textContent = '';
+      document.getElementById('loginModal').classList.add('show');
+    }
+    function closeLoginModal() { document.getElementById('loginModal').classList.remove('show'); }
+    function logoutMember() {
+      localStorage.removeItem(TOKEN_KEY);
+      closeLoginModal();
+      initPortal();
+    }
+    async function submitLogin() {
+      const token = document.getElementById('tokenInput').value.trim();
+      const agree = document.getElementById('agreeTermsChk').checked;
+      const errEl = document.getElementById('loginErr');
+      if (!token) { errEl.textContent = '請輸入序號或 LINE 識別碼'; return; }
+      if (!agree) { errEl.textContent = '請先勾選同意《純資訊軟體工具服務條款》方可開通或登入'; return; }
+      errEl.style.color = '#93c5fd';
+      errEl.textContent = '⏳ 正在向 Firebase 驗證會員權限...';
+      const res = await fetch('/api/public-portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', token, agree_terms: true })
+      }).then(r => r.json());
+      if (!res.ok) {
+        errEl.style.color = '#fb7185';
+        errEl.textContent = '❌ ' + (res.error || '驗證失敗');
+        return;
+      }
+      localStorage.setItem(TOKEN_KEY, token);
+      closeLoginModal();
+      initPortal();
+    }
+
+    initPortal();
+  </script>
+</body>
+</html>
