@@ -23,6 +23,7 @@ const {
 const {
   loadUsIndex,
   isUsTickerQuery,
+  parseUsVsIntent,
   fetchLiveUsYahooQuote,
   buildUsStockFlex,
   buildUsMarketFlex,
@@ -32,6 +33,7 @@ const {
   buildUsInsidersFlex,
   buildUsSqueezeFlex,
   buildUsPatternRadarFlex,
+  buildUsPkFlex,
 } = require("../lib/us-hq-bot");
 const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
 const { parseWhyMoverIntent, buildWhyMoverFlex } = require("../lib/stock-why-mover");
@@ -174,6 +176,26 @@ function buildStockFlex(code, s, live, tradeDate) {
       color: "#475569",
       margin: "sm",
       wrap: true,
+    });
+  }
+
+  // 若該股正處於官方「處置中（關禁閉）」或「注意股」，於價位區正上方亮出醒目橫幅
+  const paInfo = loadPunishAttention().by_code?.[code];
+  if (paInfo && paInfo.badge) {
+    const isPun = paInfo.type === "punish";
+    bodyContents.push({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: isPun ? "#FEF2F2" : "#FFFBEB",
+      borderColor: isPun ? "#EF4444" : "#F59E0B",
+      borderWidth: "1px",
+      cornerRadius: "8px",
+      paddingAll: "7px",
+      margin: "md",
+      action: { type: "message", label: "查看處置雷達", text: "處置股" },
+      contents: [
+        { type: "text", text: paInfo.badge, size: "xs", weight: "bold", color: isPun ? "#B91C1C" : "#B45309", wrap: true },
+      ],
     });
   }
 
@@ -2546,6 +2568,100 @@ function buildActiveMajorEventBannerNodes() {
   ];
 }
 
+function loadPunishAttention() {
+  try {
+    const p = path.join(process.cwd(), "data", "punish_attention.json");
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  return { punish: [], releasing_soon: [], attention: [], by_code: {} };
+}
+
+function buildPunishAttentionFlex() {
+  const d = loadPunishAttention();
+  const punish = (d.punish || []).slice(0, 12);
+  const att = (d.attention || []).slice(0, 12);
+
+  const pRows = punish.length
+    ? punish.map((x, i) => ({
+        type: "box",
+        layout: "horizontal",
+        margin: i === 0 ? "none" : "xs",
+        paddingAll: "6px",
+        backgroundColor: x.releasing_soon ? "#ECFDF5" : "#FEF2F2",
+        cornerRadius: "6px",
+        action: { type: "message", label: x.n || x.c, text: x.c },
+        contents: [
+          { type: "text", text: `${x.releasing_soon ? "🔓" : "🔒"} ${x.n} (${x.c})`, size: "xs", weight: "bold", color: "#0F172A", flex: 5, wrap: false },
+          { type: "text", text: `${x.interval}｜${x.end}出關`, size: "xxs", weight: "bold", color: x.releasing_soon ? "#047857" : "#B91C1C", align: "end", flex: 4 },
+        ],
+      }))
+    : [{ type: "text", text: "目前無處置中之上市櫃普通股", size: "xs", color: "#64748B", align: "center" }];
+
+  const aRows = att.length
+    ? att.map((x, i) => ({
+        type: "box",
+        layout: "vertical",
+        margin: i === 0 ? "none" : "xs",
+        paddingAll: "6px",
+        backgroundColor: "#FFFBEB",
+        cornerRadius: "6px",
+        action: { type: "message", label: x.n || x.c, text: x.c },
+        contents: [
+          {
+            type: "box",
+            layout: "horizontal",
+            contents: [
+              { type: "text", text: `⚠️ ${x.n} (${x.c})`, size: "xs", weight: "bold", color: "#0F172A", flex: 5 },
+              { type: "text", text: `${x.m}｜${x.price || "--"}`, size: "xxs", color: "#B45309", align: "end", flex: 3 },
+            ],
+          },
+          ...(x.info ? [{ type: "text", text: x.info, size: "xxs", color: "#78350F", wrap: true, margin: "xs" }] : []),
+        ],
+      }))
+    : [{ type: "text", text: "今日無新增注意股公告", size: "xs", color: "#64748B", align: "center" }];
+
+  return {
+    type: "flex",
+    altText: `🔒 官方處置股(${d.punish_count || 0}) ＆ 注意股(${d.attention_count || 0})`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "carousel",
+      contents: [
+        {
+          type: "bubble",
+          size: "mega",
+          header: {
+            type: "box",
+            layout: "vertical",
+            backgroundColor: "#881337",
+            paddingAll: "13px",
+            contents: [
+              { type: "text", text: `🔒 處置中 ＆ 🔓 即將出關 (${d.punish_count || 0}檔)`, color: "#FFE4E6", weight: "bold", size: "md" },
+              { type: "text", text: `${d.date || ""}｜綠色=4日內即將解禁出關｜點股直開診股卡`, color: "#FDA4AF", size: "xxs", margin: "xs", wrap: true },
+            ],
+          },
+          body: { type: "box", layout: "vertical", paddingAll: "10px", contents: pRows },
+        },
+        {
+          type: "bubble",
+          size: "mega",
+          header: {
+            type: "box",
+            layout: "vertical",
+            backgroundColor: "#78350F",
+            paddingAll: "13px",
+            contents: [
+              { type: "text", text: `⚠️ 最新注意股警示 (${d.attention_count || 0}檔)`, color: "#FEF3C7", weight: "bold", size: "md" },
+              { type: "text", text: `${d.date || ""}｜100% 證交所＆櫃買官方公告（前 12 檔）`, color: "#FDE68A", size: "xxs", margin: "xs", wrap: true },
+            ],
+          },
+          body: { type: "box", layout: "vertical", paddingAll: "10px", contents: aRows },
+        },
+      ],
+    },
+  };
+}
+
 function loadBellwetherAlerts() {
   try {
     const p = path.join(process.cwd(), "data", "bellwether_alerts.json");
@@ -3332,6 +3448,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
         { label: "📕 重大事件衝擊簿", hint: "重大事件 / 重磅", cmd: "重大事件", desc: "晶片禁令/黃仁勳/台積電等重磅因果鏈與利多利空股" },
         { label: "⚡ 龍頭劇震連動警示", hint: "龍頭警示 / 異動警示", cmd: "龍頭警示", desc: "35 檔龍頭 ±7%(超權值±5%) 自動對照同族群補漲與避雷" },
+        { label: "🔒 處置股＆即將出關", hint: "處置股 / 出關 / 注意股", cmd: "處置股", desc: "官方 5/20 分盤處置股、4日內即將出關股與最新注意股" },
         { label: "🌉 台美即時連動", hint: "台美連動 / 美股異動", cmd: "台美連動", desc: "即時抓 24 檔美股指標(含盤後/盤前)大漲大跌 ➔ 台股多空名單" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
         { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
@@ -3392,6 +3509,7 @@ function buildCommandOverviewFlex(idx) {
         { label: "👤 SEC 內部人動向", hint: "美股內部人 / SEC", cmd: "美股內部人", desc: "SEC Form 4 高管異常買賣與 10b5-1 例行排程警訊" },
         { label: "🎯 美股選擇權軋空", hint: "美股軋空", cmd: "美股軋空", desc: "VIX／Put-Call 恐慌溫度計與高空單軋空監控名單" },
         { label: "📐 美股 AI 形態圖卡", hint: "美股形態 / 美股K線", cmd: "美股形態", desc: "80 檔核心美股 W底／200MA破底翻／50MA帶量突破畫線 K 線圖" },
+        { label: "⚖️ 美股雙雄 PK 對決", hint: "NVDA vs AVGO", cmd: "NVDA vs AVGO", desc: "同賽道二選一／換股並排對比估值、回檔、PEG、目標空間" },
         { label: "🔍 美股核心 80 檔診股", hint: "輸入 NVDA / TSLA", cmd: "NVDA", desc: "Yahoo 即時價＋3D估值＋訴訟/Form4＋一鍵跳查台股夥伴" },
       ]
     ),
@@ -3553,6 +3671,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["處置股", "處置", "關禁閉", "即將出關", "出關", "注意股"].some((k) => q.includes(k))) {
+      msgObj = buildPunishAttentionFlex();
     } else if (["龍頭警示", "異動警示", "指標警示", "龍頭異動"].some((k) => q.includes(k))) {
       msgObj = buildBellwetherAlertsFlex();
     } else if (["重大事件", "事件簿", "重磅", "重磅事件", "重大消息"].some((k) => q.includes(k))) {
@@ -3674,6 +3794,24 @@ module.exports = async function handler(req, res) {
           msgObj = {
             type: "text",
             text: `查無代號「${code}」之台股即時報價，請確認代號是否正確（例如：2330、00878、00662、00640L）。`,
+            quickReply: quickReplyItems(),
+          };
+        }
+      } else if (parseUsVsIntent(qUpper)) {
+        // ⚖️ 美股雙雄 PK 對決卡（例如：NVDA vs AVGO、MSFT PK GOOGL）
+        const { symA, symB } = parseUsVsIntent(qUpper);
+        const sA = usIdx?.stocks?.[symA] || null;
+        const sB = usIdx?.stocks?.[symB] || null;
+        const [liveA, liveB] = await Promise.all([
+          fetchLiveUsYahooQuote(symA),
+          fetchLiveUsYahooQuote(symB),
+        ]);
+        if ((sA || liveA) && (sB || liveB)) {
+          msgObj = buildUsPkFlex(symA, sA, liveA, symB, sB, liveB, usIdx, quickReplyItems());
+        } else {
+          msgObj = {
+            type: "text",
+            text: `查無「${symA}」或「${symB}」之美股報價，請確認英文代號是否正確（例如：NVDA vs AVGO）。`,
             quickReply: quickReplyItems(),
           };
         }
