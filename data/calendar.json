@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-24",
+  "updated_at": "2026-12-25",
   "theme_title": "📅 跨年與 2027 年 1 月重裝時程表：年底封關作帳 × CES 2027 × 美國 CPI × 台積電法說 × 2027 首場 FOMC",
   "theme_subtitle": "僅保留當日（含）之後之近期重大台美股財經焦點；已過期日程將自動隱藏",
   "winter_time_alert": "💡 提醒：美國冬令時間，美股正常交易時段為台灣時間 22:30 開盤至翌日 05:00 收盤。",
@@ -119,6 +119,26 @@
         }
       ],
       "tactical_observation": "1 月下旬聚焦美股大型科技財報週（微軟/Meta/蘋果/特斯拉）與 1/28 凌晨 2027 年首場 FOMC 利率決議，決定農曆年前外資抱股過年意願。"
+    },
+    {
+      "stage_id": "stage-bellwether-conferences",
+      "stage_number": "指標法說",
+      "badge": "MOPS 官方指標龍頭法說會",
+      "badge_color": "purple",
+      "date_range": "01/13 (三)",
+      "end_date": "2027-01-13",
+      "title": "近期台股指標龍頭法人說明會（自動同步 MOPS）",
+      "events": [
+        {
+          "name": "台達電 (2308) 法人說明會（MOPS 正式公告）",
+          "timing": "指標龍頭法說",
+          "tw_time": "01/13 (三)",
+          "market": "台股",
+          "end_date": "2027-01-13",
+          "tag": "指標法說會"
+        }
+      ],
+      "tactical_observation": "指標權值與產業龍頭法說會釋出之資本支出、毛利率與下季展望，往往直接牽動整條供應鏈評價重估。"
     }
   ],
   "macro_pillars": [

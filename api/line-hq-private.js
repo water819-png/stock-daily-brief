@@ -576,6 +576,7 @@ function buildMarketFlex(idx) {
         paddingAll: "14px",
         contents: [
           ...buildActiveMajorEventBannerNodes(),
+          ...buildActiveBellwetherBannerNodes(),
           { type: "text", text: lines.join("\n") || "尚無最新大盤快訊", size: "xs", color: "#1E293B", wrap: true },
         ],
       },
@@ -2545,6 +2546,116 @@ function buildActiveMajorEventBannerNodes() {
   ];
 }
 
+function loadBellwetherAlerts() {
+  try {
+    const p = path.join(process.cwd(), "data", "bellwether_alerts.json");
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  return { alerts: [] };
+}
+
+function buildActiveBellwetherBannerNodes() {
+  const ba = loadBellwetherAlerts();
+  const alerts = ba.alerts || [];
+  if (!alerts.length) return [];
+  const topNames = alerts.slice(0, 3).map((a) => `${a.name}(${a.chg >= 0 ? "+" : ""}${a.chg}%)`).join("、");
+  return [
+    {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#FFFBEB",
+      borderColor: "#F59E0B",
+      borderWidth: "1px",
+      cornerRadius: "8px",
+      paddingAll: "8px",
+      margin: "none",
+      action: { type: "message", label: "查看龍頭警示", text: "龍頭警示" },
+      contents: [
+        { type: "text", text: `⚡ 龍頭劇震 (${alerts.length}檔)：${topNames}`, size: "xs", weight: "bold", color: "#B45309", wrap: true },
+        { type: "text", text: "👆 點此看同族群補漲／避雷連動股（0推播消耗）", size: "xxs", color: "#D97706", margin: "xs" },
+      ],
+    },
+    { type: "separator", margin: "md" },
+  ];
+}
+
+function buildBellwetherAlertsFlex() {
+  const ba = loadBellwetherAlerts();
+  const alerts = (ba.alerts || []).slice(0, 8);
+  if (!alerts.length) {
+    return {
+      type: "text",
+      text: `⚡ 【指標龍頭劇震連動警示 (${ba.trade_date || "最新交易日"})】\n🟢 35 檔核心族群龍頭皆在正常波動區間內（未達 ±7% / 超權值 ±5% 門檻），目前無劇震連動警示。`,
+      quickReply: quickReplyItems(),
+    };
+  }
+
+  const rows = alerts.map((a, i) => {
+    const isBull = a.direction === "bull";
+    const pills = (a.peers || []).slice(0, 4).map((p) => ({
+      type: "box",
+      layout: "vertical",
+      backgroundColor: p.chg >= 0 ? "#FEE2E2" : "#DCFCE7",
+      cornerRadius: "5px",
+      paddingAll: "4px",
+      flex: 1,
+      action: { type: "message", label: p.n, text: p.c },
+      contents: [
+        { type: "text", text: p.n, size: "xxs", weight: "bold", color: "#0F172A", align: "center", adjustMode: "shrink-to-fit" },
+        { type: "text", text: `${p.chg >= 0 ? "+" : ""}${p.chg}%`, size: "xxs", weight: "bold", color: p.chg >= 0 ? "#DC2626" : "#15803D", align: "center" },
+      ],
+    }));
+    return {
+      type: "box",
+      layout: "vertical",
+      margin: i === 0 ? "none" : "sm",
+      paddingAll: "8px",
+      backgroundColor: isBull ? "#FEF2F2" : "#ECFDF5",
+      cornerRadius: "8px",
+      contents: [
+        {
+          type: "box",
+          layout: "horizontal",
+          action: { type: "message", label: a.name, text: a.code },
+          contents: [
+            { type: "text", text: `${a.level} ${a.name}(${a.code})`, size: "xs", weight: "bold", color: "#0F172A", flex: 5, wrap: false },
+            { type: "text", text: `${a.chg >= 0 ? "+" : ""}${a.chg}%`, size: "xs", weight: "bold", color: isBull ? "#DC2626" : "#059669", align: "end", flex: 2 },
+          ],
+        },
+        { type: "text", text: `${a.group}｜${a.hint}`, size: "xxs", color: "#475569", margin: "xs", wrap: true },
+        ...(pills.length ? [{ type: "box", layout: "horizontal", spacing: "xs", margin: "xs", contents: pills }] : []),
+      ],
+    };
+  });
+
+  return {
+    type: "flex",
+    altText: `⚡ 指標龍頭劇震連動警示 (${ba.trade_date || ""}｜${alerts.length}檔)`,
+    quickReply: quickReplyItems(),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#78350F",
+        paddingAll: "13px",
+        contents: [
+          { type: "text", text: `⚡ 指標龍頭劇震連動警示 (${alerts.length}檔)`, color: "#FEF3C7", weight: "bold", size: "md" },
+          { type: "text", text: `${ba.trade_date || ""}｜龍頭 ±7% / 超權值 ±5% ➔ 同族群補漲與避雷`, color: "#FDE68A", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "10px", contents: rows },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "8px",
+        contents: [{ type: "text", text: "👆 點擊龍頭或任一連動股直開深度診股卡", size: "xxs", color: "#64748B", align: "center" }],
+      },
+    },
+  };
+}
+
 function buildMajorEventsFlex() {
   const book = loadMajorEventsBook();
   const events = (book.events || []).slice(0, 5);
@@ -3220,6 +3331,7 @@ function buildCommandOverviewFlex(idx) {
       [
         { label: "🌅 今日早報", hint: "早報", cmd: "今日早報", desc: "美股收盤、總經焦點與開盤前戰略" },
         { label: "📕 重大事件衝擊簿", hint: "重大事件 / 重磅", cmd: "重大事件", desc: "晶片禁令/黃仁勳/台積電等重磅因果鏈與利多利空股" },
+        { label: "⚡ 龍頭劇震連動警示", hint: "龍頭警示 / 異動警示", cmd: "龍頭警示", desc: "35 檔龍頭 ±7%(超權值±5%) 自動對照同族群補漲與避雷" },
         { label: "🌉 台美即時連動", hint: "台美連動 / 美股異動", cmd: "台美連動", desc: "即時抓 24 檔美股指標(含盤後/盤前)大漲大跌 ➔ 台股多空名單" },
         { label: "📊 大盤戰情", hint: "大盤", cmd: "大盤戰情", desc: "加權指數、融資融券、三大法人與建議現金水位" },
         { label: "🌊 資金流向", hint: "資金流向", cmd: "資金流向", desc: "18 大主流族群即時強弱＋領頭成交值(億)" },
@@ -3441,6 +3553,8 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
+    } else if (["龍頭警示", "異動警示", "指標警示", "龍頭異動"].some((k) => q.includes(k))) {
+      msgObj = buildBellwetherAlertsFlex();
     } else if (["重大事件", "事件簿", "重磅", "重磅事件", "重大消息"].some((k) => q.includes(k))) {
       msgObj = buildMajorEventsFlex();
     } else if (parseWhyMoverIntent(q, idx)) {
