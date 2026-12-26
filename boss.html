@@ -251,6 +251,7 @@
     let FAST_TAB = 'kd_bull';
     let DH_TAB = 'hidden';
     let WHALE_TAB = 'top_w400';
+    let CBAS_VIEW = 'top';
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1055,16 +1056,25 @@
         </tr>`;
       }).join('');
 
-      // 💎 CBAS 狙擊榜
-      const cbasRows = (BDATA.cbas_top || []).slice(0, 15).map(x => `
+      // 💎 CBAS 狙擊榜 (總裁獨享！支援切換：五維狙擊精選 / 百元價由低到高54檔 / 權利金最低54檔)
+      const cbasMeta = BDATA.cbas_meta || {};
+      let cbasSrc = [...(CBAS_VIEW === 'top' ? (BDATA.cbas_top || []) : (BDATA.cbas_all || BDATA.cbas_top || []))];
+      if (CBAS_VIEW === 'hundred') cbasSrc.sort((a, b) => Number(a.hundred ?? 999) - Number(b.hundred ?? 999));
+      else if (CBAS_VIEW === 'prem') cbasSrc.sort((a, b) => Number(a.prem_ntd ?? 999999) - Number(b.prem_ntd ?? 999999));
+      const cbasRows = cbasSrc.map((x, idx) => {
+        const trigHtml = [...(x.triggers||[]).map(t=>`<span class="tag">${esc(t)}</span>`), ...(x.warnings||[]).map(w=>`<span class="tag" style="background:rgba(16,185,129,0.18);border-color:#34d399;color:#a7f3d0;">${esc(w)}</span>`)].join('');
+        return `
         <tr class="click-row" onclick="openBossStock('${esc(x.stock_code || String(x.cb_code||x.code||'').slice(0,4))}')">
+          <td style="color:var(--muted);">#${idx+1}</td>
           <td><strong>${esc(x.cb_name || x.name)} (${esc(x.cb_code || x.code)})</strong></td>
           <td>${x.cb_price || x.close || '--'}</td>
           <td style="color:#fbbf24;font-weight:800;">${x.hundred ?? x.cbas_premium ?? x.hundred_price ?? '--'}</td>
           <td>${x.lev ?? x.leverage ?? '--'}x</td>
-          <td>${x.prem_ntd ? ('$' + Number(x.prem_ntd).toLocaleString()) : ((x.conv_premium_pct ?? x.premium_pct ?? '--') + '%')}</td>
-          <td>${esc(x.put_date || '--')} <span style="color:#93c5fd;font-size:11px;">${esc(x.grade||'')}</span></td>
-        </tr>`).join('');
+          <td>${x.prem_ntd ? ('$' + Number(x.prem_ntd).toLocaleString()) : '--'}</td>
+          <td>${esc(x.put_date || '--')} <span style="color:#93c5fd;font-size:11px;">${x.score ? `[${x.score}分] ` : ''}${esc(x.grade||'')}</span></td>
+          <td style="white-space:normal;min-width:180px;">${trigHtml || '--'}</td>
+        </tr>`;
+      }).join('');
 
       // 🚀 興櫃黑馬 & 🏆 千萬模擬倉
       const esbCards = (BDATA.esb_top || []).slice(0, 8).map(x => `
@@ -1086,7 +1096,19 @@
         <div class="panel"><div class="p-title">🧈 ETF 吃豆腐前哨卡位榜 ＆ 官方已公告換股</div><div class="grid">${tofuCards}</div></div>
         <div class="panel"><div class="p-title">🎯 四大主動式 ETF 每日調倉鎖碼雷達</div>${actHtml}</div>
         <div class="panel"><div class="p-title">🎟️ 新股公開申購抽籤紅包雷達</div><div style="overflow-x:auto;"><table><thead><tr><th>標的</th><th>狀態</th><th>申購期間</th><th>承銷 vs 市價</th><th>預估紅包價差</th><th>評級</th></tr></thead><tbody>${ipoRows}</tbody></table></div></div>
-        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元報價</th><th>實質槓桿</th><th>單張權利金</th><th>賣回日 / 評級</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>
+        <div class="panel">
+          <div class="p-title">
+            <span>💎 元大店頭 CBAS 低權利金高槓桿狙擊池（👑 總裁獨享・不對外公開） ${cbasMeta.updated_at ? `<span style="font-size:11px;color:#6ee7b7;">(更新：${esc(cbasMeta.updated_at)}｜共 ${cbasMeta.total_pool||54} 檔)</span>` : ''}</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sub-btn ${CBAS_VIEW==='top'?'active':''}" onclick="CBAS_VIEW='top';renderEtfCbas()">🎯 五維狙擊精選</button>
+              <button class="sub-btn ${CBAS_VIEW==='all'?'active':''}" onclick="CBAS_VIEW='all';renderEtfCbas()">📋 全部 54 檔 (依評分)</button>
+              <button class="sub-btn ${CBAS_VIEW==='hundred'?'active':''}" onclick="CBAS_VIEW='hundred';renderEtfCbas()">🔢 全部 54 檔 (依百元價低➔高)</button>
+              <button class="sub-btn ${CBAS_VIEW==='prem'?'active':''}" onclick="CBAS_VIEW='prem';renderEtfCbas()">💰 全部 54 檔 (依權利金低➔高)</button>
+            </div>
+          </div>
+          ${cbasMeta.note ? `<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">${esc(cbasMeta.note)}</div>` : ''}
+          <div style="overflow-x:auto;max-height:480px;overflow-y:auto;"><table><thead><tr><th>#</th><th>CBAS標的</th><th>CB市價</th><th>百元報價</th><th>實質槓桿</th><th>單張權利金</th><th>賣回日 / 五維評級</th><th>共振觸發 / 避雷提示</th></tr></thead><tbody>${cbasRows}</tbody></table></div>
+        </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;">
           <div class="panel"><div class="p-title">🚀 興櫃高動能／高 EPS 黑馬</div><div class="grid">${esbCards}</div></div>
           <div class="panel"><div class="p-title"><span>🏆 千萬模擬倉實戰錦標賽</span><span style="font-size:11px;color:var(--muted);">${esc(tour.season_name||'')}</span></div><div style="overflow-x:auto;"><table><thead><tr><th>操盤人格</th><th>總淨值</th><th>累積報酬</th><th>可用現金</th></tr></thead><tbody>${tourRows}</tbody></table></div></div>
