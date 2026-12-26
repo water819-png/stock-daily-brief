@@ -4,16 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>👑 魔球總裁私人雲端戰情室 (HQ Cloud)</title>
+  <title>👑 魔球總裁私人雲端戰情室 v2 (HQ Cloud)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #050811;
-      --card: #0d1424;
-      --card2: #141e33;
-      --border: rgba(251, 191, 36, 0.22);
+      --card: #0c1322;
+      --card2: #131d32;
+      --card3: #192540;
+      --border: rgba(251, 191, 36, 0.26);
       --border-sub: rgba(148, 163, 184, 0.16);
       --txt: #f8fafc;
       --muted: #94a3b8;
@@ -22,83 +23,151 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      background: radial-gradient(circle at 80% 0%, #2e1065 0%, var(--bg) 46%);
+      background: radial-gradient(circle at 82% 0%, #2e1065 0%, #090d1a 42%, var(--bg) 100%);
       color: var(--txt);
       font-family: "Inter", "Noto Sans TC", sans-serif;
       min-height: 100vh;
     }
     /* Password Gate */
-    .gate {
-      min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
+    .gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
     .gate-card {
-      background: rgba(13, 20, 36, 0.96); border: 1px solid var(--border); border-radius: 16px;
-      max-width: 410px; width: 100%; padding: 28px 24px; text-align: center;
-      box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+      background: rgba(12, 19, 34, 0.96); border: 1px solid var(--border); border-radius: 18px;
+      max-width: 430px; width: 100%; padding: 30px 26px; text-align: center;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.85);
     }
-    .inp {
-      width: 100%; padding: 10px 14px; border-radius: 9px; border: 1px solid rgba(251,191,36,0.4);
-      background: #070b14; color: #fff; font-size: 13.5px; outline: none;
+    .inp, select.inp {
+      width: 100%; padding: 9px 13px; border-radius: 9px; border: 1px solid rgba(251,191,36,0.36);
+      background: #070b14; color: #fff; font-size: 13px; outline: none; font-family: inherit;
     }
+    .inp:focus { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,0.18); }
     .btn-gold {
-      padding: 9px 18px; border-radius: 9px; font-size: 13px; font-weight: 900; cursor: pointer;
+      padding: 9px 16px; border-radius: 9px; font-size: 12.5px; font-weight: 900; cursor: pointer;
       background: linear-gradient(135deg, #d97706, #b45309); border: 1px solid #fbbf24; color: #fff;
+      transition: 0.14s;
+    }
+    .btn-gold:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-blue {
+      padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8); border: 1px solid #60a5fa; color: #fff;
     }
     /* Main HQ */
     #appWrap { display: none; }
     .topbar {
       position: sticky; top: 0; z-index: 60; backdrop-filter: blur(14px);
-      background: rgba(5, 8, 17, 0.9); border-bottom: 1px solid var(--border); padding: 11px 18px;
+      background: rgba(5, 8, 17, 0.92); border-bottom: 1px solid var(--border); padding: 10px 18px;
     }
     .topbar-inner {
-      max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      max-width: 1380px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
-    .search-wrap { position: relative; flex: 1; max-width: 360px; min-width: 200px; }
+    .search-wrap { position: relative; flex: 1; max-width: 390px; min-width: 220px; }
     .dd {
-      position: absolute; top: 41px; left: 0; right: 0; background: #0d1424;
-      border: 1px solid var(--border); border-radius: 9px; max-height: 290px; overflow-y: auto; display: none; z-index: 90;
+      position: absolute; top: 40px; left: 0; right: 0; background: #0c1322;
+      border: 1px solid var(--border); border-radius: 10px; max-height: 320px; overflow-y: auto; display: none; z-index: 95;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.85);
     }
-    .dd-item { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; font-size: 12.5px; border-bottom: 1px solid var(--border-sub); }
-    .dd-item:hover { background: rgba(245,158,11,0.18); }
-    .container { max-width: 1320px; margin: 0 auto; padding: 16px 18px 60px; }
-    .tabs { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 15px; }
+    .dd-item { padding: 9px 12px; cursor: pointer; display: flex; justify-content: space-between; font-size: 12.5px; border-bottom: 1px solid var(--border-sub); }
+    .dd-item:hover { background: rgba(245,158,11,0.2); }
+
+    .container { max-width: 1380px; margin: 0 auto; padding: 15px 18px 64px; }
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; margin-bottom: 14px;
+    }
+    .kpi-box {
+      background: linear-gradient(145deg, rgba(19,29,50,0.95), rgba(12,19,34,0.95));
+      border: 1px solid var(--border-sub); border-radius: 11px; padding: 10px 13px;
+    }
+    .kpi-lbl { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 17px; font-weight: 900; margin-top: 3px; }
+    .kpi-sub { font-size: 11px; color: #cbd5e1; margin-top: 2px; }
+
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 15px; }
     .tab {
-      padding: 8px 14px; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer;
-      background: var(--card); border: 1px solid var(--border-sub); color: var(--muted);
+      padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+      background: var(--card); border: 1px solid var(--border-sub); color: var(--muted); transition: 0.14s;
     }
-    .tab.active { background: linear-gradient(135deg, rgba(217,119,6,0.3), rgba(147,51,234,0.28)); border-color: var(--gold); color: #fef3c7; }
+    .tab:hover { color: #e2e8f0; border-color: rgba(251,191,36,0.4); }
+    .tab.active {
+      background: linear-gradient(135deg, rgba(217,119,6,0.34), rgba(147,51,234,0.3));
+      border-color: var(--gold); color: #fef3c7; box-shadow: 0 4px 16px rgba(217,119,6,0.22);
+    }
+
     .panel { background: var(--card); border: 1px solid var(--border-sub); border-radius: 13px; padding: 15px 16px; margin-bottom: 15px; }
-    .p-title { font-size: 14.5px; font-weight: 900; color: #fde68a; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr)); gap: 10px; }
-    .item-card { background: var(--card2); border: 1px solid var(--border-sub); border-radius: 10px; padding: 11px 12px; cursor: pointer; transition: 0.14s; }
-    .item-card:hover { border-color: var(--gold); transform: translateY(-1px); }
-    .tag { display: inline-block; padding: 2px 6px; border-radius: 5px; font-size: 10.5px; background: rgba(147,51,234,0.22); border: 1px solid rgba(192,132,252,0.35); color: #e9d5ff; margin: 2px 3px 0 0; }
+    .p-title {
+      font-size: 14.5px; font-weight: 900; color: #fde68a; margin-bottom: 11px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 11px; }
+    .item-card {
+      background: var(--card2); border: 1px solid var(--border-sub); border-radius: 11px;
+      padding: 12px 13px; cursor: pointer; transition: 0.15s;
+    }
+    .item-card:hover { border-color: var(--gold); transform: translateY(-2px); background: var(--card3); }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 5px; font-size: 10.5px; font-weight: 700;
+      background: rgba(147,51,234,0.22); border: 1px solid rgba(192,132,252,0.35); color: #e9d5ff; margin: 2px 3px 0 0;
+    }
     .up { color: #fb7185; font-weight: 800; }
     .dn { color: #34d399; font-weight: 800; }
-    .sub-btn { padding: 4px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 800; cursor: pointer; background: var(--card2); border: 1px solid var(--border-sub); color: var(--muted); }
-    .sub-btn.active { border-color: #c084fc; background: rgba(147,51,234,0.32); color: #fff; }
+    .sub-btn {
+      padding: 5px 11px; border-radius: 7px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+      background: var(--card2); border: 1px solid var(--border-sub); color: var(--muted); transition: 0.12s;
+    }
+    .sub-btn:hover { color: #fff; }
+    .sub-btn.active { border-color: #fbbf24; background: rgba(217,119,6,0.28); color: #fef3c7; }
+
+    /* Heatmap tiles */
+    .heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+    .heat-tile {
+      border-radius: 10px; padding: 10px 11px; border: 1px solid rgba(255,255,255,0.1);
+      transition: 0.14s; cursor: default;
+    }
+    .heat-tile:hover { transform: translateY(-2px); }
+
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border-sub); text-align: left; }
-    th { color: var(--muted); font-size: 11px; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border-sub); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; font-weight: 800; }
+    tr.click-row { cursor: pointer; transition: 0.12s; }
+    tr.click-row:hover { background: rgba(251, 191, 36, 0.09); }
+
+    /* Winrate Bar */
+    .wr-bar-bg { width: 66px; height: 6px; background: #1e293b; border-radius: 4px; display: inline-block; vertical-align: middle; margin-right: 6px; overflow: hidden; }
+    .wr-bar-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #f59e0b, #fb7185); }
+
     /* Modal */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.78); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 120; padding: 14px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(6px);
+      display: none; align-items: center; justify-content: center; z-index: 120; padding: 14px;
+    }
     .modal-bg.show { display: flex; }
-    .modal-box { background: #0d1424; border: 1px solid var(--gold); border-radius: 14px; max-width: 620px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px; }
+    .modal-box {
+      background: #0c1322; border: 1px solid var(--gold); border-radius: 16px;
+      max-width: 780px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 20px 22px;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.9);
+    }
+    .chart-card {
+      background: #080e1c; border: 1px solid var(--border-sub); border-radius: 11px; padding: 11px 13px;
+    }
+    .pat-img {
+      width: 100%; height: 155px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-sub);
+      margin-top: 7px; background: #060a13; cursor: zoom-in;
+    }
   </style>
 </head>
 <body>
   <!-- 密碼鎖大門（未驗證前瀏覽器零敏感數據） -->
   <div id="gateWrap" class="gate">
     <div class="gate-card">
-      <div style="font-size:34px;margin-bottom:6px;">👑</div>
-      <div style="font-size:18px;font-weight:900;color:#fde68a;">魔球總裁私人雲端戰情室</div>
-      <div style="font-size:12px;color:var(--muted);margin:6px 0 18px;line-height:1.55;">
-        後端 API 加密保護・手機／平板／外地秒開全武器庫<br/>（多維共振・黑馬2.0・勝率記分板・抽籤・CBAS・美股HQ）
+      <div style="font-size:38px;margin-bottom:6px;">👑</div>
+      <div style="font-size:19px;font-weight:900;color:#fde68a;">魔球總裁私人雲端戰情室 v2</div>
+      <div style="font-size:12px;color:var(--muted);margin:8px 0 18px;line-height:1.6;">
+        後端 API 加密隔離・手機／平板／外地秒開全武器庫<br/>
+        （總部王牌・多維共振・K線畫線圖・AI 14站・黑馬2.0・美股夜盤連動・序號發放台）
       </div>
       <input id="bossPwInput" type="password" class="inp" placeholder="請輸入總裁密碼 (BOSS_WEB_PASS 或總裁 LINE UID)" onkeydown="if(event.key==='Enter')unlockBoss()" />
       <div id="gateErr" style="color:#fb7185;font-size:12px;min-height:20px;margin-top:8px;"></div>
-      <button class="btn-gold" style="width:100%;margin-top:6px;" onclick="unlockBoss()">🔓 解鎖進入總裁雲端 HQ</button>
-      <div style="margin-top:14px;"><a href="/portal.html" style="color:#93c5fd;font-size:11.5px;text-decoration:none;">← 前往公開版會員數據網 (定位 1)</a></div>
+      <button class="btn-gold" style="width:100%;margin-top:6px;padding:11px;" onclick="unlockBoss()">🔓 解鎖進入總裁雲端 HQ</button>
+      <div style="margin-top:15px;"><a href="/portal" style="color:#93c5fd;font-size:12px;text-decoration:none;">← 前往公開版會員數據網 (/portal 含 4 身分預覽切換)</a></div>
     </div>
   </div>
 
@@ -106,50 +175,81 @@
   <div id="appWrap">
     <header class="topbar">
       <div class="topbar-inner">
-        <div style="display:flex;align-items:center;gap:9px;">
-          <span style="font-size:22px;">👑</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:24px;">👑</span>
           <div>
-            <div style="font-weight:900;font-size:15px;color:#fde68a;">總裁私人極速雲端 HQ</div>
-            <div id="bossDateSub" style="font-size:11px;color:var(--muted);"></div>
+            <div style="font-weight:900;font-size:15.5px;color:#fde68a;">魔球總裁私人雲端戰情室 <span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(245,158,11,0.22);border:1px solid #fbbf24;color:#fef3c7;">v2 全武裝版</span></div>
+            <div id="bossDateSub" style="font-size:11px;color:var(--muted);margin-top:1px;"></div>
           </div>
         </div>
+
         <div class="search-wrap">
-          <input id="twSearchInp" class="inp" placeholder="🔍 速查 2,165 檔全武裝診股卡（含買點/目標/停損/大戶）..." autocomplete="off" />
+          <input id="twSearchInp" class="inp" placeholder="🔍 速查 2,165 檔全武裝診股卡（買點/目標/大戶剪刀口/AI歸因）..." autocomplete="off" />
           <div id="twSearchDd" class="dd"></div>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <a href="/portal.html" style="color:#93c5fd;font-size:12px;text-decoration:none;">🌐 公開會員網</a>
+
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <a href="/portal" class="sub-btn" style="text-decoration:none;color:#93c5fd;border-color:rgba(96,165,250,0.4);">🌐 會員網預覽</a>
+          <a href="/" class="sub-btn" style="text-decoration:none;">📰 快訊首頁</a>
           <button class="sub-btn" onclick="lockBoss()">🔒 登出</button>
         </div>
       </div>
     </header>
 
     <main class="container">
+      <!-- 頂部全局大盤 KPI 戰情條 -->
+      <div id="bossKpiStrip" class="kpi-strip"></div>
+
+      <!-- 7 大核心戰區分頁 -->
       <div class="tabs">
-        <button class="tab active" onclick="swBossTab('pulse', this)">⚡ 警報 ＆ 40天勝率記分板</button>
-        <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振 5 大戰法</button>
-        <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬 2.0 ＆ 巴菲特／營收</button>
-        <button class="tab" onclick="swBossTab('etfcbas', this)">🏦 主動 ETF・抽籤・CBAS</button>
-        <button class="tab" onclick="swBossTab('ushq', this)">🗽 華爾街美股 HQ ＆ 台美連動</button>
+        <button class="tab active" onclick="swBossTab('pulse', this)">⚡ 早盤・王牌・警報・勝率</button>
+        <button class="tab" onclick="swBossTab('sector', this)">🔥 週月輪動 ＆ AI 14站全景</button>
+        <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振・K線型態圖・背離</button>
+        <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・巴菲特・營收・大戶</button>
+        <button class="tab" onclick="swBossTab('etfcbas', this)">🏦 主動ETF・吃豆腐・抽籤・CBAS</button>
+        <button class="tab" onclick="swBossTab('ushq', this)">🗽 美股HQ・雙雄PK・夜盤連動</button>
+        <button class="tab" onclick="swBossTab('members', this)">🔑 會員序號 ＆ 權限管理台</button>
       </div>
 
       <section id="bsec-pulse"></section>
+      <section id="bsec-sector" style="display:none;"></section>
       <section id="bsec-resonance" style="display:none;"></section>
       <section id="bsec-darkhorse" style="display:none;"></section>
       <section id="bsec-etfcbas" style="display:none;"></section>
       <section id="bsec-ushq" style="display:none;"></section>
+      <section id="bsec-members" style="display:none;"></section>
     </main>
   </div>
 
-  <!-- 全武裝個股實戰診斷彈窗 -->
+  <!-- 台股全武裝實戰診斷彈窗（含五段價格階梯 + 3大SVG圖 + AI歸因偵探） -->
   <div id="stockModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('show')">
     <div class="modal-box" id="stockModalBody"></div>
+  </div>
+
+  <!-- K線幾何型態大圖放大彈窗 -->
+  <div id="imgZoomModal" class="modal-bg" onclick="this.classList.remove('show')">
+    <div style="max-width:980px;width:100%;text-align:center;">
+      <img id="imgZoomSrc" src="" style="max-width:100%;max-height:85vh;border-radius:12px;border:1px solid #fbbf24;box-shadow:0 20px 60px rgba(0,0,0,0.9);" />
+      <div id="imgZoomCap" style="margin-top:8px;color:#fef3c7;font-size:13px;font-weight:800;"></div>
+    </div>
   </div>
 
   <script>
     const PW_KEY = 'mb_boss_cloud_pw';
     let BDATA = null;
     let RES_KEY = 'strong_leader';
+    let PUNISH_TAB = 'releasing_soon';
+    let HEAT_MODE = 'd1';
+    let MOM_MODE = 'w';
+    let AISC_ST = 0;
+    let PAT_FILTER = 'all';
+    let FAST_TAB = 'kd_bull';
+    let DH_TAB = 'hidden';
+    let WHALE_TAB = 'top_w400';
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
 
     async function bossFetch(payload) {
       const password = localStorage.getItem(PW_KEY) || '';
@@ -166,24 +266,27 @@
       const err = document.getElementById('gateErr');
       if (!pw) { err.textContent = '請輸入密碼'; return; }
       err.style.color = '#93c5fd';
-      err.textContent = '⏳ 正在解鎖雲端戰情包...';
+      err.textContent = '⏳ 正在解鎖總裁雲端全武器庫...';
       localStorage.setItem(PW_KEY, pw);
       const { status, data } = await bossFetch({ action: 'dashboard' });
       if (status !== 200 || !data.ok) {
         localStorage.removeItem(PW_KEY);
         err.style.color = '#fb7185';
-        err.textContent = '❌ ' + (data.error || '密碼錯誤');
+        err.textContent = '❌ ' + (data.error || '密碼驗證失敗');
         return;
       }
       BDATA = data;
       document.getElementById('gateWrap').style.display = 'none';
       document.getElementById('appWrap').style.display = 'block';
-      document.getElementById('bossDateSub').textContent = `台股基準日 ${data.trade_date} ｜ 打包更新 ${data.updated_at}`;
+      document.getElementById('bossDateSub').textContent = `台股基準日 ${data.trade_date} ｜ 雲端戰情包更新 ${data.updated_at}`;
+      renderKpiStrip();
       renderPulse();
+      renderSectorAndAi();
       renderResonance();
       renderDarkHorse();
       renderEtfCbas();
       renderUsHq();
+      renderMembersAdmin();
       setupBossSearch(data.tw_search || []);
     }
 
@@ -193,90 +296,487 @@
     }
 
     function swBossTab(id, btn) {
-      ['pulse','resonance','darkhorse','etfcbas','ushq'].forEach(k => {
+      ['pulse','sector','resonance','darkhorse','etfcbas','ushq','members'].forEach(k => {
         document.getElementById('bsec-' + k).style.display = k === id ? 'block' : 'none';
       });
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
+      if (id === 'members') loadFirebaseMembers();
     }
 
+    function zoomChart(url, cap, ev) {
+      if (ev) ev.stopPropagation();
+      document.getElementById('imgZoomSrc').src = url;
+      document.getElementById('imgZoomCap').textContent = cap || '';
+      document.getElementById('imgZoomModal').classList.add('show');
+    }
+
+    /* ==================== 頂部 KPI 戰情條 ==================== */
+    function renderKpiStrip() {
+      const m = BDATA.market || {};
+      const tx = m.taiex || {};
+      const inst = m.inst || {};
+      const b3 = BDATA.breadth_3m || {};
+      const ps = BDATA.punish_summary || {};
+      const usCeo = (BDATA.us_hq || {}).ceo || {};
+      const isUp = !String(tx.change || '').includes('-');
+      document.getElementById('bossKpiStrip').innerHTML = `
+        <div class="kpi-box">
+          <div class="kpi-lbl">📊 加權指數 (${esc(m.date || BDATA.trade_date)})</div>
+          <div class="kpi-val ${isUp?'up':'dn'}">${esc(tx.close || '--')} <span style="font-size:12px;">${esc(tx.change || '')}</span></div>
+          <div class="kpi-sub">成交量 ${esc(tx.volume || '--')}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">🛡️ 總部建議現金水位</div>
+          <div class="kpi-val" style="color:#fde68a;">${esc(m.cash_level || '依紀律控檔')}</div>
+          <div class="kpi-sub">美股曝險建議：${esc(usCeo.exp || '--')}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">🏦 三大法人現貨合計</div>
+          <div class="kpi-val" style="font-size:14.5px;color:#e2e8f0;">外資 ${esc(inst.foreign || '--')}</div>
+          <div class="kpi-sub">投信 ${esc(inst.trust || '--')} ｜ 自營 ${esc(inst.dealer || '--')}</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">🌡️ 全市場 3M 創高 / 破底溫度</div>
+          <div class="kpi-val"><span class="up">🔥 ${b3.high_3m || 0} 創高</span> / <span class="dn">🧊 ${b3.low_3m || 0} 破底</span></div>
+          <div class="kpi-sub">掃描全市場 ${b3.total || 1996} 檔上市櫃</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-lbl">🔒 處置出關 ＆ 注意股雷達</div>
+          <div class="kpi-val" style="color:#6ee7b7;">🔓 ${ps.releasing_count || 0} 檔 4日內出關</div>
+          <div class="kpi-sub">處置中 ${ps.punish_count || 0} 檔 ｜ 注意股 ${ps.attention_count || 0} 檔</div>
+        </div>`;
+    }
+
+    /* ==================== SVG 視覺圖表繪製器 ==================== */
+    function buildSparkSvg(arr, isUp) {
+      if (!arr || arr.length < 2) return '<div style="color:var(--muted);font-size:11.5px;padding:18px 0;">尚無近期連續收盤序列</div>';
+      const w = 310, h = 92, pad = 12;
+      const min = Math.min(...arr), max = Math.max(...arr);
+      const span = (max - min) || 1;
+      const pts = arr.map((v, i) => {
+        const x = pad + (i / (arr.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((v - min) / span) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const stroke = isUp ? '#fb7185' : '#34d399';
+      const fill = isUp ? 'rgba(251,113,133,0.16)' : 'rgba(52,211,153,0.16)';
+      const area = `${pad},${h-pad} ` + pts.join(' ') + ` ${w-pad},${h-pad}`;
+      const lastPt = pts[pts.length - 1].split(',');
+      return `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:96px;display:block;">
+          <polygon points="${area}" fill="${fill}" />
+          <polyline points="${pts.join(' ')}" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3.6" fill="${stroke}" />
+          <text x="${pad}" y="11" fill="#94a3b8" font-size="9.5">高 ${max}</text>
+          <text x="${pad}" y="${h-2}" fill="#94a3b8" font-size="9.5">低 ${min}</text>
+          <text x="${w-pad}" y="11" fill="${stroke}" font-size="10" font-weight="bold" text-anchor="end">現價 ${arr[arr.length-1]}</text>
+        </svg>`;
+    }
+
+    function buildTdccWhaleSvg(wh) {
+      if (!wh || wh.length < 2) return '<div style="color:var(--muted);font-size:11.5px;padding:18px 0;">尚無多週集保大戶序列</div>';
+      const w = 330, h = 122, pL = 28, pR = 28, pT = 16, pB = 22;
+      const w4s = wh.map(x => Number(x[1] || 0));
+      const hds = wh.map(x => Number(x[4] || 0));
+      const minW = Math.min(...w4s), maxW = Math.max(...w4s), spanW = (maxW - minW) || 1;
+      const minH = Math.min(...hds), maxH = Math.max(...hds), spanH = (maxH - minH) || 1;
+      const xAt = i => pL + (i / (wh.length - 1)) * (w - pL - pR);
+      const yW = v => h - pB - ((v - minW) / spanW) * (h - pT - pB);
+      const yH = v => h - pB - ((v - minH) / spanH) * (h - pT - pB);
+      const ptsW = wh.map((x, i) => `${xAt(i).toFixed(1)},${yW(x[1]).toFixed(1)}`).join(' ');
+      const ptsH = wh.map((x, i) => `${xAt(i).toFixed(1)},${yH(x[4]).toFixed(1)}`).join(' ');
+      const dotsW = wh.map((x, i) => `<circle cx="${xAt(i).toFixed(1)}" cy="${yW(x[1]).toFixed(1)}" r="3" fill="#fbbf24" />`).join('');
+      const lbls = wh.map((x, i) => (i === 0 || i === wh.length - 1 || i === Math.floor(wh.length / 2))
+        ? `<text x="${xAt(i).toFixed(1)}" y="${h-5}" fill="#94a3b8" font-size="9" text-anchor="middle">${esc(x[0])}</text>` : '').join('');
+      return `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:126px;display:block;">
+          <polyline points="${ptsH}" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="3,3" />
+          <polyline points="${ptsW}" fill="none" stroke="#fbbf24" stroke-width="2.5" />
+          ${dotsW}
+          ${lbls}
+          <text x="${pL}" y="11" fill="#fbbf24" font-size="9.5" font-weight="bold">━ 400張大戶 ${w4s[w4s.length-1]}%</text>
+          <text x="${w-pR}" y="11" fill="#cbd5e1" font-size="9.5" text-anchor="end">┄ 股東 ${hds[hds.length-1].toLocaleString()}人</text>
+        </svg>`;
+    }
+
+    function buildRevBarsSvg(s) {
+      const cur = Number(s.rev_yi || 0), pm = Number(s.rev_pm || 0), py = Number(s.rev_py || 0);
+      if (cur <= 0) return '<div style="color:var(--muted);font-size:11.5px;padding:18px 0;">尚無月營收億元明細</div>';
+      const items = [
+        { lbl: '去年同期', val: py, col: '#475569' },
+        { lbl: '上月營收', val: pm, col: '#3b82f6' },
+        { lbl: `最新(${s.rev_ym||''})`, val: cur, col: (s.yoy||0) >= 0 ? '#fb7185' : '#34d399' }
+      ];
+      const maxV = Math.max(...items.map(x => x.val), 0.1);
+      const w = 310, h = 122;
+      const bars = items.map((it, idx) => {
+        const bh = Math.max(8, (it.val / maxV) * 72);
+        const x = 34 + idx * 92;
+        const y = 96 - bh;
+        return `
+          <rect x="${x}" y="${y.toFixed(1)}" width="48" height="${bh.toFixed(1)}" rx="5" fill="${it.col}" />
+          <text x="${x+24}" y="${(y-5).toFixed(1)}" fill="#f8fafc" font-size="10" font-weight="bold" text-anchor="middle">${it.val}</text>
+          <text x="${x+24}" y="113" fill="#94a3b8" font-size="9.5" text-anchor="middle">${esc(it.lbl)}</text>`;
+      }).join('');
+      return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:126px;display:block;">${bars}</svg>`;
+    }
+
+    /* ==================== 台股全武裝診股彈窗 + AI 歸因偵探 ==================== */
     async function openBossStock(code) {
+      if (!code) return;
+      document.getElementById('stockModalBody').innerHTML = `<div style="padding:30px;text-align:center;color:#fde68a;">⏳ 正在調閱 ${esc(code)} 總裁全武裝實戰卡...</div>`;
+      document.getElementById('stockModal').classList.add('show');
+
       const { data } = await bossFetch({ action: 'stock', code });
-      if (!data.ok) { alert(data.error); return; }
+      if (!data.ok) {
+        document.getElementById('stockModalBody').innerHTML = `<div style="padding:20px;color:#fb7185;">❌ ${esc(data.error)}</div>`;
+        return;
+      }
       const s = data.stock;
       const w = s.w || {};
       const ta = s.ta || {};
       const hr = s.hr || {};
-      const erHtml = (s.er || []).map(r => `<span class="tag" style="background:rgba(245,158,11,0.25);border-color:#fbbf24;color:#fef3c7;">📢 ${r.etf} ${r.act==='del'?'刪除':'新納入'} (${r.start}~${r.end})</span>`).join('');
+      const isUp = (s.c || 0) >= 0;
+
+      // 計算潛在報酬與停損風險風報比
+      const pNum = Number(s.p || 0), tpNum = Number(s.tp || 0), slNum = Number(s.sl || 0);
+      const upPct = (pNum > 0 && tpNum > 0) ? (((tpNum - pNum) / pNum) * 100).toFixed(1) : null;
+      const dnPct = (pNum > 0 && slNum > 0) ? (((slNum - pNum) / pNum) * 100).toFixed(1) : null;
+      const rr = (upPct && dnPct && Number(dnPct) < 0 && Number(upPct) > 0) ? (Number(upPct) / Math.abs(Number(dnPct))).toFixed(2) : null;
+
+      const paHtml = s.pa ? `<div style="background:rgba(220,38,38,0.22);border:1px solid #f87171;color:#fecaca;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:800;margin-bottom:8px;">${esc(s.pa)}</div>` : '';
+      const erHtml = (s.er || []).map(r => `<span class="tag" style="background:rgba(245,158,11,0.25);border-color:#fbbf24;color:#fef3c7;">📢 ${esc(r.etf)} ${r.act==='del'?'正式公告剔除':'正式公告新納入'} (${esc(r.start)}~${esc(r.end)})</span>`).join('');
+
       document.getElementById('stockModalBody').innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
           <div>
-            <div style="font-size:20px;font-weight:900;">${s.n} (${data.code}) <span style="font-size:13px;color:#fbbf24;">★ ${s.st || '--'} (${s.sc || '--'}分)</span></div>
-            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${s.m || ''}・${s.ind || ''} ｜ ${s.tag || ''}</div>
+            <div style="font-size:21px;font-weight:900;">${esc(s.n)} (${esc(data.code)}) <span style="font-size:13.5px;color:#fbbf24;">★ ${s.st || '--'}星 (${s.sc || '--'}分)</span></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">${esc(s.m || '')}・${esc(s.ind || '')} ｜ ${esc(s.tag || '')}</div>
           </div>
-          <button class="sub-btn" onclick="document.getElementById('stockModal').classList.remove('show')">✕</button>
+          <button class="sub-btn" onclick="document.getElementById('stockModal').classList.remove('show')">✕ 關閉</button>
         </div>
-        <div style="font-size:24px;font-weight:900;margin:10px 0;" class="${(s.c||0)>=0?'up':'dn'}">${s.p} <span style="font-size:15px;">(${(s.c||0)>=0?'+':''}${s.c}%)</span></div>
-        ${erHtml ? `<div style="margin-bottom:8px;">${erHtml}</div>` : ''}
-        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:11px;font-size:12.5px;line-height:1.7;">
-          <div>🎯 <strong>實戰擊球區</strong>：${s.bl || '--'} ~ ${s.bh || '--'} ｜ <strong>目標價</strong>：<span class="up">${s.tp || '--'}</span> ｜ <strong>停損價</strong>：<span class="dn">${s.sl || '--'}</span></div>
-          <div>💎 <strong>估值河流</strong>：便宜 ${s.cp || '--'} ／ 合理 ${s.fp || '--'} ／ 昂貴 ${s.ep || '--'} （${s.vz || ''}）</div>
-          <div>📊 <strong>基本面</strong>：PE ${s.pe || '--'} ｜ 殖利率 ${s.yd || '--'}% ｜ 月營收 YoY <span class="${(s.yoy||0)>=0?'up':'dn'}">${(s.yoy||0)>=0?'+':''}${s.yoy ?? '--'}%</span> ｜ 距3M高 ${hr.dd3 ?? '--'}%</div>
-          <div>🏦 <strong>法人融資</strong>：外資 ${(s.fl||0).toLocaleString()}張 ｜ 投信 ${(s.tl||0).toLocaleString()}張 ｜ 融資 ${s.md ?? '--'}張 （${s.ct || ''}）</div>
-          <div>🐋 <strong>集保大戶</strong>：400張 ${w.w4 ?? '--'}% (${(w.d4||0)>=0?'+':''}${w.d4 ?? 0}%) ｜ 股東人數 ${(w.dh||0)>=0?'+':''}${w.dh ?? 0}人 （${w.v || ''}）</div>
-          <div>📐 <strong>技術關鍵K</strong>：${ta.tr || ''} ｜ ${ta.kc || ''}</div>
-          <div>⚡ <strong>K棒能量</strong>：${ta.kp || ''}</div>
+
+        <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;margin:10px 0;">
+          <div style="font-size:26px;font-weight:900;" class="${isUp?'up':'dn'}">$${s.p} <span style="font-size:15px;">(${isUp?'+':''}${s.c}%)</span></div>
+          <button class="btn-blue" id="btnWhyMover" onclick="runBossWhyMover('${esc(data.code)}')">🕵️ AI 診斷「近期在漲／跌什麼？」</button>
+        </div>
+
+        ${paHtml}
+        ${erHtml ? `<div style="margin-bottom:9px;">${erHtml}</div>` : ''}
+
+        <!-- AI 歸因偵探動態結果區 -->
+        <div id="bossWhyBox" style="display:none;background:rgba(37,99,235,0.14);border:1px solid rgba(96,165,250,0.45);border-radius:10px;padding:12px;margin-bottom:11px;font-size:12.5px;line-height:1.65;"></div>
+
+        <!-- 🎯 五段實戰價格階梯尺 -->
+        <div style="background:linear-gradient(135deg,rgba(217,119,6,0.14),rgba(30,41,59,0.7));border:1px solid var(--border);border-radius:11px;padding:11px 13px;margin-bottom:11px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:7px;">
+            <span style="font-size:12.5px;font-weight:900;color:#fde68a;">🎯 總裁實戰五段擊球階梯</span>
+            ${rr ? `<span style="font-size:11.5px;padding:2px 8px;border-radius:5px;background:rgba(16,185,129,0.2);border:1px solid #34d399;color:#a7f3d0;font-weight:800;">風報比 R/R = ${rr} 倍</span>` : ''}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:7px;text-align:center;font-size:12px;">
+            <div style="background:#080e1c;padding:7px;border-radius:8px;border:1px solid rgba(52,211,153,0.35);">
+              <div style="color:var(--muted);font-size:10.5px;">🛡️ 紀律停損價</div>
+              <div class="dn" style="font-size:14.5px;margin-top:2px;">${s.sl || '--'} ${dnPct ? `<span style="font-size:10.5px;">(${dnPct}%)</span>` : ''}</div>
+            </div>
+            <div style="background:#080e1c;padding:7px;border-radius:8px;border:1px solid var(--border-sub);">
+              <div style="color:var(--muted);font-size:10.5px;">💎 歷史便宜價</div>
+              <div style="color:#6ee7b7;font-weight:800;font-size:14.5px;margin-top:2px;">${s.cp || '--'}</div>
+            </div>
+            <div style="background:#080e1c;padding:7px;border-radius:8px;border:1px solid rgba(251,191,36,0.5);">
+              <div style="color:#fde68a;font-size:10.5px;font-weight:800;">⚾ 實戰買點區</div>
+              <div style="color:#fef3c7;font-weight:900;font-size:14px;margin-top:2px;">${s.bl || '--'} ~ ${s.bh || '--'}</div>
+            </div>
+            <div style="background:#080e1c;padding:7px;border-radius:8px;border:1px solid rgba(251,113,133,0.45);">
+              <div style="color:var(--muted);font-size:10.5px;">🚀 波段目標價</div>
+              <div class="up" style="font-size:14.5px;margin-top:2px;">${s.tp || '--'} ${upPct ? `<span style="font-size:10.5px;">(+${upPct}%)</span>` : ''}</div>
+            </div>
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:7px;">估值河流：便宜 <strong>${s.cp||'--'}</strong> ／ 合理 <strong>${s.fp||'--'}</strong> ／ 昂貴 <strong>${s.ep||'--'}</strong> （位階：${esc(s.vz || '--')}）</div>
+        </div>
+
+        <!-- 3 大視覺化 SVG 圖表並排 -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:9px;margin-bottom:11px;">
+          <div class="chart-card">
+            <div style="font-size:11.5px;font-weight:800;color:#e2e8f0;margin-bottom:4px;">📈 近 15 日收盤走勢 (3M區間 ${hr.l3||'--'}~${hr.h3||'--'})</div>
+            ${buildSparkSvg(s.sp, isUp)}
+          </div>
+          <div class="chart-card">
+            <div style="font-size:11.5px;font-weight:800;color:#fde68a;margin-bottom:4px;">🐋 TDCC 大戶持股 vs 股東人數剪刀口</div>
+            ${buildTdccWhaleSvg(s.wh)}
+          </div>
+          <div class="chart-card">
+            <div style="font-size:11.5px;font-weight:800;color:#93c5fd;margin-bottom:4px;">📊 月營收三期對比 (億元｜YoY ${(s.yoy||0)>=0?'+':''}${s.yoy??'--'}%)</div>
+            ${buildRevBarsSvg(s)}
+          </div>
+        </div>
+
+        <!-- 籌碼與技術關鍵細節 -->
+        <div style="background:var(--card2);border:1px solid var(--border-sub);border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.75;">
+          <div>📊 <strong>基本面估值</strong>：PE <strong>${s.pe || '--'}</strong> ｜ PB <strong>${s.pb || '--'}</strong> ｜ 殖利率 <strong>${s.yd || '--'}%</strong> ｜ 累計營收 YoY <strong>${(s.cum_yoy||0)>=0?'+':''}${s.cum_yoy ?? '--'}%</strong> ｜ 距3M高 <strong>${hr.dd3 ?? '--'}%</strong></div>
+          <div>🏦 <strong>三大法人與融資</strong>：外資 <strong>${(s.fl||0).toLocaleString()}</strong> 張 ｜ 投信 <strong>${(s.tl||0).toLocaleString()}</strong> 張 ｜ 融資增減 <strong>${s.md ?? '--'}</strong> 張 （${esc(s.ct || '')}）</div>
+          <div>🐋 <strong>最新集保 (${esc(w.d||'')})</strong>：400張大戶 <strong>${w.w4 ?? '--'}%</strong> (${(w.d4||0)>=0?'+':''}${w.d4 ?? 0}%) ｜ 千張大戶 <strong>${w.w10 ?? '--'}%</strong> ｜ 股東週變動 <strong>${(w.dh||0)>=0?'+':''}${w.dh ?? 0}人</strong> （${esc(w.v || '')}）</div>
+          <div>📐 <strong>均線與關鍵K</strong>：${esc(ta.tr || '')} ｜ ${esc(ta.kc || '')}</div>
+          <div>⚡ <strong>K棒能量判讀</strong>：${esc(ta.kp || '')}</div>
         </div>`;
+    }
+
+    async function runBossWhyMover(code) {
+      const box = document.getElementById('bossWhyBox');
+      const btn = document.getElementById('btnWhyMover');
+      box.style.display = 'block';
+      box.innerHTML = '⏳ AI 首席歸因偵探正在交叉比對「近 30 天即時財經新聞 × ETF 換股 × 大戶法人籌碼」...';
+      if (btn) btn.disabled = true;
+      const { data } = await bossFetch({ action: 'why_mover', code });
+      if (btn) btn.disabled = false;
+      if (!data.ok) {
+        box.innerHTML = `<span class="up">❌ ${esc(data.error || '查詢失敗')}</span>`;
+        return;
+      }
+      const aiBlock = data.ai_summary
+        ? `<div style="white-space:pre-line;color:#f8fafc;font-weight:600;margin-bottom:8px;">${esc(data.ai_summary)}</div>`
+        : '';
+      const evHtml = (data.evidence || []).map(e => `<div style="color:#cbd5e1;font-size:11.5px;">• ${esc(e)}</div>`).join('');
+      const nwHtml = (data.news || []).slice(0, 4).map(n => `<div style="color:#fde68a;font-size:11.5px;">📰 [${esc(n.date||'近期')}] ${esc(n.title)}</div>`).join('');
+      box.innerHTML = `
+        <div style="font-weight:900;color:#93c5fd;margin-bottom:5px;">🧠 AI 首席分析師・籌碼 × 新聞交叉歸因結論</div>
+        ${aiBlock}
+        <div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:6px;margin-top:6px;">${evHtml}</div>
+        ${nwHtml ? `<div style="border-top:1px solid rgba(148,163,184,0.2);padding-top:6px;margin-top:6px;">${nwHtml}</div>` : ''}`;
+    }
+
+    /* ==================== 美股 80 檔 3D 估值診股彈窗 ==================== */
+    function openUsStock(sym) {
+      const usStocks = ((BDATA.us_hq || {}).stocks) || {};
+      const s = usStocks[sym];
+      if (!s) return;
+      const isUp = (s.chg || 0) >= 0;
+      const twLinks = (s.tw || []).map(t => `<span class="tag" style="cursor:pointer;background:rgba(37,99,235,0.25);border-color:#60a5fa;color:#dbeafe;" onclick="openBossStock('${esc(t.c)}')">🔗 台股供應鏈：${esc(t.n)}(${esc(t.c)})</span>`).join('');
+      document.getElementById('stockModalBody').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div>
+            <div style="font-size:21px;font-weight:900;">🗽 ${esc(sym)} — ${esc(s.n)}</div>
+            <div style="font-size:12px;color:#93c5fd;margin-top:2px;">${esc(s.sec || '')} ｜ 市值 $${s.mcap || '--'}B ｜ ${esc(s.vb || '')}</div>
+          </div>
+          <button class="sub-btn" onclick="document.getElementById('stockModal').classList.remove('show')">✕ 關閉</button>
+        </div>
+        <div style="font-size:26px;font-weight:900;margin:10px 0;" class="${isUp?'up':'dn'}">$${s.px} <span style="font-size:15px;">(${isUp?'+':''}${s.chg}%)</span></div>
+        ${s.cat ? `<div style="background:rgba(245,158,11,0.14);border:1px solid rgba(251,191,36,0.45);border-radius:9px;padding:10px 12px;font-size:12px;color:#fef3c7;line-height:1.6;margin-bottom:10px;">${esc(s.cat)}</div>` : ''}
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;font-size:12.5px;line-height:1.75;margin-bottom:10px;">
+          <div>🎯 <strong>實戰買點區</strong>：<strong style="color:#fde68a;">${esc(s.buy || '--')}</strong> ｜ <strong>目標價</strong>：<span class="up">${esc(s.tp || '--')}</span> ｜ <strong>停損價</strong>：<span class="dn">${esc(s.sl || '--')}</span></div>
+          <div>💎 <strong>3D 估值河流</strong>：便宜 ${esc(s.chp || '--')} ／ 合理 ${esc(s.fair || '--')} ／ 昂貴 ${esc(s.exp || '--')}</div>
+          <div>📊 <strong>華爾街共識</strong>：Forward PE <strong>${s.fpe ?? '--'}x</strong> ｜ PEG <strong>${s.peg ?? '--'}</strong> ｜ 外資目標均價 <strong>$${s.wt ?? '--'}</strong> (潛在空間 <strong>${(s.wu||0)>=0?'+':''}${s.wu ?? '--'}%</strong>)</div>
+          <div>📐 <strong>均線與動能</strong>：50MA $${s.m50 ?? '--'} (${s.d50 ?? '--'}%) ｜ 200MA $${s.m200 ?? '--'} (${s.d200 ?? '--'}%) ｜ RSI <strong>${s.rsi ?? '--'}</strong> ｜ 距3M高 ${s.dd3 ?? '--'}% ｜ ${esc(s.vsb || '')}</div>
+          <div>⚖️ <strong>法務／內部人</strong>：${esc((s.leg||{}).b || '')} ${(s.leg||{}).t ? '— '+esc(s.leg.t) : ''} ｜ ${esc((s.ins||{}).b || '')}</div>
+        </div>
+        ${twLinks ? `<div>${twLinks}</div>` : ''}`;
       document.getElementById('stockModal').classList.add('show');
     }
 
+    /* ==================== TAB 1: 早盤・王牌・警報・勝率 ==================== */
+    function setPunishTab(t) { PUNISH_TAB = t; renderPulse(); }
     function renderPulse() {
       const m = BDATA.market || {};
-      const tx = m.taiex || {};
+      const mb = BDATA.morning_brief || {};
+      const top3 = BDATA.top_picks || [];
       const me = BDATA.major_events || [];
       const bw = BDATA.bellwether_alerts || [];
       const wr = BDATA.winrate_scoreboard || {};
       const ps = BDATA.punish_summary || {};
 
-      const meHtml = me.length ? me.slice(0, 3).map(e => {
-        const bulls = (e.bull_stocks || []).map(s => `<span onclick="openBossStock('${s.c}')" class="tag" style="cursor:pointer;background:rgba(220,38,38,0.22);border-color:#f87171;color:#fecaca;">🔴 ${s.n}(${s.c}) ${s.reason||''}</span>`).join('');
-        const bears = (e.bear_stocks || []).map(s => `<span onclick="openBossStock('${s.c}')" class="tag" style="cursor:pointer;background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">🟢 ${s.n}(${s.c}) ${s.reason||''}</span>`).join('');
+      // 今日早報摺疊卡
+      const usRowsHtml = (mb.us_rows || []).map(r => `<div style="font-size:12px;padding:4px 0;border-bottom:1px dashed var(--border-sub);"><strong>${esc(r.k)}</strong>：${esc(r.v)} <span style="color:#fde68a;">${esc(r.sig||'')}</span></div>`).join('');
+      const mbHtml = mb.theme ? `
+        <details class="panel" style="cursor:pointer;">
+          <summary style="font-size:14px;font-weight:900;color:#93c5fd;outline:none;">🌅 今日台美早報戰略摘要（${esc(mb.date || '')}｜${esc(mb.theme)}）— 點擊展開</summary>
+          <div style="margin-top:10px;cursor:default;">
+            ${mb.headlines ? `<div style="font-size:12.5px;color:#e2e8f0;line-height:1.65;margin-bottom:8px;">📰 ${esc(mb.headlines)}</div>` : ''}
+            <div>${usRowsHtml}</div>
+            ${mb.discipline ? `<div style="margin-top:8px;font-size:12px;color:#fde68a;">🛡️ 操盤紀律：${esc(mb.discipline)}</div>` : ''}
+          </div>
+        </details>` : '';
+
+      // 🏆 總部每日主攻王牌 TOP 精選
+      const topHtml = top3.length ? `<div class="grid-3">` + top3.map(x => `
+        <div class="item-card" style="border-color:rgba(251,191,36,0.45);background:linear-gradient(155deg,#162038,#0f172a);" onclick="openBossStock('${esc(x.code)}')">
+          <div style="font-size:11px;color:#fbbf24;font-weight:900;margin-bottom:4px;">${esc(x.role || '🏆 總部王牌')}</div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <strong style="font-size:16px;">${esc(x.name)} (${esc(x.code)})</strong>
+            <span class="${(x.chg||0)>=0?'up':'dn'}" style="font-size:15px;">$${x.close} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span>
+          </div>
+          <div style="font-size:12px;color:#fef3c7;margin:7px 0;padding:6px 8px;background:rgba(0,0,0,0.35);border-radius:7px;">
+            ⚾ 買點 <strong>${esc(x.entry||'--')}</strong> ｜ 🚀 目標 <strong class="up">${x.target||'--'}</strong> ｜ 🛡️ 停損 <strong class="dn">${x.stop||'--'}</strong>
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;line-height:1.55;">${esc((x.reason || '').slice(0, 115))}${(x.reason||'').length>115?'...':''}</div>
+        </div>`).join('') + `</div>` : '<div style="color:var(--muted);font-size:12.5px;">尚無今日主攻清單</div>';
+
+      // 📕 重大事件衝擊簿
+      const meHtml = me.length ? me.slice(0, 4).map(e => {
+        const bulls = (e.bull_stocks || []).map(s => `<span onclick="openBossStock('${esc(s.c)}')" class="tag" style="cursor:pointer;background:rgba(220,38,38,0.22);border-color:#f87171;color:#fecaca;">🔴 利多：${esc(s.n)}(${esc(s.c)}) ${esc(s.reason||'')}</span>`).join('');
+        const bears = (e.bear_stocks || []).map(s => `<span onclick="openBossStock('${esc(s.c)}')" class="tag" style="cursor:pointer;background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">🟢 利空避雷：${esc(s.n)}(${esc(s.c)}) ${esc(s.reason||'')}</span>`).join('');
         return `<div style="background:var(--card2);border:1px solid rgba(248,113,113,0.4);border-radius:10px;padding:12px;margin-bottom:8px;">
-          <div style="font-weight:900;color:#fca5a5;">🚨 【${e.tier}】${e.title} <span style="font-size:11px;color:var(--muted);">${e.updated_at || e.date}</span></div>
-          <div style="font-size:12px;color:#cbd5e1;margin:5px 0;">${e.causal_chain || ''}</div>
+          <div style="font-weight:900;color:#fca5a5;">🚨 【${esc(e.tier)}】${esc(e.title)} <span style="font-size:11px;color:var(--muted);">${esc(e.updated_at || e.date)}</span></div>
+          <div style="font-size:12px;color:#cbd5e1;margin:5px 0;line-height:1.6;">${esc(e.causal_chain || '')}</div>
           <div>${bulls} ${bears}</div>
         </div>`;
       }).join('') : '<div style="color:var(--muted);font-size:12.5px;">🟢 目前無跨族群／法規級重磅警示事件</div>';
 
+      // ⚡ 指標龍頭劇震
       const bwHtml = bw.length ? `<div class="grid">` + bw.map(a => `
-        <div class="item-card" onclick="openBossStock('${a.code}')">
-          <div style="display:flex;justify-content:space-between;"><strong>${a.level} ${a.name}(${a.code})</strong><span class="${a.chg>=0?'up':'dn'}">${a.chg>=0?'+':''}${a.chg}%</span></div>
-          <div style="font-size:11px;color:#fde68a;margin:4px 0;">${a.group}｜${a.hint}</div>
-          <div>${(a.peers||[]).map(p=>`<span class="tag">${p.n} ${p.chg>=0?'+':''}${p.chg}%</span>`).join('')}</div>
+        <div class="item-card" onclick="openBossStock('${esc(a.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(a.level)} ${esc(a.name)}(${esc(a.code)})</strong><span class="${a.chg>=0?'up':'dn'}">${a.chg>=0?'+':''}${a.chg}%</span></div>
+          <div style="font-size:11px;color:#fde68a;margin:4px 0;">${esc(a.group)}｜${esc(a.hint)}</div>
+          <div>${(a.peers||[]).map(p=>`<span class="tag">${esc(p.n)} ${p.chg>=0?'+':''}${p.chg}%</span>`).join('')}</div>
         </div>`).join('') + `</div>` : '<div style="color:var(--muted);font-size:12.5px;">🟢 35 檔核心族群龍頭今日皆無 ±7%(超權值±5%) 劇震警示</div>';
 
+      // 🔒 處置出關三切頁
+      const pArr = ps[PUNISH_TAB] || [];
+      const pTable = pArr.length ? `<div style="overflow-x:auto;margin-top:8px;"><table><thead><tr><th>代號名稱</th><th>市場/制度</th><th>處置期間 / 日期</th><th>狀態 / 注意原因</th></tr></thead><tbody>` +
+        pArr.slice(0, 18).map(x => `<tr class="click-row" onclick="openBossStock('${esc(x.c)}')">
+          <td><strong>${esc(x.n)} (${esc(x.c)})</strong></td>
+          <td>${esc(x.m || '')} ${esc(x.interval || '')}</td>
+          <td style="color:#fde68a;">${esc(x.period || ((x.start||'') + '~' + (x.end||'')) || x.date || '--')}</td>
+          <td style="white-space:normal;max-width:360px;color:#cbd5e1;">${x.days_left !== undefined ? `<span class="tag" style="background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">剩 ${x.days_left} 天出關</span> ` : ''}${esc(x.reason || x.measure || '')}</td>
+        </tr>`).join('') + `</tbody></table></div>` : '<div style="color:var(--muted);font-size:12px;margin-top:8px;">無符合項目</div>';
+
+      // 🎯 勝率記分板（含視覺進度條）
       const wrRows = (wr.strategies || []).map(s => {
-        const fmt = (o) => o && o.count ? `${o.win_rate_pct}% (<span class="${o.avg_ret_pct>=0?'up':'dn'}">${o.avg_ret_pct>=0?'+':''}${o.avg_ret_pct}%</span>)` : '--';
-        return `<tr><td><strong>${s.name}</strong></td><td>${s.total_signals || 0}</td><td>${fmt(s.t1)}</td><td>${fmt(s.t3)}</td><td>${fmt(s.t5)}</td><td>${fmt(s.latest)}</td></tr>`;
+        const fmt = (o) => {
+          if (!o || !o.count) return '--';
+          const wPct = Number(o.win_rate_pct || 0);
+          return `<span class="wr-bar-bg"><span class="wr-bar-fill" style="width:${Math.min(100,wPct)}%;"></span></span><strong>${wPct}%</strong> (<span class="${o.avg_ret_pct>=0?'up':'dn'}">${o.avg_ret_pct>=0?'+':''}${o.avg_ret_pct}%</span>)`;
+        };
+        return `<tr><td><strong>${esc(s.name)}</strong></td><td>${s.total_signals || 0} 檔</td><td>${fmt(s.t1)}</td><td>${fmt(s.t3)}</td><td>${fmt(s.t5)}</td><td>${fmt(s.latest)}</td></tr>`;
       }).join('');
 
-      const relHtml = (ps.releasing_soon || []).map(x => `<span onclick="openBossStock('${x.c}')" class="tag" style="cursor:pointer;background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;font-size:12px;padding:4px 9px;">🔓 ${x.n}(${x.c}) ${x.interval}｜${x.end}出關</span>`).join('');
-
       document.getElementById('bsec-pulse').innerHTML = `
+        ${mbHtml}
         <div class="panel">
-          <div class="p-title"><span>📊 大盤戰情速覽 (${m.date || BDATA.trade_date})</span><span style="font-size:12px;color:#93c5fd;">建議現金水位：${m.cash_level || '--'}</span></div>
-          <div style="font-size:14px;font-weight:800;">加權指數：${tx.close || '--'} (${tx.change || ''}) ｜ 成交量：${tx.volume || '--'} ｜ 外資 ${(m.inst||{}).foreign || '--'} ｜ 投信 ${(m.inst||{}).trust || '--'}</div>
-          ${m.summary ? `<div style="font-size:12px;color:#cbd5e1;margin-top:6px;line-height:1.6;">${m.summary}</div>` : ''}
+          <div class="p-title"><span>🏆 總部每日王牌主攻 TOP 精選</span><span style="font-size:11.5px;color:var(--muted);">點擊卡片開啟五段階梯＋大戶剪刀口診股卡</span></div>
+          ${topHtml}
         </div>
-        <div class="panel"><div class="p-title">📕 重大事件衝擊簿（含利多／利空個股）</div>${meHtml}</div>
-        <div class="panel"><div class="p-title">⚡ 指標龍頭劇震連動警示 ＆ 🔓 4日內處置即將出關</div>${bwHtml}${relHtml ? `<div style="margin-top:10px;">${relHtml}</div>` : ''}</div>
+        <div class="panel"><div class="p-title">📕 重大事件衝擊簿（含利多／利空連動個股）</div>${meHtml}</div>
+        <div class="panel"><div class="p-title">⚡ 指標龍頭劇震連動警示</div>${bwHtml}</div>
         <div class="panel">
-          <div class="p-title"><span>🎯 歷史選股實戰勝率記分板</span><span style="font-size:11.5px;color:var(--muted);">${wr.price_window || ''}</span></div>
-          <div style="overflow-x:auto;"><table><thead><tr><th>策略名稱</th><th>訊號數</th><th>T+1 勝率(均報)</th><th>T+3 勝率(均報)</th><th>T+5 勝率(均報)</th><th>抱到最新</th></tr></thead><tbody>${wrRows}</tbody></table></div>
+          <div class="p-title">
+            <span>🔒 處置股出關倒數 ＆ 注意股雷達</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sub-btn ${PUNISH_TAB==='releasing_soon'?'active':''}" onclick="setPunishTab('releasing_soon')">🔓 4日內將出關 (${(ps.releasing_soon||[]).length})</button>
+              <button class="sub-btn ${PUNISH_TAB==='punish'?'active':''}" onclick="setPunishTab('punish')">🔒 處置關禁閉中 (${(ps.punish||[]).length})</button>
+              <button class="sub-btn ${PUNISH_TAB==='attention'?'active':''}" onclick="setPunishTab('attention')">⚠️ 最新注意股 (${(ps.attention||[]).length})</button>
+            </div>
+          </div>
+          ${pTable}
+        </div>
+        <div class="panel">
+          <div class="p-title"><span>🎯 40 天 5 大量化策略實戰勝率記分板</span><span style="font-size:11.5px;color:var(--muted);">${esc(wr.price_window || '')}</span></div>
+          <div style="overflow-x:auto;"><table><thead><tr><th>量化策略</th><th>累積訊號</th><th>T+1 勝率(均報)</th><th>T+3 勝率(均報)</th><th>T+5 勝率(均報)</th><th>抱到最新收盤</th></tr></thead><tbody>${wrRows}</tbody></table></div>
         </div>`;
     }
 
+    /* ==================== TAB 2: 產業週月輪動 ＆ AI 14站全景 ==================== */
+    function setBossHeat(m) { HEAT_MODE = m; renderSectorAndAi(); }
+    function setBossMom(m) { MOM_MODE = m; renderSectorAndAi(); }
+    function setAiStation(idx) { AISC_ST = idx; renderSectorAndAi(); }
+
+    function heatTileColor(r) {
+      if (r >= 3) return 'background:linear-gradient(145deg,#991b1b,#7f1d1d);border-color:#f87171;';
+      if (r >= 1) return 'background:linear-gradient(145deg,#7c2d12,#5c1d0c);border-color:#fb923c;';
+      if (r > 0) return 'background:linear-gradient(145deg,#3b1d2a,#1e1b2e);border-color:rgba(251,113,133,0.35);';
+      if (r <= -3) return 'background:linear-gradient(145deg,#064e3b,#022c22);border-color:#34d399;';
+      if (r <= -1) return 'background:linear-gradient(145deg,#065f46,#0f2922);border-color:rgba(52,211,153,0.45);';
+      return 'background:var(--card2);';
+    }
+
+    function renderSectorAndAi() {
+      const hm = ((BDATA.heatmaps || {})[HEAT_MODE]) || { sectors: [] };
+      const sm = BDATA.sector_momentum || {};
+      const aisc = BDATA.ai_supply_chain || { stations: [] };
+
+      const tiles = (hm.sectors || []).map(s => `
+        <div class="heat-tile" style="${heatTileColor(s.avg_ret)}">
+          <div style="font-size:12.5px;font-weight:900;">${esc(s.sector)}</div>
+          <div style="font-size:18px;font-weight:900;margin:3px 0;" class="${s.avg_ret>=0?'up':'dn'}">${s.avg_ret>=0?'+':''}${s.avg_ret}%</div>
+          <div style="font-size:10.5px;color:#cbd5e1;">上漲 ${s.up}/${s.count} 檔 (${s.up_ratio}%)</div>
+        </div>`).join('');
+
+      const topSecs = MOM_MODE === 'w' ? (sm.w_top_sectors || []) : (sm.m_top_sectors || []);
+      const topStks = MOM_MODE === 'w' ? (sm.w_top_stocks || []) : (sm.m_top_stocks || []);
+      const rangeTxt = MOM_MODE === 'w' ? sm.w_range : sm.m_range;
+
+      const secCards = topSecs.slice(0, 6).map(sec => {
+        const ret = sec.avg_ret5 ?? sec.avg_ret20 ?? sec.avg_ret ?? 0;
+        const leaders = (sec.leaders || []).map(l => `<span class="tag" style="cursor:pointer;" onclick="openBossStock('${esc(l.c)}')">🔥 ${esc(l.n)} ${l.r>=0?'+':''}${l.r}%</span>`).join('');
+        return `<div class="item-card" style="cursor:default;">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(sec.sector)} <span style="font-size:11px;color:#fde68a;">${esc(sec.heat_tag||'')}</span></strong><span class="up">+${ret}%</span></div>
+          <div style="font-size:11px;color:var(--muted);margin:3px 0;">紅盤比 ${sec.up_ratio}% ｜ 共 ${sec.count} 檔</div>
+          <div>${leaders}</div>
+        </div>`;
+      }).join('');
+
+      const gainersPills = topStks.map((x, i) => `<span class="tag" style="cursor:pointer;font-size:11.5px;padding:4px 8px;background:rgba(220,38,38,0.2);border-color:#fb7185;color:#fecaca;" onclick="openBossStock('${esc(x.c)}')">#${i+1} ${esc(x.n)}(${esc(x.c)}) +${x.r}%</span>`).join('');
+
+      // AI 14 站全景對照表
+      const stations = aisc.stations || [];
+      const stBtns = stations.map((st, idx) => `<button class="sub-btn ${AISC_ST===idx?'active':''}" onclick="setAiStation(${idx})">${esc(st.name)} (${st.count})</button>`).join(' ');
+      const curSt = stations[AISC_ST] || { name: '', tier: '', stocks: [] };
+      const light = b => b ? '<span class="up">▲</span>' : '<span class="dn">▼</span>';
+      const aiRows = (curSt.stocks || []).map(x => `
+        <tr class="click-row" onclick="openBossStock('${esc(x.c)}')">
+          <td><strong>${esc(x.n)} (${esc(x.c)})</strong></td>
+          <td class="${(x.chg||0)>=0?'up':'dn'}">$${x.p ?? '--'} (${(x.chg||0)>=0?'+':''}${x.chg ?? 0}%)</td>
+          <td>${x.pe ?? '--'}</td>
+          <td style="color:#fde68a;font-weight:800;">${x.fpe ?? '--'}</td>
+          <td class="${(x.yoy||0)>=0?'up':'dn'}">${x.yoy !== null && x.yoy !== undefined ? ((x.yoy>=0?'+':'')+x.yoy+'%') : '--'}</td>
+          <td>${x.dd1y ?? '--'}%</td>
+          <td style="letter-spacing:2px;">${light(x.ma20)}${light(x.ma60)}${light(x.ma240)}</td>
+          <td>${x.aetf ? `<span class="tag">🎯 ${x.aetf}檔鎖碼</span>` : '--'}</td>
+          <td>外 ${(x.fl||0).toLocaleString()} / 投 ${(x.tl||0).toLocaleString()}</td>
+        </tr>`).join('');
+
+      document.getElementById('bsec-sector').innerHTML = `
+        <div class="panel">
+          <div class="p-title">
+            <span>🟥🟩 28 大官方產業資金輪動熱力圖 (${esc(hm.start_date||'')} ~ ${esc(hm.end_date||'')})</span>
+            <div style="display:flex;gap:5px;">
+              <button class="sub-btn ${HEAT_MODE==='d1'?'active':''}" onclick="setBossHeat('d1')">今日收盤</button>
+              <button class="sub-btn ${HEAT_MODE==='d5'?'active':''}" onclick="setBossHeat('d5')">近 5 日週漲跌</button>
+              <button class="sub-btn ${HEAT_MODE==='d20'?'active':''}" onclick="setBossHeat('d20')">近 20 日月漲跌</button>
+            </div>
+          </div>
+          <div class="heat-grid">${tiles}</div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>🚀 強勢領漲族群龍頭 ＆ 全市場飆股王 (${esc(rangeTxt||'')})</span>
+            <div style="display:flex;gap:5px;">
+              <button class="sub-btn ${MOM_MODE==='w'?'active':''}" onclick="setBossMom('w')">近一週 (5日浮動)</button>
+              <button class="sub-btn ${MOM_MODE==='m'?'active':''}" onclick="setBossMom('m')">近一月 (20日浮動)</button>
+            </div>
+          </div>
+          <div class="grid" style="margin-bottom:10px;">${secCards}</div>
+          <div style="font-size:12px;color:#fde68a;font-weight:800;margin-bottom:5px;">🏆 期間漲幅最強飆股 TOP 12（點擊直開診股卡）：</div>
+          <div>${gainersPills}</div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title"><span>🏭 AI 供應鏈 14 站全景比價對照表（含法人預估 Forward PE ＆ 月/季/年線三燈）</span><span style="font-size:11px;color:var(--muted);">營收期別 ${esc(aisc.rev_month||'')}</span></div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:11px;">${stBtns}</div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>標的</th><th>現價 (單日)</th><th>歷史 PE</th><th>預估 Forward PE</th><th>最新月營收 YoY</th><th>距1年高點</th><th>月/季/年線</th><th>主動ETF</th><th>外資 / 投信(張)</th></tr></thead>
+              <tbody>${aiRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    /* ==================== TAB 3: 多維共振・K線型態圖・快勢背離 ==================== */
     function setResKey(k) { RES_KEY = k; renderResonance(); }
+    function setPatFilter(f) { PAT_FILTER = f; renderResonance(); }
+    function setFastTab(f) { FAST_TAB = f; renderResonance(); }
+
     function renderResonance() {
       const strats = BDATA.resonance_cross || {};
       const order = [
@@ -289,118 +789,525 @@
       const cur = strats[RES_KEY] || { title: '', sub: '', items: [] };
       const btns = order.map(([k, lbl]) => `<button class="sub-btn ${RES_KEY===k?'active':''}" onclick="setResKey('${k}')">${lbl} (${(strats[k]?.items||[]).length})</button>`).join(' ');
       const cards = (cur.items || []).map((x, i) => `
-        <div class="item-card" onclick="openBossStock('${x.c}')">
-          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.n} (${x.c})</strong><span style="color:#fbbf24;font-weight:900;">$${x.p}｜${x.sc}分</span></div>
-          <div style="font-size:11px;color:var(--muted);margin:3px 0;">${x.ind || ''}</div>
-          <div>${(x.hits||[]).map(h=>`<span class="tag">${h}</span>`).join('')}</div>
+        <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span style="color:#fbbf24;font-weight:900;">$${x.p}｜${x.sc}分</span></div>
+          <div style="font-size:11px;color:var(--muted);margin:3px 0;">${esc(x.ind || '')}</div>
+          <div>${(x.hits||[]).map(h=>`<span class="tag">${esc(h)}</span>`).join('')}</div>
         </div>`).join('');
+
+      // 📐 AI K線幾何型態畫線雷達
+      const pat = BDATA.pattern_radar || { signals: [] };
+      const sigs = (pat.signals || []).filter(s => PAT_FILTER === 'all' ? true : s.direction === PAT_FILTER);
+      const patCards = sigs.map(s => {
+        const imgUrl = s.chart_file ? `/pattern_charts/${encodeURIComponent(s.chart_file)}` : (s.chart_url || '');
+        const cap = `${s.name}(${s.code}) ${s.tf_label} — ${s.pattern_name}`;
+        return `<div class="item-card" onclick="openBossStock('${esc(s.code)}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>${esc(s.name)} (${esc(s.code)}) <span style="font-size:11px;color:#93c5fd;">${esc(s.tf_label||'')}</span></strong>
+            <span class="${(s.chg_pct||0)>=0?'up':'dn'}">$${s.price} (${(s.chg_pct||0)>=0?'+':''}${s.chg_pct}%)</span>
+          </div>
+          <div style="font-size:12px;font-weight:800;color:#fde68a;margin-top:4px;">${esc(s.pattern_name)} (${s.score}分)</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:3px;">頸線 <strong>${s.neckline||'--'}</strong> ｜ 目標 <strong class="up">${s.target_price||'--'}</strong> ｜ 停損 <strong class="dn">${s.stop_price||'--'}</strong></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">${esc(s.summary||'')}</div>
+          ${imgUrl ? `<img class="pat-img" src="${imgUrl}" loading="lazy" alt="${esc(cap)}" onclick="zoomChart('${imgUrl}','${esc(cap)}',event)" onerror="this.style.display='none'" />` : ''}
+        </div>`;
+      }).join('');
+
+      // ⚡ 40日 KD 背離 & MACD 零軸交叉
+      const fm = BDATA.fast_moves || {};
+      const fmTabs = [
+        ['kd_bull', '🌟 KD波段底背離'],
+        ['macd_bull', '🚀 MACD零軸上金叉'],
+        ['kd_bear', '🚨 KD波段頂背離'],
+        ['macd_bear', '🩸 MACD零軸下死叉']
+      ];
+      const fmBtns = fmTabs.map(([k, lbl]) => `<button class="sub-btn ${FAST_TAB===k?'active':''}" onclick="setFastTab('${k}')">${lbl} (${(fm[k]||[]).length})</button>`).join(' ');
+      const fmCards = (fm[FAST_TAB] || []).slice(0, 15).map(x => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(x.name)} (${esc(x.code)})</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.close} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div style="font-size:11.5px;color:#fde68a;margin-top:4px;">${esc(x.sig || '')}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">K=${x.k ?? '--'} / D=${x.d ?? '--'} ｜ DIF=${x.dif ?? '--'}</div>
+        </div>`).join('');
+
       document.getElementById('bsec-resonance').innerHTML = `
         <div class="panel">
           <div class="p-title"><span>🎯 多維共振選股（跨 8 大量化系統交集）</span></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${btns}</div>
-          <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">${cur.title} — ${cur.sub}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:10px;">${esc(cur.title)} — ${esc(cur.sub)}</div>
           <div class="grid">${cards || '<div style="color:var(--muted);">本日無命中標的</div>'}</div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>📐 AI K線幾何型態畫線雷達（點擊圖表可放大檢視頸線與型態）</span>
+            <div style="display:flex;gap:5px;">
+              <button class="sub-btn ${PAT_FILTER==='all'?'active':''}" onclick="setPatFilter('all')">全部 (${(pat.signals||[]).length})</button>
+              <button class="sub-btn ${PAT_FILTER==='bull'?'active':''}" onclick="setPatFilter('bull')">🟢 多方型態</button>
+              <button class="sub-btn ${PAT_FILTER==='bear'?'active':''}" onclick="setPatFilter('bear')">🔴 頭部警戒</button>
+            </div>
+          </div>
+          <div class="grid-3">${patCards || '<div style="color:var(--muted);">無符合幾何型態</div>'}</div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title"><span>⚡ 40 日 KD 波段背離 ＆ MACD 零軸快勢訊號 (${esc(fm.date||'')})</span></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${fmBtns}</div>
+          <div class="grid">${fmCards || '<div style="color:var(--muted);">無符合快勢訊號</div>'}</div>
         </div>`;
     }
 
+    /* ==================== TAB 4: 黑馬2.0・巴菲特・營收・大戶 ==================== */
+    function setDhTab(t) { DH_TAB = t; renderDarkHorse(); }
+    function setWhaleTab(t) { WHALE_TAB = t; renderDarkHorse(); }
+
     function renderDarkHorse() {
       const dh = BDATA.dark_horse || {};
-      const mkCards = (arr) => `<div class="grid">` + (arr || []).map((x, i) => `
-        <div class="item-card" onclick="openBossStock('${x.code}')">
-          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.name} (${x.code})</strong><span style="color:#34d399;font-weight:900;">$${x.current_price}｜${x.dark_horse_score}分</span></div>
-          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">${x.cycle_badge || x.industry || ''}</div>
-          <div>${(x.proofs||[]).slice(0,3).map(p=>`<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">• ${p}</div>`).join('')}</div>
-        </div>`).join('') + `</div>`;
+      const dhList = dh[DH_TAB] || [];
+      const dhCards = dhList.map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.name)} (${esc(x.code)})</strong><span style="color:#34d399;font-weight:900;">$${x.current_price}｜${x.dark_horse_score}分</span></div>
+          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">${esc(x.cycle_badge || x.industry || '')}</div>
+          <div>${(x.proofs||[]).slice(0,3).map(p=>`<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">• ${esc(p)}</div>`).join('')}</div>
+        </div>`).join('');
 
-      const bufHtml = `<div class="grid">` + (BDATA.buffett_picks || []).slice(0, 8).map((x, i) => `
-        <div class="item-card" onclick="openBossStock('${x.code}')">
-          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${x.name} (${x.code})</strong><span style="color:#fbbf24;font-weight:800;">$${x.price || x.p || '--'}</span></div>
-          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">ROE ${x.roe || '--'}% ｜ PE ${x.pe || '--'} ｜ 殖利率 ${x.yield_pct || x.yd || '--'}%</div>
-        </div>`).join('') + `</div>`;
+      const revCards = (BDATA.revenue_gems || []).slice(0, 12).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.name)} (${esc(x.code)})</strong><span style="color:#fb7185;font-weight:900;">${esc(x.badge||'🔥 營收爆發')}</span></div>
+          <div style="font-size:11.5px;color:#fde68a;margin-top:4px;">單月 ${x.rev_yi} 億 ｜ YoY <strong>+${x.yoy}%</strong> ｜ MoM <strong>+${x.mom}%</strong></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(x.ind||'')} ｜ PE ${x.pe || '--'}</div>
+        </div>`).join('');
+
+      const bufCards = (BDATA.buffett_picks || []).slice(0, 12).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.name)} (${esc(x.code)})</strong><span style="color:#fbbf24;font-weight:800;">$${x.close || x.price || '--'} (${x.score||''}分)</span></div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">ROE <strong>${x.roe || '--'}%</strong> ｜ PE <strong>${x.pe || '--'}</strong> ｜ 殖利率 <strong>${x.yd || x.yield_pct || '--'}%</strong></div>
+          <div style="font-size:11px;color:#6ee7b7;margin-top:2px;">營收 YoY +${x.yoy ?? '--'}% ｜ ${esc(x.ind||'')}</div>
+        </div>`).join('');
+
+      const ws = BDATA.whale_summary || {};
+      const wList = ws[WHALE_TAB] || [];
+      const wCards = wList.slice(0, 12).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.name)} (${esc(x.code)})</strong><span class="${(x.d4||0)>=0?'up':'dn'}">400張 ${(x.d4||0)>=0?'+':''}${x.d4}%</span></div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">400張總持股 <strong>${x.w4}%</strong> ｜ 千張大戶 <strong>${x.w10}%</strong> (${(x.d10||0)>=0?'+':''}${x.d10||0}%)</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${esc(x.ind||'')} ｜ 股東人數週變動 ${(x.dh||0)>=0?'+':''}${x.dh||0} 人</div>
+        </div>`).join('');
 
       document.getElementById('bsec-darkhorse').innerHTML = `
-        <div class="panel"><div class="p-title"><span>🦄 黑馬雷達 2.0｜潛伏真黑馬 TOP 12</span><span style="font-size:11.5px;color:var(--muted);">週更基準日：${dh.date || '--'}</span></div>${mkCards(dh.hidden)}</div>
-        <div class="panel"><div class="p-title">💎 巴菲特高 ROE 護城河精選</div>${bufHtml}</div>`;
+        <div class="panel">
+          <div class="p-title">
+            <span>🦄 黑馬雷達 2.0（週五週更制｜基準日 ${esc(dh.date || '--')}）</span>
+            <div style="display:flex;gap:5px;">
+              <button class="sub-btn ${DH_TAB==='hidden'?'active':''}" onclick="setDhTab('hidden')">🕵️ 潛伏真黑馬 (${(dh.hidden||[]).length})</button>
+              <button class="sub-btn ${DH_TAB==='structural'?'active':''}" onclick="setDhTab('structural')">🚀 結構剛需總榜 (${(dh.structural||[]).length})</button>
+            </div>
+          </div>
+          <div class="grid">${dhCards}</div>
+        </div>
+        <div class="panel"><div class="p-title">🔥 月營收雙增爆發火箭榜</div><div class="grid">${revCards}</div></div>
+        <div class="panel"><div class="p-title">💎 巴菲特高 ROE 護城河價值精選</div><div class="grid">${bufCards}</div></div>
+        <div class="panel">
+          <div class="p-title">
+            <span>🐋 TDCC 集保大戶週籌碼增減排行 (${esc(ws.date||'')})</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sub-btn ${WHALE_TAB==='top_w400'?'active':''}" onclick="setWhaleTab('top_w400')">🐋 400張大戶狂掃</button>
+              <button class="sub-btn ${WHALE_TAB==='top_w1000'?'active':''}" onclick="setWhaleTab('top_w1000')">👑 千張巨鯨狂掃</button>
+              <button class="sub-btn ${WHALE_TAB==='top_dump'?'active':''}" onclick="setWhaleTab('top_dump')">🚨 大戶倒貨散戶接刀</button>
+            </div>
+          </div>
+          <div class="grid">${wCards}</div>
+        </div>`;
     }
 
+    /* ==================== TAB 5: 主動ETF・吃豆腐・抽籤・CBAS・興櫃 ==================== */
     function renderEtfCbas() {
+      // 🧈 吃豆腐前哨預測
+      const tofuCards = (BDATA.tofu_top || []).slice(0, 12).map((x, i) => `
+        <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.name)} (${esc(x.code)})</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.close} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div style="font-size:11.5px;color:#fde68a;margin-top:4px;">${esc(x.win_badge || '')}</div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">目標 ETF：${esc(x.etfs || '--')} ｜ 殖利率 ${x.yield_pct ?? '--'}%</div>
+        </div>`).join('');
+
+      // 🎯 四大主動式 ETF 每日調倉
+      const actHtml = `<div class="grid">` + (BDATA.active_etf_moves || []).map(f => {
+        const adds = [...(f.added||[]), ...(f.new_adds||[]), ...(f.inc||[])];
+        const trims = [...(f.trimmed||[]), ...(f.deleted||[]), ...(f.dec||[]), ...(f.liq||[])];
+        return `<div class="item-card" style="cursor:default;">
+          <div style="font-weight:900;color:#93c5fd;">🎯 ${esc(f.code)} ${esc(f.name || '')} (${f.aum_yi || f.aum || '--'}億｜持股 ${f.stock_wt || f.equity_pct || '--'}%)</div>
+          <div style="font-size:11.5px;margin-top:6px;"><strong class="up">新進/加碼：</strong>${adds.slice(0,7).map(s=>`<span onclick="openBossStock('${esc(s.c||s.code)}')" class="tag" style="cursor:pointer;">${esc(s.n||s.name)}</span>`).join('') || '本日無顯著加碼'}</div>
+          <div style="font-size:11.5px;margin-top:4px;"><strong class="dn">減碼/清倉：</strong>${trims.slice(0,6).map(s=>`<span onclick="openBossStock('${esc(s.c||s.code)}')" class="tag" style="cursor:pointer;">${esc(s.n||s.name)}</span>`).join('') || '本日無顯著減碼'}</div>
+        </div>`;
+      }).join('') + `</div>`;
+
+      // 🎟️ 新股抽籤
       const ipoRows = (BDATA.ipo_lottery || []).map(x => `
-        <tr>
-          <td><strong>${x.name} (${x.code})</strong></td>
-          <td>${x.status_label || x.market || ''}</td>
+        <tr class="click-row" onclick="openBossStock('${esc(x.code)}')">
+          <td><strong>${esc(x.name)} (${esc(x.code)})</strong></td>
+          <td>${esc(x.status_label || x.market || '')}</td>
+          <td>${esc(x.apply_period || ((x.start_date||'')+'~'+(x.end_date||'')) || '--')}</td>
           <td>${x.sub_price || '--'} vs ${x.market_price || '--'}</td>
-          <td class="${(x.profit_ntd||0)>=0?'up':'dn'}">${x.profit_ntd ? '+' + Number(x.profit_ntd).toLocaleString() + ' 元 (' + x.spread_pct + '%)' : '--'}</td>
-          <td>${x.verdict || ''}</td>
+          <td class="${(x.profit_ntd||0)>=0?'up':'dn'}">${x.profit_ntd ? ((x.profit_ntd>0?'+':'') + Number(x.profit_ntd).toLocaleString() + ' 元 (' + x.spread_pct + '%)') : '--'}</td>
+          <td>${esc(x.verdict || '')}</td>
         </tr>`).join('');
 
-      const actHtml = `<div class="grid">` + (BDATA.active_etf_moves || []).map(f => `
-        <div class="item-card" style="cursor:default;">
-          <div style="font-weight:900;color:#93c5fd;">🎯 ${f.code} ${f.name} (${f.aum_yi || '--'}億｜持股 ${f.stock_wt || '--'}%)</div>
-          <div style="font-size:11.5px;margin-top:6px;"><strong class="up">新進/加碼：</strong>${[...(f.new_adds||[]),...(f.inc||[])].slice(0,6).map(s=>`<span onclick="openBossStock('${s.c||s.code}')" class="tag" style="cursor:pointer;">${s.n||s.name}</span>`).join('') || '無'}</div>
-          <div style="font-size:11.5px;margin-top:4px;"><strong class="dn">減碼/清倉：</strong>${[...(f.dec||[]),...(f.liq||[])].slice(0,5).map(s=>`<span onclick="openBossStock('${s.c||s.code}')" class="tag" style="cursor:pointer;">${s.n||s.name}</span>`).join('') || '無'}</div>
-        </div>`).join('') + `</div>`;
-
-      const cbasRows = (BDATA.cbas_top || []).slice(0, 12).map(x => `
-        <tr onclick="openBossStock('${x.stock_code || String(x.cb_code||'').slice(0,4)}')" style="cursor:pointer;">
-          <td><strong>${x.cb_name || x.name} (${x.cb_code || x.code})</strong></td>
+      // 💎 CBAS 狙擊榜
+      const cbasRows = (BDATA.cbas_top || []).slice(0, 15).map(x => `
+        <tr class="click-row" onclick="openBossStock('${esc(x.stock_code || String(x.cb_code||x.code||'').slice(0,4))}')">
+          <td><strong>${esc(x.cb_name || x.name)} (${esc(x.cb_code || x.code)})</strong></td>
           <td>${x.cb_price || x.close || '--'}</td>
           <td style="color:#fbbf24;font-weight:800;">${x.cbas_premium || x.hundred_price || '--'}</td>
           <td>${x.leverage || '--'}x</td>
           <td>${x.conv_premium_pct ?? x.premium_pct ?? '--'}%</td>
-          <td>${x.put_date || '--'}</td>
+          <td>${esc(x.put_date || '--')}</td>
+        </tr>`).join('');
+
+      // 🚀 興櫃黑馬 & 🏆 千萬模擬倉
+      const esbCards = (BDATA.esb_top || []).slice(0, 8).map(x => `
+        <div class="item-card" style="cursor:default;">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(x.name)} (${esc(x.code)})</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.price} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div style="font-size:11px;color:#cbd5e1;margin-top:4px;">EPS <strong>${x.eps ?? '--'}</strong> 元 ｜ 成交 ${Math.round((x.turnover_wan||0)/100)/100} 億</div>
+        </div>`).join('');
+
+      const tour = BDATA.tournament || {};
+      const tourRows = (tour.standings || []).map((t, idx) => `
+        <tr>
+          <td><strong>#${idx+1} ${esc(t.name)}</strong></td>
+          <td style="color:#fde68a;font-weight:800;">$${Number(t.equity||0).toLocaleString()}</td>
+          <td class="${(t.ret||0)>=0?'up':'dn'}">${(t.ret||0)>=0?'+':''}${t.ret}%</td>
+          <td>$${Number(t.cash||0).toLocaleString()}</td>
         </tr>`).join('');
 
       document.getElementById('bsec-etfcbas').innerHTML = `
-        <div class="panel"><div class="p-title">🎟️ 新股公開申購抽籤紅包雷達</div><div style="overflow-x:auto;"><table><thead><tr><th>標的</th><th>狀態</th><th>承銷 vs 市價</th><th>預估紅包價差</th><th>評級</th></tr></thead><tbody>${ipoRows}</tbody></table></div></div>
-        <div class="panel"><div class="p-title">🎯 四大主動式 ETF 每日調倉鎖碼</div>${actHtml}</div>
-        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元報價</th><th>實質槓桿</th><th>轉換溢價</th><th>賣回日</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>`;
+        <div class="panel"><div class="p-title">🧈 ETF 吃豆腐前哨卡位榜 ＆ 官方已公告換股</div><div class="grid">${tofuCards}</div></div>
+        <div class="panel"><div class="p-title">🎯 四大主動式 ETF 每日調倉鎖碼雷達</div>${actHtml}</div>
+        <div class="panel"><div class="p-title">🎟️ 新股公開申購抽籤紅包雷達</div><div style="overflow-x:auto;"><table><thead><tr><th>標的</th><th>狀態</th><th>申購期間</th><th>承銷 vs 市價</th><th>預估紅包價差</th><th>評級</th></tr></thead><tbody>${ipoRows}</tbody></table></div></div>
+        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元權利金</th><th>實質槓桿</th><th>轉換溢價率</th><th>賣回日</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;">
+          <div class="panel"><div class="p-title">🚀 興櫃高動能／高 EPS 黑馬</div><div class="grid">${esbCards}</div></div>
+          <div class="panel"><div class="p-title"><span>🏆 千萬模擬倉實戰錦標賽</span><span style="font-size:11px;color:var(--muted);">${esc(tour.season_name||'')}</span></div><div style="overflow-x:auto;"><table><thead><tr><th>操盤人格</th><th>總淨值</th><th>累積報酬</th><th>可用現金</th></tr></thead><tbody>${tourRows}</tbody></table></div></div>
+        </div>`;
     }
 
+    /* ==================== TAB 6: 美股 HQ・雙雄 PK・夜盤即時連動 ==================== */
     function renderUsHq() {
       const us = BDATA.us_hq || {};
+      const ceo = us.ceo || {};
+      const stocks = us.stocks || {};
+      const syms = Object.keys(stocks).sort();
       const br = us.bridge || {};
       const adr = br.tsm_adr || {};
-      const gp = (us.golden_pitch || []).map(x => `
-        <div class="item-card" style="cursor:default;">
-          <div style="display:flex;justify-content:space-between;"><strong>${x.symbol || x.sym} ${x.name || ''}</strong><span class="${(x.chg_pct||x.c||0)>=0?'up':'dn'}">$${x.price || x.p || '--'} (${(x.chg_pct||x.c||0)>=0?'+':''}${x.chg_pct ?? x.c ?? 0}%)</span></div>
-          <div style="font-size:11.5px;color:#6ee7b7;margin-top:4px;">${x.valuation_badge || x.zone || '💎 黃金擊球觀察'} ｜ 便宜價 $${x.cheap_price || x.cp || '--'}</div>
+
+      const idxCards = (us.indices || []).map(x => `
+        <div class="kpi-box">
+          <div class="kpi-lbl">${esc(x.disp)}</div>
+          <div class="kpi-val ${(x.chg||0)>=0?'up':'dn'}">${x.px} <span style="font-size:11.5px;">(${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div class="kpi-sub">${esc(x.tag || '')}</div>
         </div>`).join('');
+
+      const gpCards = (us.golden_pitch || []).map(x => `
+        <div class="item-card" onclick="openUsStock('${esc(x.sym)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(x.sym)} ${esc(x.n||'')}</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.px} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div style="font-size:11.5px;color:#6ee7b7;margin-top:4px;">${esc(x.vb || '💎 黃金擊球區')}</div>
+          <div style="font-size:11px;color:#fde68a;margin-top:2px;">買點 ${esc(x.buy||'--')} ｜ 外資目標 $${x.wt||'--'} (+${x.wu||'--'}%)</div>
+        </div>`).join('');
+
+      const alCards = (us.high_alert || []).slice(0, 8).map(x => `
+        <div class="item-card" onclick="openUsStock('${esc(x.sym)}')">
+          <div style="display:flex;justify-content:space-between;"><strong>${esc(x.sym)} ${esc(x.n||'')}</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.px} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+          <div style="font-size:11.5px;color:#fca5a5;margin-top:4px;">${esc(x.vb || '🚨 高估值警戒')} ｜ Fwd PE ${x.fpe ?? '--'}x</div>
+        </div>`).join('');
+
       const resHtml = (br.tw_sector_resonance || []).map(r => `
         <div class="item-card" style="cursor:default;">
-          <div style="font-weight:900;color:#fde68a;">${r.concept} ｜ ${r.sentiment || ''}</div>
-          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">美股驅動：${r.us_driver_stocks || ''}</div>
-          <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:5px;">${r.note || ''}</div>
-          <div>${(r.tw_targets||[]).map(t=>{const c=t.split(' ')[0];return `<span onclick="openBossStock('${c}')" class="tag" style="cursor:pointer;">${t}</span>`;}).join('')}</div>
+          <div style="font-weight:900;color:#fde68a;">${esc(r.concept)} ｜ ${esc(r.sentiment || '')}</div>
+          <div style="font-size:11px;color:#93c5fd;margin:3px 0;">美股驅動：${esc(r.us_driver_stocks || '')}</div>
+          <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:5px;">${esc(r.note || '')}</div>
+          <div>${(r.tw_targets||[]).map(t=>{const c=t.split(' ')[0];return `<span onclick="openBossStock('${esc(c)}')" class="tag" style="cursor:pointer;">${esc(t)}</span>`;}).join('')}</div>
         </div>`).join('');
+
+      const optHtml = syms.map(s => `<option value="${esc(s)}">${esc(s)} — ${esc(stocks[s].n)}</option>`).join('');
+
       document.getElementById('bsec-ushq').innerHTML = `
         <div class="panel">
-          <div class="p-title"><span>🌉 台美跨市場情報橋樑</span><span style="font-size:11.5px;color:var(--muted);">${us.updated_at || ''}</span></div>
-          <div style="font-size:13.5px;font-weight:800;color:#fef3c7;margin-bottom:6px;">${br.headline || ''}</div>
-          ${adr.verdict ? `<div style="font-size:12.5px;color:#6ee7b7;margin-bottom:10px;">👑 ${adr.verdict}</div>` : ''}
-          <div class="grid">${resHtml}</div>
+          <div class="p-title">
+            <span>🗽 華爾街美股 HQ 總經定調：${esc(ceo.reg || '--')}</span>
+            <span style="font-size:12px;color:#6ee7b7;">建議美股曝險：${esc(ceo.exp || '--')} ｜ 更新 ${esc(us.updated_at||'')}</span>
+          </div>
+          <div class="kpi-strip" style="margin-bottom:0;">${idxCards}</div>
         </div>
-        <div class="panel"><div class="p-title">💎 華爾街美股 HQ｜黃金擊球買進區 (便宜價 / 回測 200MA)</div><div class="grid">${gp || '<div style="color:var(--muted);">請執行美股早報同步刷新</div>'}</div></div>`;
+
+        <!-- ⚡ 即時 23 小時延長交易台美連動雷達 -->
+        <div class="panel">
+          <div class="p-title">
+            <span>⚡ 美股 24 檔關鍵指標（含盤前／盤後 23H 延長交易）➔ 台股即時多空連動</span>
+            <button class="btn-blue" id="btnLiveUsTw" onclick="fetchLiveUsTw()">🔄 即時抓取最新美股＆夜盤異動</button>
+          </div>
+          <div id="liveUsTwBox" style="font-size:12.5px;color:var(--muted);">點擊右上方按鈕，即時連線抓取 TSM / NVDA / AVGO / MU / VRT 等 24 檔正規盤＋盤後/盤前最新漲跌與對應台股供應鏈。</div>
+        </div>
+
+        <!-- 🔍 80 檔核心美股速查 ＆ ⚖️ 雙雄 PK 對決器 -->
+        <div class="panel">
+          <div class="p-title"><span>⚖️ 華爾街 80 檔核心美股 3D 估值診斷 ＆ 雙雄並排 PK 對決器</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select id="usPkA" class="inp" style="max-width:230px;">${optHtml}</select>
+            <span style="font-weight:900;color:#fbbf24;">VS</span>
+            <select id="usPkB" class="inp" style="max-width:230px;">${optHtml}</select>
+            <button class="btn-gold" onclick="runUsPk()">⚔️ 立即 PK 對決</button>
+            <button class="sub-btn" onclick="openUsStock(document.getElementById('usPkA').value)">🔍 單看左股 3D 診斷卡</button>
+          </div>
+          <div id="usPkResult" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="panel"><div class="p-title">💎 華爾街黃金擊球買進區（便宜價區間 ／ 回測 200MA 護城河）— 點擊看 3D 診股卡</div><div class="grid">${gpCards || '<div style="color:var(--muted);">目前無進入便宜擊球區標的</div>'}</div></div>
+        <div class="panel"><div class="p-title">🚨 高估值過熱警戒名單（留意追高風險）</div><div class="grid">${alCards}</div></div>
+        <div class="panel">
+          <div class="p-title">🌉 台美跨市場供應鏈共振橋樑</div>
+          ${br.headline ? `<div style="font-size:13px;font-weight:800;color:#fef3c7;margin-bottom:6px;">${esc(br.headline)}</div>` : ''}
+          ${adr.verdict ? `<div style="font-size:12px;color:#6ee7b7;margin-bottom:10px;">👑 ${esc(adr.verdict)}</div>` : ''}
+          <div class="grid">${resHtml}</div>
+        </div>`;
+
+      const selA = document.getElementById('usPkA'), selB = document.getElementById('usPkB');
+      if (selA && stocks['NVDA']) selA.value = 'NVDA';
+      if (selB && stocks['AVGO']) selB.value = 'AVGO';
     }
 
+    async function fetchLiveUsTw() {
+      const box = document.getElementById('liveUsTwBox');
+      const btn = document.getElementById('btnLiveUsTw');
+      box.innerHTML = '⏳ 正在平行連線抓取美股 24 檔正規盤＋盤後／盤前最新報價...';
+      if (btn) btn.disabled = true;
+      const { data } = await bossFetch({ action: 'live_us_tw' });
+      if (btn) btn.disabled = false;
+      if (!data.ok) {
+        box.innerHTML = '<span class="up">⚠️ 暫時無法取得美股即時報價，請稍後再試。</span>';
+        return;
+      }
+      const mkCol = (title, col, list) => `
+        <div style="background:var(--card2);border:1px solid var(--border-sub);border-radius:10px;padding:11px;">
+          <div style="font-weight:900;color:${col};margin-bottom:8px;">${title}</div>
+          ${list.slice(0, 6).map(x => `
+            <div style="padding:7px 0;border-bottom:1px solid var(--border-sub);">
+              <div style="display:flex;justify-content:space-between;">
+                <strong style="cursor:pointer;color:#f8fafc;" onclick="openUsStock('${esc(x.sym)}')">${esc(x.sym)} ${esc(x.name)} <span style="font-size:11px;color:var(--muted);">(${esc(x.theme)})</span></strong>
+                <span class="${x.totalPct>=0?'up':'dn'}">$${x.price} (${x.totalPct>=0?'+':''}${x.totalPct}%${x.hasExt ? `｜盤後${x.extPct>=0?'+':''}${x.extPct}%` : ''})</span>
+              </div>
+              <div style="margin-top:4px;">${(x.tw||[]).map(t => `<span class="tag" style="cursor:pointer;" onclick="openBossStock('${esc(t[0])}')">🇹🇼 ${esc(t[1])}(${esc(t[0])})</span>`).join('')}</div>
+            </div>`).join('')}
+        </div>`;
+      box.innerHTML = `
+        <div style="font-size:11.5px;color:#93c5fd;margin-bottom:8px;">✅ 即時抓取完成 (${esc(data.updated_at)} TW)｜共掃描 ${data.total_scanned} 檔（其中 ${data.ext_active_count} 檔有盤前/盤後延長交易波動）</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:11px;">
+          ${mkCol('🔥 美股領漲 ➔ 台股供應鏈偏多留意', '#fca5a5', data.gainers || [])}
+          ${mkCol('🩸 美股回檔 ➔ 台股供應鏈避雷警戒', '#6ee7b7', data.losers || [])}
+        </div>`;
+    }
+
+    function runUsPk() {
+      const stocks = ((BDATA.us_hq || {}).stocks) || {};
+      const a = document.getElementById('usPkA').value;
+      const b = document.getElementById('usPkB').value;
+      const sa = stocks[a], sb = stocks[b];
+      if (!sa || !sb) return;
+      const row = (lbl, va, vb) => `<tr><td style="color:var(--muted);">${lbl}</td><td><strong>${va}</strong></td><td><strong>${vb}</strong></td></tr>`;
+      document.getElementById('usPkResult').innerHTML = `
+        <div style="overflow-x:auto;background:var(--card2);border:1px solid var(--border);border-radius:11px;padding:10px;">
+          <table>
+            <thead><tr><th>對決維度</th><th style="color:#fde68a;font-size:13px;cursor:pointer;" onclick="openUsStock('${esc(a)}')">🗽 ${esc(a)} ${esc(sa.n)} 🔍</th><th style="color:#93c5fd;font-size:13px;cursor:pointer;" onclick="openUsStock('${esc(b)}')">🗽 ${esc(b)} ${esc(sb.n)} 🔍</th></tr></thead>
+            <tbody>
+              ${row('現價 (單日漲跌)', `$${sa.px} (${sa.chg>=0?'+':''}${sa.chg}%)`, `$${sb.px} (${sb.chg>=0?'+':''}${sb.chg}%)`)}
+              ${row('3D 估值位階', esc(sa.vb||'--'), esc(sb.vb||'--'))}
+              ${row('Forward P/E ／ PEG', `${sa.fpe??'--'}x ／ PEG ${sa.peg??'--'}`, `${sb.fpe??'--'}x ／ PEG ${sb.peg??'--'}`)}
+              ${row('實戰黃金買點區', esc(sa.buy||'--'), esc(sb.buy||'--'))}
+              ${row('華爾街目標價 (潛在空間)', `$${sa.wt??'--'} (${(sa.wu||0)>=0?'+':''}${sa.wu??'--'}%)`, `$${sb.wt??'--'} (${(sb.wu||0)>=0?'+':''}${sb.wu??'--'}%)`)}
+              ${row('距 200MA 年線 ／ RSI', `${sa.d200??'--'}% ／ RSI ${sa.rsi??'--'}`, `${sb.d200??'--'}% ／ RSI ${sb.rsi??'--'}`)}
+              ${row('距 3M 高點回檔', `${sa.dd3??'--'}%`, `${sb.dd3??'--'}%`)}
+              ${row('法務國安 ／ 內部人', `${esc((sa.leg||{}).b||'')} / ${esc((sa.ins||{}).b||'')}`, `${esc((sb.leg||{}).b||'')} / ${esc((sb.ins||{}).b||'')}`)}
+            </tbody>
+          </table>
+        </div>`;
+    }
+
+    /* ==================== TAB 7: Firebase 會員序號 & 權限管理台 ==================== */
+    function renderMembersAdmin() {
+      document.getElementById('bsec-members').innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;">
+          <div class="panel">
+            <div class="p-title">🎫 一鍵產出開通序號（LINE ＆ 公開會員網雙端通用）</div>
+            <div style="display:grid;gap:9px;font-size:12.5px;">
+              <div>
+                <label style="color:var(--muted);">授權會員等級：</label>
+                <select id="licRole" class="inp" style="margin-top:4px;">
+                  <option value="vip">👑 VIP 會員（全解鎖：大戶剪刀口＋月營收柱狀圖＋合規AI＋CB表）</option>
+                  <option value="basic">🔵 普通會員（週/月熱力圖＋處置出關＋官方換股＋產業因果）</option>
+                  <option value="partner">🏛️ 股東專屬版（姐夫股東長線價值純數據組）</option>
+                </select>
+              </div>
+              <div>
+                <label style="color:var(--muted);">有效天數：</label>
+                <select id="licDays" class="inp" style="margin-top:4px;">
+                  <option value="30">30 天（月方案 / 試用）</option>
+                  <option value="60">60 天（雙月體驗）</option>
+                  <option value="90">90 天（季方案）</option>
+                  <option value="180">180 天（半年方案）</option>
+                  <option value="365">365 天（年方案）</option>
+                </select>
+              </div>
+              <div>
+                <label style="color:var(--muted);">備註（選填，如客戶姓名／Portaly單號／姐夫股東）：</label>
+                <input id="licNote" class="inp" style="margin-top:4px;" placeholder="例如：Portaly王先生 / 姐夫股東A" />
+              </div>
+              <button class="btn-gold" onclick="doCreateLicense()">🔑 立即寫入 Firebase 並產出序號</button>
+              <div id="licOutBox" style="display:none;background:#070b14;border:1px solid #fbbf24;border-radius:10px;padding:12px;"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="p-title">👤 直接以 LINE 識別碼 (userId) 授予／續期權限</div>
+            <div style="display:grid;gap:9px;font-size:12.5px;">
+              <div>
+                <label style="color:var(--muted);">客戶 LINE userId（請客戶在公開版 LINE 輸入「我的ID」取得）：</label>
+                <input id="grantUid" class="inp" style="margin-top:4px;" placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label style="color:var(--muted);">等級：</label>
+                  <select id="grantRoleSel" class="inp" style="margin-top:4px;">
+                    <option value="vip">👑 VIP 會員</option>
+                    <option value="basic">🔵 普通會員</option>
+                    <option value="partner">🏛️ 股東專屬版</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="color:var(--muted);">天數（已開通者自動續加）：</label>
+                  <input id="grantDays" type="number" value="30" class="inp" style="margin-top:4px;" />
+                </div>
+              </div>
+              <div>
+                <label style="color:var(--muted);">備註：</label>
+                <input id="grantNote" class="inp" style="margin-top:4px;" placeholder="例如：VIP續約 / 親友手動開通" />
+              </div>
+              <button class="btn-blue" onclick="doGrantMember()">✅ 直接開通／續期此帳號</button>
+              <div id="grantOutBox" style="font-size:12px;min-height:18px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>📋 Firebase 會員名單與到期日即時總表</span>
+            <button class="sub-btn" onclick="loadFirebaseMembers()">🔄 重新整理名單</button>
+          </div>
+          <div id="membersTableBox" style="font-size:12.5px;color:var(--muted);">切換至此分頁時自動載入 Firebase 最新會員清單...</div>
+        </div>`;
+    }
+
+    async function doCreateLicense() {
+      const role = document.getElementById('licRole').value;
+      const days = Number(document.getElementById('licDays').value || 30);
+      const note = document.getElementById('licNote').value.trim();
+      const box = document.getElementById('licOutBox');
+      box.style.display = 'block';
+      box.innerHTML = '⏳ 正在寫入 Firebase 序號庫...';
+      const { data } = await bossFetch({ action: 'create_license', role, days, note });
+      if (!data.ok) {
+        box.innerHTML = `<span class="up">❌ ${esc(data.error)}</span>`;
+        return;
+      }
+      const msg = `您的魔球數據工具【${data.role_label}（${data.days}天）】專屬開通序號為：\n${data.code}\n\n👉 您可直接將此序號貼入官方 LINE 聊天室，或前往網頁版 https://stock-daily-brief.vercel.app/portal 點擊右上角「序號開通」立即解鎖！`;
+      box.innerHTML = `
+        <div style="font-size:11.5px;color:#6ee7b7;font-weight:800;">✅ 序號建立成功（${esc(data.role_label)}・${data.days} 天）</div>
+        <div style="font-size:20px;font-weight:900;color:#fde68a;margin:6px 0;letter-spacing:1px;">${esc(data.code)}</div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="sub-btn" onclick="navigator.clipboard.writeText('${esc(data.code)}');this.textContent='✅ 已複製序號'">📋 僅複製序號</button>
+          <button class="sub-btn" onclick="navigator.clipboard.writeText(${JSON.stringify(msg)});this.textContent='✅ 已複製整段開通指引'">📨 複製給客戶的完整開通指引</button>
+        </div>`;
+    }
+
+    async function doGrantMember(uidOverride, roleOverride, daysOverride) {
+      const user_id = uidOverride || document.getElementById('grantUid').value.trim();
+      const role = roleOverride || document.getElementById('grantRoleSel').value;
+      const days = daysOverride || Number(document.getElementById('grantDays').value || 30);
+      const note = uidOverride ? '' : document.getElementById('grantNote').value.trim();
+      const box = document.getElementById('grantOutBox');
+      if (!user_id) { if (box) box.innerHTML = '<span class="up">請輸入 userId</span>'; return; }
+      if (box) box.innerHTML = '⏳ 正在寫入權限...';
+      const { data } = await bossFetch({ action: 'grant_member', user_id, role, days, note });
+      if (!data.ok) {
+        if (box) box.innerHTML = `<span class="up">❌ ${esc(data.error)}</span>`;
+        else alert(data.error);
+        return;
+      }
+      if (box) box.innerHTML = `<span style="color:#6ee7b7;">✅ 已開通 ${esc(data.user_id)} 為【${esc(data.role_label)}】，效期至 ${esc(data.expires_at)}</span>`;
+      loadFirebaseMembers();
+    }
+
+    async function doRevokeMember(user_id) {
+      if (!confirm('確定要將 ' + user_id + ' 降回公開免費版嗎？')) return;
+      const { data } = await bossFetch({ action: 'revoke_member', user_id });
+      if (!data.ok) { alert(data.error); return; }
+      loadFirebaseMembers();
+    }
+
+    async function loadFirebaseMembers() {
+      const box = document.getElementById('membersTableBox');
+      if (!box) return;
+      box.innerHTML = '⏳ 正在連線 Firebase 讀取最新會員名單...';
+      const { data } = await bossFetch({ action: 'members_list' });
+      if (!data.ok) {
+        box.innerHTML = `<span style="color:#fde68a;">⚠️ ${esc(data.error || 'Firebase 尚未設定環境變數')}</span>`;
+        return;
+      }
+      const list = data.members || [];
+      if (!list.length) {
+        box.innerHTML = '目前尚無已登記之會員紀錄。';
+        return;
+      }
+      const roleBadge = r => ({
+        vip: '<span class="tag" style="background:rgba(245,158,11,0.25);border-color:#fbbf24;color:#fef3c7;">👑 VIP</span>',
+        basic: '<span class="tag" style="background:rgba(37,99,235,0.25);border-color:#60a5fa;color:#dbeafe;">🔵 普通</span>',
+        partner: '<span class="tag" style="background:rgba(16,185,129,0.22);border-color:#34d399;color:#a7f3d0;">🏛️ 股東</span>',
+        free: '<span class="tag" style="background:rgba(100,116,139,0.25);border-color:#94a3b8;color:#cbd5e1;">⚪ 免費</span>'
+      }[r] || r);
+
+      box.innerHTML = `<div style="overflow-x:auto;"><table>
+        <thead><tr><th>名稱 / 備註</th><th>目前等級</th><th>到期日</th><th>識別碼 (userId)</th><th>最後互動</th><th>快捷操作</th></tr></thead>
+        <tbody>${list.map(m => `
+          <tr>
+            <td><strong>${esc(m.display_name || '--')}</strong> ${m.note ? `<span style="color:#fde68a;font-size:11px;">(${esc(m.note)})</span>` : ''}</td>
+            <td>${roleBadge(m.role)} ${m.expired ? '<span class="up" style="font-size:10.5px;">(已到期)</span>' : ''}</td>
+            <td>${esc(m.expires_at || '--')}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--muted);">${esc(m.user_id)}</td>
+            <td style="font-size:11px;color:var(--muted);">${esc(m.last_seen || '--')}</td>
+            <td>
+              <button class="sub-btn" onclick="doGrantMember('${esc(m.user_id)}','${esc(m.role==='free'?'vip':m.role)}',30)">+30天</button>
+              ${m.role !== 'free' ? `<button class="sub-btn" style="color:#fca5a5;" onclick="doRevokeMember('${esc(m.user_id)}')">撤銷</button>` : ''}
+            </td>
+          </tr>`).join('')}</tbody>
+      </table></div>`;
+    }
+
+    /* ==================== 頂部 2,165 檔即時搜尋框 ==================== */
     function setupBossSearch(list) {
       const inp = document.getElementById('twSearchInp');
       const dd = document.getElementById('twSearchDd');
       inp.addEventListener('input', () => {
         const q = inp.value.trim().toUpperCase();
         if (!q) { dd.style.display = 'none'; return; }
-        const hits = list.filter(x => x[0].includes(q) || (x[1] && x[1].toUpperCase().includes(q))).slice(0, 12);
+        const hits = list.filter(x => x[0].includes(q) || (x[1] && x[1].toUpperCase().includes(q))).slice(0, 14);
         if (!hits.length) { dd.style.display = 'none'; return; }
         dd.innerHTML = hits.map(x => `
-          <div class="dd-item" onclick="document.getElementById('twSearchDd').style.display='none';document.getElementById('twSearchInp').value='';openBossStock('${x[0]}')">
-            <span><strong>${x[1]}</strong> <span style="color:var(--muted);">${x[0]}・★${x[5]}</span></span>
-            <span class="${x[4]>=0?'up':'dn'}">${x[3]} (${x[4]>=0?'+':''}${x[4]}%)</span>
+          <div class="dd-item" onclick="document.getElementById('twSearchDd').style.display='none';document.getElementById('twSearchInp').value='';openBossStock('${esc(x[0])}')">
+            <span><strong>${esc(x[1])}</strong> <span style="color:var(--muted);">${esc(x[0])}・${esc(x[2]||'')}・★${x[5]}</span></span>
+            <span class="${x[4]>=0?'up':'dn'}">$${x[3]} (${x[4]>=0?'+':''}${x[4]}%)</span>
           </div>`).join('');
         dd.style.display = 'block';
       });
       document.addEventListener('click', (e) => { if (!e.target.closest('.search-wrap')) dd.style.display = 'none'; });
     }
 
-    // 若本機已儲存過密碼，自動秒解鎖
+    // 若同瀏覽器已儲存過密碼（與 /portal 預覽列共用），自動秒解鎖
     const saved = localStorage.getItem(PW_KEY);
     if (saved) unlockBoss(saved);
   </script>

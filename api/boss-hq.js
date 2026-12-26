@@ -1,6 +1,15 @@
 const crypto = require("crypto");
 const fs = require("fs");
 const path = require("path");
+const { analyzeStockWhyMoverData } = require("../lib/stock-why-mover");
+const { fetchLiveUsTwLinkageData } = require("../lib/us-tw-linkage");
+const {
+  isFirebaseConfigured,
+  listMembers,
+  createLicense,
+  grantRole,
+  revokeRole,
+} = require("../lib/member-auth");
 
 function safeMatch(input, secret) {
   if (!input || !secret) return false;
@@ -21,6 +30,8 @@ let _bossCache = null;
 let _bossMtime = 0;
 let _idxCache = null;
 let _idxMtime = 0;
+let _ogdlCache = null;
+let _ogdlMtime = 0;
 
 function loadBossBundle() {
   const p = path.join(__dirname, "_boss_data.json");
@@ -40,6 +51,18 @@ function loadFullTwIndex() {
     _idxMtime = st.mtimeMs;
   }
   return _idxCache;
+}
+
+function loadOgdlChartsMap() {
+  const p = path.join(process.cwd(), "data", "ogdl_public_portal.json");
+  if (!fs.existsSync(p)) return {};
+  const st = fs.statSync(p);
+  if (!_ogdlCache || st.mtimeMs !== _ogdlMtime) {
+    const parsed = JSON.parse(fs.readFileSync(p, "utf-8"));
+    _ogdlCache = parsed.stocks || {};
+    _ogdlMtime = st.mtimeMs;
+  }
+  return _ogdlCache;
 }
 
 module.exports = async (req, res) => {
@@ -62,24 +85,82 @@ module.exports = async (req, res) => {
     const action = String(body.action || "dashboard");
     const idx = loadFullTwIndex();
 
+    // 1. 全武裝個股診斷卡（合併買賣目標價 + 15日收盤走勢 + TDCC 8週大戶剪刀口序列 + 月營收三期柱狀圖）
     if (action === "stock") {
       const q = String(body.code || "").trim().toUpperCase();
       const code = idx.stocks?.[q] ? q : (idx.name_to_code?.[body.code] || "");
       if (!code || !idx.stocks?.[code]) {
         return res.status(200).json({ ok: false, error: `查無台股「${body.code || ""}」` });
       }
+      const base = idx.stocks[code];
+      const chartSrc = loadOgdlChartsMap()[code] || {};
       return res.status(200).json({
         ok: true,
         trade_date: idx.trade_date,
         code,
-        stock: idx.stocks[code],
+        stock: {
+          ...base,
+          sp: chartSrc.sp || [],
+          wh: chartSrc.wh || [],
+          pa: chartSrc.pa || "",
+          pb: chartSrc.pb || 0,
+          rev_ym: chartSrc.rev_ym || "",
+          rev_yi: chartSrc.rev_yi || 0,
+          rev_pm: chartSrc.rev_pm || 0,
+          rev_py: chartSrc.rev_py || 0,
+          cum_yi: chartSrc.cum_yi || 0,
+          cum_yoy: chartSrc.cum_yoy || 0,
+          mom: chartSrc.mom || 0,
+        },
       });
+    }
+
+    // 2. 🕵️ 總裁完整實戰版「在漲／跌什麼？」AI 歸因偵探（不套公開版閹割遮罩）
+    if (action === "why_mover") {
+      const q = String(body.code || "").trim().toUpperCase();
+      const code = idx.stocks?.[q] ? q : (idx.name_to_code?.[body.code] || "");
+      if (!code || !idx.stocks?.[code]) {
+        return res.status(200).json({ ok: false, error: `查無台股「${body.code || ""}」` });
+      }
+      const out = await analyzeStockWhyMoverData(code, idx.stocks[code], idx, body.direction || "auto");
+      return res.status(200).json(out);
+    }
+
+    // 3. ⚡ 即時抓取美股 24 檔（含盤前／盤後 23 小時延長交易）➔ 台股多空連動
+    if (action === "live_us_tw") {
+      const live = await fetchLiveUsTwLinkageData();
+      return res.status(200).json(live);
+    }
+
+    // 4. 🔑 Firebase 會員名單與序號雲端管理台（僅限總裁密碼通過後執行）
+    if (action === "members_list") {
+      const out = await listMembers(60);
+      return res.status(200).json({ ...out, firebase_ready: isFirebaseConfigured() });
+    }
+    if (action === "create_license") {
+      const out = await createLicense(String(body.role || "vip"), Number(body.days || 30), String(body.note || ""));
+      return res.status(200).json(out);
+    }
+    if (action === "grant_member") {
+      const out = await grantRole(
+        String(body.user_id || ""),
+        String(body.role || "vip"),
+        Number(body.days || 30),
+        String(body.note || ""),
+        "boss_cloud_hq"
+      );
+      return res.status(200).json(out);
+    }
+    if (action === "revoke_member") {
+      const out = await revokeRole(String(body.user_id || ""));
+      return res.status(200).json(out);
     }
 
     const bundle = loadBossBundle();
     const twSearch = Object.entries(idx.stocks || {}).map(([c, s]) => [c, s.n, s.ind, s.p, s.c, s.st || 0]);
     return res.status(200).json({
       ...bundle,
+      firebase_ready: isFirebaseConfigured(),
       tw_search: twSearch,
     });
   } catch (err) {
