@@ -119,10 +119,11 @@
     /* Heatmap tiles */
     .heat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
     .heat-tile {
-      border-radius: 10px; padding: 10px 11px; border: 1px solid rgba(255,255,255,0.1);
-      transition: 0.14s; cursor: default;
+      border-radius: 10px; padding: 10px 11px; border: 1px solid rgba(255,255,255,0.12);
+      transition: 0.14s; cursor: pointer; position: relative;
     }
-    .heat-tile:hover { transform: translateY(-2px); }
+    .heat-tile:hover { transform: translateY(-2px); border-color: #fbbf24 !important; }
+    .heat-tile.selected { outline: 2px solid #fbbf24; box-shadow: 0 0 18px rgba(251,191,36,0.38); transform: translateY(-2px); }
 
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 8px 9px; border-bottom: 1px solid var(--border-sub); text-align: left; white-space: nowrap; }
@@ -237,9 +238,13 @@
   <script>
     const PW_KEY = 'mb_boss_cloud_pw';
     let BDATA = null;
+    let TW_MAP = {};
     let RES_KEY = 'strong_leader';
     let PUNISH_TAB = 'releasing_soon';
     let HEAT_MODE = 'd1';
+    let SELECTED_SECTOR = '';
+    let SECTOR_SORT = 'ret_desc';
+    let SECTOR_SHOW_ALL = false;
     let MOM_MODE = 'w';
     let AISC_ST = 0;
     let PAT_FILTER = 'all';
@@ -276,6 +281,8 @@
         return;
       }
       BDATA = data;
+      TW_MAP = {};
+      (data.tw_search || []).forEach(r => { TW_MAP[r[0]] = r; });
       document.getElementById('gateWrap').style.display = 'none';
       document.getElementById('appWrap').style.display = 'block';
       document.getElementById('bossDateSub').textContent = `台股基準日 ${data.trade_date} ｜ 雲端戰情包更新 ${data.updated_at}`;
@@ -675,7 +682,22 @@
     }
 
     /* ==================== TAB 2: 產業週月輪動 ＆ AI 14站全景 ==================== */
-    function setBossHeat(m) { HEAT_MODE = m; renderSectorAndAi(); }
+    function setBossHeat(m) { HEAT_MODE = m; SECTOR_SHOW_ALL = false; renderSectorAndAi(); }
+    function selectHeatSector(secName) {
+      if (SELECTED_SECTOR === secName) {
+        SELECTED_SECTOR = '';
+      } else {
+        SELECTED_SECTOR = secName;
+        SECTOR_SHOW_ALL = false;
+      }
+      renderSectorAndAi();
+      if (SELECTED_SECTOR) {
+        const el = document.getElementById('sectorDrillBox');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+    function setSectorSort(mode) { SECTOR_SORT = mode; renderSectorAndAi(); }
+    function toggleSectorShowAll() { SECTOR_SHOW_ALL = !SECTOR_SHOW_ALL; renderSectorAndAi(); }
     function setBossMom(m) { MOM_MODE = m; renderSectorAndAi(); }
     function setAiStation(idx) { AISC_ST = idx; renderSectorAndAi(); }
 
@@ -688,17 +710,94 @@
       return 'background:var(--card2);';
     }
 
+    function buildSectorDrillHtml(hm) {
+      if (!SELECTED_SECTOR) {
+        return `<div style="margin-top:10px;font-size:12px;color:#93c5fd;">💡 點擊上方任一「產業方塊」，即可展開該產業全部成分股之期間漲跌幅、成交金額、外資／投信與 400 張大戶明細！</div>`;
+      }
+      const secObj = (hm.sectors || []).find(x => x.sector === SELECTED_SECTOR);
+      if (!secObj) return '';
+      const periodLbl = HEAT_MODE === 'd1' ? '今日漲跌' : (HEAT_MODE === 'd5' ? '近 5 日週漲跌' : '近 20 日月漲跌');
+      const rawList = (secObj.stocks || []).map(row => {
+        const code = row[0], ret = Number(row[1] || 0), amt = Number(row[2] || 0);
+        const info = TW_MAP[code] || [code, code, SELECTED_SECTOR, 0, 0, 0, 0, 0, 0, null, ''];
+        return {
+          code,
+          name: info[1] || code,
+          price: info[3] || 0,
+          chg1d: Number(info[4] || 0),
+          st: Number(info[5] || 0),
+          sc: Number(info[6] || 0),
+          fl: Number(info[7] || 0),
+          tl: Number(info[8] || 0),
+          d4: info[9],
+          vz: info[10] || '',
+          ret,
+          amt
+        };
+      });
+
+      if (SECTOR_SORT === 'ret_asc') rawList.sort((a, b) => a.ret - b.ret);
+      else if (SECTOR_SORT === 'amt_desc') rawList.sort((a, b) => b.amt - a.amt || b.ret - a.ret);
+      else if (SECTOR_SORT === 'star_desc') rawList.sort((a, b) => b.sc - a.sc || b.st - a.st || b.ret - a.ret);
+      else rawList.sort((a, b) => b.ret - a.ret);
+
+      const limit = SECTOR_SHOW_ALL ? rawList.length : 40;
+      const shown = rawList.slice(0, limit);
+      const rowsHtml = shown.map((x, idx) => `
+        <tr class="click-row" onclick="openBossStock('${esc(x.code)}')">
+          <td style="color:var(--muted);">#${idx + 1}</td>
+          <td><strong>${esc(x.name)} (${esc(x.code)})</strong></td>
+          <td style="color:#fbbf24;font-weight:800;">★${x.st || '--'} <span style="color:var(--muted);font-weight:500;">(${x.sc || '--'}分)</span></td>
+          <td class="${x.chg1d>=0?'up':'dn'}">$${x.price || '--'} (${x.chg1d>=0?'+':''}${x.chg1d}%)</td>
+          <td class="${x.ret>=0?'up':'dn'}" style="font-size:13px;">${x.ret>=0?'+':''}${x.ret}%</td>
+          <td>${x.amt > 0 ? x.amt + ' 億' : '--'}</td>
+          <td>外 <span class="${x.fl>=0?'up':'dn'}">${x.fl>=0?'+':''}${x.fl.toLocaleString()}</span> / 投 <span class="${x.tl>=0?'up':'dn'}">${x.tl>=0?'+':''}${x.tl.toLocaleString()}</span></td>
+          <td class="${(x.d4||0)>=0?'up':'dn'}">${x.d4 !== null && x.d4 !== undefined ? ((x.d4>=0?'+':'') + x.d4 + '%') : '--'}</td>
+          <td style="font-size:11px;color:#cbd5e1;">${esc(x.vz || '--')}</td>
+        </tr>`).join('');
+
+      return `
+        <div id="sectorDrillBox" style="margin-top:14px;background:#080e1c;border:1px solid #fbbf24;border-radius:12px;padding:13px 14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <span style="font-size:14.5px;font-weight:900;color:#fde68a;">📂 【${esc(secObj.sector)}】成分股戰情清單（共 ${rawList.length} 檔）</span>
+              <span style="font-size:12px;color:#cbd5e1;margin-left:8px;">平均 <strong class="${secObj.avg_ret>=0?'up':'dn'}">${secObj.avg_ret>=0?'+':''}${secObj.avg_ret}%</strong> ｜ 上漲 ${secObj.up} 檔 / 下跌 ${secObj.down} 檔 ｜ 點擊任一列開全武裝診股卡</span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+              <button class="sub-btn ${SECTOR_SORT==='ret_desc'?'active':''}" onclick="setSectorSort('ret_desc')">🔥 依${periodLbl} (強➔弱)</button>
+              <button class="sub-btn ${SECTOR_SORT==='ret_asc'?'active':''}" onclick="setSectorSort('ret_asc')">❄️ 依${periodLbl} (弱➔強)</button>
+              <button class="sub-btn ${SECTOR_SORT==='amt_desc'?'active':''}" onclick="setSectorSort('amt_desc')">💰 依成交值</button>
+              <button class="sub-btn ${SECTOR_SORT==='star_desc'?'active':''}" onclick="setSectorSort('star_desc')">★ 依總部評分</button>
+              <button class="sub-btn" onclick="selectHeatSector('${esc(secObj.sector)}')">✕ 收合</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;max-height:480px;overflow-y:auto;">
+            <table>
+              <thead><tr><th>#</th><th>成分股</th><th>總部評級</th><th>最新收盤 (今日)</th><th>${periodLbl}</th><th>成交金額</th><th>外資 / 投信(張)</th><th>400張大戶週變</th><th>估值位階</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+          ${rawList.length > 40 ? `<div style="text-align:center;margin-top:9px;"><button class="sub-btn" onclick="toggleSectorShowAll()">${SECTOR_SHOW_ALL ? '▲ 收合為前 40 檔' : `▼ 展開全部 ${rawList.length} 檔【${esc(secObj.sector)}】成分股`}</button></div>` : ''}
+        </div>`;
+    }
+
     function renderSectorAndAi() {
       const hm = ((BDATA.heatmaps || {})[HEAT_MODE]) || { sectors: [] };
       const sm = BDATA.sector_momentum || {};
       const aisc = BDATA.ai_supply_chain || { stations: [] };
 
-      const tiles = (hm.sectors || []).map(s => `
-        <div class="heat-tile" style="${heatTileColor(s.avg_ret)}">
-          <div style="font-size:12.5px;font-weight:900;">${esc(s.sector)}</div>
+      const tiles = (hm.sectors || []).map(s => {
+        const isSel = SELECTED_SECTOR === s.sector;
+        return `
+        <div class="heat-tile ${isSel?'selected':''}" style="${heatTileColor(s.avg_ret)}" onclick="selectHeatSector('${esc(s.sector)}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:12.5px;font-weight:900;">${esc(s.sector)}</div>
+            <span style="font-size:10px;color:${isSel?'#fde68a':'rgba(255,255,255,0.6)'};">${isSel?'▼ 已展開':'🔍 成分股'}</span>
+          </div>
           <div style="font-size:18px;font-weight:900;margin:3px 0;" class="${s.avg_ret>=0?'up':'dn'}">${s.avg_ret>=0?'+':''}${s.avg_ret}%</div>
           <div style="font-size:10.5px;color:#cbd5e1;">上漲 ${s.up}/${s.count} 檔 (${s.up_ratio}%)</div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
 
       const topSecs = MOM_MODE === 'w' ? (sm.w_top_sectors || []) : (sm.m_top_sectors || []);
       const topStks = MOM_MODE === 'w' ? (sm.w_top_stocks || []) : (sm.m_top_stocks || []);
@@ -745,6 +844,7 @@
             </div>
           </div>
           <div class="heat-grid">${tiles}</div>
+          ${buildSectorDrillHtml(hm)}
         </div>
 
         <div class="panel">

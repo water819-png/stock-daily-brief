@@ -157,7 +157,19 @@ module.exports = async (req, res) => {
     }
 
     const bundle = loadBossBundle();
-    const twSearch = Object.entries(idx.stocks || {}).map(([c, s]) => [c, s.n, s.ind, s.p, s.c, s.st || 0]);
+    const twSearch = Object.entries(idx.stocks || {}).map(([c, s]) => [
+      c,
+      s.n,
+      s.ind,
+      s.p,
+      s.c,
+      s.st || 0,
+      s.sc || 0,
+      s.fl || 0,
+      s.tl || 0,
+      s.w && s.w.d4 !== undefined ? s.w.d4 : null,
+      s.vz || "",
+    ]);
     return res.status(200).json({
       ...bundle,
       firebase_ready: isFirebaseConfigured(),
