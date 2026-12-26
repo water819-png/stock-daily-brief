@@ -324,15 +324,17 @@
       const m = BDATA.market || {};
       const tx = m.taiex || {};
       const inst = m.inst || {};
+      const br = m.breadth || {};
       const b3 = BDATA.breadth_3m || {};
       const ps = BDATA.punish_summary || {};
       const usCeo = (BDATA.us_hq || {}).ceo || {};
-      const isUp = !String(tx.change || '').includes('-');
+      const isUp = !String(tx.change || '').trim().startsWith('-');
+      const fIsUp = !String(inst.foreign || '').trim().startsWith('-');
       document.getElementById('bossKpiStrip').innerHTML = `
         <div class="kpi-box">
           <div class="kpi-lbl">📊 加權指數 (${esc(m.date || BDATA.trade_date)})</div>
-          <div class="kpi-val ${isUp?'up':'dn'}">${esc(tx.close || '--')} <span style="font-size:12px;">${esc(tx.change || '')}</span></div>
-          <div class="kpi-sub">成交量 ${esc(tx.volume || '--')}</div>
+          <div class="kpi-val ${isUp?'up':'dn'}">${esc(tx.close || '--')} <span style="font-size:11.5px;">${esc(tx.change || '')}</span></div>
+          <div class="kpi-sub">成交值 ${esc(tx.volume || '--')} ｜ 漲 ${br.up||0} / 跌 ${br.down||0} 家</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-lbl">🛡️ 總部建議現金水位</div>
@@ -340,14 +342,14 @@
           <div class="kpi-sub">美股曝險建議：${esc(usCeo.exp || '--')}</div>
         </div>
         <div class="kpi-box">
-          <div class="kpi-lbl">🏦 三大法人現貨合計</div>
-          <div class="kpi-val" style="font-size:14.5px;color:#e2e8f0;">外資 ${esc(inst.foreign || '--')}</div>
+          <div class="kpi-lbl">🏦 三大法人現貨合計 ${inst.total ? `(${esc(inst.total)})` : ''}</div>
+          <div class="kpi-val ${fIsUp?'up':'dn'}" style="font-size:15.5px;">外資 ${esc(inst.foreign || '--')}</div>
           <div class="kpi-sub">投信 ${esc(inst.trust || '--')} ｜ 自營 ${esc(inst.dealer || '--')}</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-lbl">🌡️ 全市場 3M 創高 / 破底溫度</div>
           <div class="kpi-val"><span class="up">🔥 ${b3.high_3m || 0} 創高</span> / <span class="dn">🧊 ${b3.low_3m || 0} 破底</span></div>
-          <div class="kpi-sub">掃描全市場 ${b3.total || 1996} 檔上市櫃</div>
+          <div class="kpi-sub">漲停 ${br.limit_up || 0} 家 / 跌停 ${br.limit_down || 0} 家（共 ${b3.total || 1805} 檔）</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-lbl">🔒 處置出關 ＆ 注意股雷達</div>
