@@ -635,8 +635,8 @@
         pArr.slice(0, 18).map(x => `<tr class="click-row" onclick="openBossStock('${esc(x.c)}')">
           <td><strong>${esc(x.n)} (${esc(x.c)})</strong></td>
           <td>${esc(x.m || '')} ${esc(x.interval || '')}</td>
-          <td style="color:#fde68a;">${esc(x.period || ((x.start||'') + '~' + (x.end||'')) || x.date || '--')}</td>
-          <td style="white-space:normal;max-width:360px;color:#cbd5e1;">${x.days_left !== undefined ? `<span class="tag" style="background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">剩 ${x.days_left} 天出關</span> ` : ''}${esc(x.reason || x.measure || '')}</td>
+          <td style="color:#fde68a;">${esc(x.period || (x.start ? (x.start + '~' + (x.end||'')) : '') || x.date || '--')}</td>
+          <td style="white-space:normal;max-width:360px;color:#cbd5e1;">${x.days_left !== undefined ? `<span class="tag" style="background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;">剩 ${x.days_left} 天出關</span> ` : ''}${esc(x.reason || x.measure || x.info || '')}</td>
         </tr>`).join('') + `</tbody></table></div>` : '<div style="color:var(--muted);font-size:12px;margin-top:8px;">無符合項目</div>';
 
       // 🎯 勝率記分板（含視覺進度條）
@@ -941,25 +941,29 @@
       }).join('') + `</div>`;
 
       // 🎟️ 新股抽籤
-      const ipoRows = (BDATA.ipo_lottery || []).map(x => `
+      const ipoRows = (BDATA.ipo_lottery || []).map(x => {
+        const profit = x.profit_twd ?? x.profit_ntd;
+        const pct = x.roi_pct ?? x.spread_pct;
+        return `
         <tr class="click-row" onclick="openBossStock('${esc(x.code)}')">
           <td><strong>${esc(x.name)} (${esc(x.code)})</strong></td>
-          <td>${esc(x.status_label || x.market || '')}</td>
-          <td>${esc(x.apply_period || ((x.start_date||'')+'~'+(x.end_date||'')) || '--')}</td>
-          <td>${x.sub_price || '--'} vs ${x.market_price || '--'}</td>
-          <td class="${(x.profit_ntd||0)>=0?'up':'dn'}">${x.profit_ntd ? ((x.profit_ntd>0?'+':'') + Number(x.profit_ntd).toLocaleString() + ' 元 (' + x.spread_pct + '%)') : '--'}</td>
+          <td>${esc(x.status_label || x.market_type || x.market || '')}</td>
+          <td>${esc(x.sub_period || x.apply_period || ((x.sub_start||'')+'~'+(x.sub_end||'')) || '--')}</td>
+          <td>${x.offer_price ?? x.sub_price ?? '--'} vs ${x.market_price ?? '--'}</td>
+          <td class="${(profit||0)>=0?'up':'dn'}">${profit !== undefined && profit !== null ? ((profit>0?'+':'') + Number(profit).toLocaleString() + ' 元 (' + pct + '%)') : '--'}</td>
           <td>${esc(x.verdict || '')}</td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
 
       // 💎 CBAS 狙擊榜
       const cbasRows = (BDATA.cbas_top || []).slice(0, 15).map(x => `
         <tr class="click-row" onclick="openBossStock('${esc(x.stock_code || String(x.cb_code||x.code||'').slice(0,4))}')">
           <td><strong>${esc(x.cb_name || x.name)} (${esc(x.cb_code || x.code)})</strong></td>
           <td>${x.cb_price || x.close || '--'}</td>
-          <td style="color:#fbbf24;font-weight:800;">${x.cbas_premium || x.hundred_price || '--'}</td>
-          <td>${x.leverage || '--'}x</td>
-          <td>${x.conv_premium_pct ?? x.premium_pct ?? '--'}%</td>
-          <td>${esc(x.put_date || '--')}</td>
+          <td style="color:#fbbf24;font-weight:800;">${x.hundred ?? x.cbas_premium ?? x.hundred_price ?? '--'}</td>
+          <td>${x.lev ?? x.leverage ?? '--'}x</td>
+          <td>${x.prem_ntd ? ('$' + Number(x.prem_ntd).toLocaleString()) : ((x.conv_premium_pct ?? x.premium_pct ?? '--') + '%')}</td>
+          <td>${esc(x.put_date || '--')} <span style="color:#93c5fd;font-size:11px;">${esc(x.grade||'')}</span></td>
         </tr>`).join('');
 
       // 🚀 興櫃黑馬 & 🏆 千萬模擬倉
@@ -982,7 +986,7 @@
         <div class="panel"><div class="p-title">🧈 ETF 吃豆腐前哨卡位榜 ＆ 官方已公告換股</div><div class="grid">${tofuCards}</div></div>
         <div class="panel"><div class="p-title">🎯 四大主動式 ETF 每日調倉鎖碼雷達</div>${actHtml}</div>
         <div class="panel"><div class="p-title">🎟️ 新股公開申購抽籤紅包雷達</div><div style="overflow-x:auto;"><table><thead><tr><th>標的</th><th>狀態</th><th>申購期間</th><th>承銷 vs 市價</th><th>預估紅包價差</th><th>評級</th></tr></thead><tbody>${ipoRows}</tbody></table></div></div>
-        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元權利金</th><th>實質槓桿</th><th>轉換溢價率</th><th>賣回日</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>
+        <div class="panel"><div class="p-title">💎 元大店頭 CBAS 低權利金高槓桿狙擊池</div><div style="overflow-x:auto;"><table><thead><tr><th>CBAS標的</th><th>CB市價</th><th>百元報價</th><th>實質槓桿</th><th>單張權利金</th><th>賣回日 / 評級</th></tr></thead><tbody>${cbasRows}</tbody></table></div></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;">
           <div class="panel"><div class="p-title">🚀 興櫃高動能／高 EPS 黑馬</div><div class="grid">${esbCards}</div></div>
           <div class="panel"><div class="p-title"><span>🏆 千萬模擬倉實戰錦標賽</span><span style="font-size:11px;color:var(--muted);">${esc(tour.season_name||'')}</span></div><div style="overflow-x:auto;"><table><thead><tr><th>操盤人格</th><th>總淨值</th><th>累積報酬</th><th>可用現金</th></tr></thead><tbody>${tourRows}</tbody></table></div></div>

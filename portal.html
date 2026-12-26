@@ -796,38 +796,52 @@
         rbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📢 官方已公告 ETF 換股 (${STATE.rebalance_count}檔ETF)</span><span class="tier-tag t-basic">普通 / VIP / 股東</span></div></div><div style="position:relative;min-height:180px;">` +
           lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP 解鎖項目', '臺灣指數公司已正式公告 ETF 換股名單', '完整彙整 00919 / 00713 / 0056 等正在換股過渡期內之新納入與刪除成分股名單。') + `</div>`;
       } else {
+        const fmtRebItem = (x, sign, bg, bd) => {
+          const code = typeof x === 'string' ? x : (x.c || x.code || '');
+          const name = typeof x === 'string' ? ((STATE.search_map && STATE.search_map[x]) || x) : (x.n || x.name || code);
+          if (!code) return '';
+          return `<span onclick="selectStock('${code}')" style="cursor:pointer;padding:3px 8px;border-radius:5px;background:${bg};border:1px solid ${bd};font-size:11.5px;">${sign}${name}(${code})</span>`;
+        };
         const rbs = (STATE.official_rebalances || []).map(r => {
-          const adds = (r.adds || []).map(x => `<span onclick="selectStock('${x.c}')" style="cursor:pointer;padding:2px 7px;border-radius:5px;background:rgba(239,68,68,0.18);border:1px solid rgba(248,113,113,0.4);font-size:11.5px;">+${x.n}(${x.c})</span>`).join(' ');
-          const dels = (r.deletes || []).map(x => `<span onclick="selectStock('${x.c}')" style="cursor:pointer;padding:2px 7px;border-radius:5px;background:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);font-size:11.5px;">-${x.n}(${x.c})</span>`).join(' ');
+          const adds = (r.adds || []).map(x => fmtRebItem(x, '+', 'rgba(239,68,68,0.18)', 'rgba(248,113,113,0.4)')).filter(Boolean).join(' ');
+          const dels = (r.deletes || []).map(x => fmtRebItem(x, '-', 'rgba(16,185,129,0.16)', 'rgba(52,211,153,0.4)')).filter(Boolean).join(' ');
+          const pStart = r.start || r.window_start || r.start_date || '';
+          const pEnd = r.end || r.window_end || r.end_iso || '';
           return `<div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px;">
-            <div style="font-weight:900;color:#fbbf24;margin-bottom:6px;">📢 ${r.etf_code || r.etf || ''} ${r.etf_name || ''} ｜ 過渡期：${r.start_date || r.start || ''} ~ ${r.end_iso || r.end || ''}</div>
-            <div style="font-size:12px;margin-bottom:5px;display:flex;flex-wrap:wrap;gap:5px;"><strong style="color:#fda4af;">新納入：</strong>${adds || '無'}</div>
-            <div style="font-size:12px;display:flex;flex-wrap:wrap;gap:5px;"><strong style="color:#6ee7b7;">刪除：</strong>${dels || '無'}</div>
+            <div style="font-weight:900;color:#fbbf24;margin-bottom:4px;">📢 ${r.etf_code || r.etf || ''} ${r.etf_name || ''} ｜ 調倉過渡期：${pStart || '--'} ~ ${pEnd || '--'}${r.days ? ` (${r.days}個交易日)` : ''}</div>
+            ${r.note ? `<div style="font-size:11.5px;color:var(--muted);margin-bottom:7px;">${r.note}</div>` : ''}
+            <div style="font-size:12px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><strong style="color:#fda4af;">新納入 (${(r.adds||[]).length}檔)：</strong>${adds || '無'}</div>
+            <div style="font-size:12px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;"><strong style="color:#6ee7b7;">刪除 (${(r.deletes||[]).length}檔)：</strong>${dels || '無'}</div>
           </div>`;
         }).join('') || '<div style="color:var(--muted);">目前無處於換股過渡期內之官方公告。</div>';
-        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 成分股定審異動</div></div>${rbs}`;
+        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 成分股定審異動（調倉過渡期內）</div></div>${rbs}`;
       }
 
-      // 3. VIP 專屬：CB 可轉債公開條件排序表
+      // 3. VIP 專屬：CB 可轉債公開收盤條件排序表
       if (!STATE.perms.cb_screener) {
-        cbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>💎 全市場可轉債 (CB) 公開轉換條件排序表 (${STATE.cb_count}檔)</span><span class="tier-tag t-vip">VIP 專屬</span></div></div><div style="position:relative;min-height:190px;">` +
-          lockChartPreviewHtml('👑 VIP 會員專屬解鎖', '全市場可轉債 (CB) 轉換價 ＆ 低溢價率篩選器', '支援依「轉換溢價率最低」或「CB收盤價」一鍵排序，快速查詢母股距離轉換價之客觀位置。') + `</div>`;
+        cbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>💎 全市場可轉債 (CB) 公開收盤行情排序表 (${STATE.cb_count}檔)</span><span class="tier-tag t-vip">VIP 專屬</span></div></div><div style="position:relative;min-height:190px;">` +
+          lockChartPreviewHtml('👑 VIP 會員專屬解鎖', '櫃買中心全市場可轉債 (CB) 面額區間 ＆ 成交量能篩選器', '支援依「CB 收盤價接近 100 元面額（低➔高）」或「當日 CB 成交張數熱度」一鍵排序，快速對照母股收盤表現。') + `</div>`;
       } else {
         const list = [...(STATE.cb_terms || [])].filter(x => Number(x.cb_close) > 0);
-        if (CB_SORT === 'premium') list.sort((a, b) => Number(a.premium_pct || 999) - Number(b.premium_pct || 999));
+        if (CB_SORT === 'vol') list.sort((a, b) => Number(b.cb_lots || 0) - Number(a.cb_lots || 0));
         else list.sort((a, b) => Number(a.cb_close || 999) - Number(b.cb_close || 999));
-        const rows = list.slice(0, 60).map(r => `
+        const rows = list.slice(0, 80).map(r => `
           <tr onclick="selectStock('${r.stock_code}')" style="cursor:pointer;">
-            <td><strong>${r.cb_name} (${r.cb_code})</strong></td><td>${r.cb_close}</td><td>${r.stock_close}</td><td>${r.conv_price}</td><td><strong>${r.premium_pct}%</strong></td><td>${r.put_date || '--'}</td>
+            <td><strong>${r.cb_name} (${r.cb_code})</strong></td>
+            <td class="${(r.cb_chg_pct||0)>=0?'up':'dn'}">${r.cb_close} (${(r.cb_chg_pct||0)>=0?'+':''}${r.cb_chg_pct||0}%)</td>
+            <td>${Number(r.cb_lots || 0).toLocaleString()} 張</td>
+            <td>${r.stock_name ? `${r.stock_name} (${r.stock_code})` : r.stock_code}</td>
+            <td class="${(r.stock_chg_pct||0)>=0?'up':'dn'}">${r.stock_close || '--'} (${(r.stock_chg_pct||0)>=0?'+':''}${r.stock_chg_pct||0}%)</td>
+            <td style="color:var(--muted);">${r.industry || '--'}</td>
           </tr>`).join('');
         cbBox.innerHTML = `<div class="panel-head">
-            <div class="panel-title"><span>💎 櫃買中心可轉債 (CB) 公開轉換條件表</span><span class="tier-tag t-vip">VIP 已解鎖</span></div>
+            <div class="panel-title"><span>💎 櫃買中心可轉債 (CB) 公開盤後行情表（點擊直開母股圖表）</span><span class="tier-tag t-vip">VIP 已解鎖</span></div>
             <div style="display:flex;gap:6px;">
-              <button class="pill-btn ${CB_SORT==='premium'?'active':''}" onclick="setCbSort('premium')">依轉換溢價率由低到高</button>
-              <button class="pill-btn ${CB_SORT==='price'?'active':''}" onclick="setCbSort('price')">依 CB 市價由低到高</button>
+              <button class="pill-btn ${CB_SORT!=='vol'?'active':''}" onclick="setCbSort('price')">依 CB 收盤價由低到高 (近百元面額)</button>
+              <button class="pill-btn ${CB_SORT==='vol'?'active':''}" onclick="setCbSort('vol')">依當日成交張數由高到低</button>
             </div>
           </div>
-          <div style="overflow-x:auto;"><table><thead><tr><th>CB名稱/代號</th><th>CB收盤</th><th>母股收盤</th><th>轉換價</th><th>轉換溢價率</th><th>賣回/到期日</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+          <div style="overflow-x:auto;"><table><thead><tr><th>CB名稱/代號</th><th>CB收盤 (漲跌)</th><th>當日成交量</th><th>母股名稱/代號</th><th>母股收盤 (漲跌)</th><th>產業分類</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       }
     }
 
