@@ -47,6 +47,7 @@ function getTierMatrix(role) {
     major_events: role === "basic" || role === "vip",
     punish_detail: role === "basic" || role === "vip",
     rebalance_exdiv: role === "basic" || role === "vip" || role === "partner",
+    ipo_schedule: role === "basic" || role === "vip",
     stock_deep_charts: role === "vip" || role === "partner",
     ai_fact_summary: role === "vip",
     cb_screener: role === "vip",
@@ -91,6 +92,7 @@ function formatStockForTier(code, s, perms) {
     base.md = s.md;
     base.w = s.w;
     base.wh = s.wh || [];
+    base.ib = s.ib || [];
     base.er = s.er || [];
   }
   return base;
@@ -287,6 +289,8 @@ module.exports = async (req, res) => {
       rebalance_count: (d.official_rebalances || []).length,
       ex_dividends: perms.rebalance_exdiv ? (d.ex_dividends || []) : [],
       ex_div_count: (d.ex_dividends || []).length,
+      ipo_public: perms.ipo_schedule ? (d.ipo_public || []) : [],
+      ipo_count: (d.ipo_public || []).length,
       cb_terms: perms.cb_screener ? (d.cb_terms || []) : [],
       cb_count: (d.cb_terms || []).length,
       search_index: searchList,

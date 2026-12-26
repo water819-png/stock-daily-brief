@@ -212,7 +212,7 @@
       <button class="tab-btn active" onclick="switchTab('overview', this)">🔥 產業資金熱力圖 ＆ 大盤</button>
       <button class="tab-btn" id="tabBtnStock" onclick="switchTab('stock', this)">🔍 個股大戶 ＆ 營收圖表透視</button>
       <button class="tab-btn" onclick="switchTab('punish', this)">🔒 處置出關倒數 ＆ 注意股</button>
-      <button class="tab-btn" onclick="switchTab('events', this)">📢 官方換股・重磅因果・CB表</button>
+      <button class="tab-btn" onclick="switchTab('events', this)">📢 換股・除權息・申購・CB表</button>
       <button class="tab-btn" onclick="switchTab('watchlist', this)">⭐ 我的 15 檔自選追蹤牆</button>
     </div>
 
@@ -255,10 +255,12 @@
       <div class="panel" id="punishPanel"></div>
     </section>
 
-    <!-- TAB 4: 重大事件因果 / 官方換股 / CB -->
+    <!-- TAB 4: 重大事件因果 / 官方換股 / 新股公開申購 / 除權息 / CB -->
     <section id="sec-events" style="display:none;">
       <div class="panel" id="majorEventPanel"></div>
+      <div class="panel" id="ipoPublicPanel"></div>
       <div class="panel" id="rebalancePanel"></div>
+      <div class="panel" id="exDivPanel"></div>
       <div class="panel" id="cbPanel"></div>
     </section>
 
@@ -285,11 +287,13 @@
             <tr><td>大盤指數・三大法人・融資餘額總覽</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>「今日」28 大產業紅綠方塊熱力圖</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>總經 ＆ MOPS 指標龍頭法說會行事曆</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
-            <tr><td>個股基礎收盤・15日走勢・3M高低區間條</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
+            <tr><td>個股基礎收盤・20日互動走勢圖・3M高低區間條</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td><strong>📈 近 5 日（週）／📆 近 20 日（月）產業輪動熱力圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>🔒 官方處置股「出關倒數」＆ 注意股完整明細</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
-            <tr><td><strong>📢 官方已公告 ETF 換股過渡期 ＆ 除權息表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
+            <tr><td><strong>🎟️ 官方新股公開申購日程 ＆ 客觀市價差額試算表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
+            <tr><td><strong>📢 官方已公告 ETF 換股過渡期 ＆ 證交所除權息預告表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>📕 重大事件衝擊簿（總經與受影響產業因果）</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
+            <tr><td><strong>🏦 個股近 20 日外資＋投信逐日買賣超紅綠柱狀圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🐋 個股 TDCC 大戶持股% vs 股東人數「剪刀口折線圖」</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>💰 個股月營收三期柱狀圖（去年/上月/當月）＋累計YoY</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🕵️ AI 個股近 30 日公開新聞＆籌碼事實 3 秒摘要</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
@@ -562,6 +566,89 @@
         </svg>`;
     }
 
+    // SVG 1.5（VIP 招牌賣點）：🏦 近 20 交易日外資 ＋ 投信逐日買賣超紅綠柱狀圖（對齊上方 20 日股價走勢軸）
+    let _INST_BAR_MODE = 'both';
+    let _CUR_IB = { ib: [], dates: [] };
+    function setInstBarMode(m) {
+      _INST_BAR_MODE = m;
+      if (CURRENT_STOCK) renderStockCard(CURRENT_STOCK);
+    }
+    function onInstBarMove(ev, svgEl) {
+      const ib = _CUR_IB.ib;
+      if (!ib || !ib.length) return;
+      const rect = svgEl.getBoundingClientRect();
+      const clientX = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+      const padLPct = 24 / 720, plotWPct = (720 - 24 - 62) / 720;
+      const ratio = Math.max(0, Math.min(0.999, (clientX - rect.left - rect.width * padLPct) / (rect.width * plotWPct)));
+      const idx = Math.min(ib.length - 1, Math.max(0, Math.floor(ratio * ib.length)));
+      const fl = Number(ib[idx][0] || 0), tl = Number(ib[idx][1] || 0), net = fl + tl;
+      const dt = (_CUR_IB.dates && _CUR_IB.dates[idx]) || `D${idx + 1}`;
+      const fmt = v => `<strong style="color:${v>=0?'#fb7185':'#34d399'};">${v>=0?'+':''}${v.toLocaleString()} 張</strong>`;
+      const lbl = document.getElementById('ibLiveReadout');
+      if (lbl) {
+        lbl.innerHTML = `📅 <strong>${dt}</strong> 逐日統計 ｜ 外資 ${fmt(fl)} ｜ 投信 ${fmt(tl)} ｜ 合計 ${fmt(net)}`;
+      }
+    }
+    function onInstBarLeave() {
+      const lbl = document.getElementById('ibLiveReadout');
+      if (lbl && lbl.dataset.defaultHtml) lbl.innerHTML = lbl.dataset.defaultHtml;
+    }
+
+    function renderInstBarsSvg(ib, datesArr) {
+      if (!ib || ib.length < 3) return '<div style="color:var(--muted);font-size:12px;padding:18px 0;">此標的尚無近 20 日法人逐日買賣超序列</div>';
+      const dates = (datesArr && datesArr.length === ib.length) ? datesArr : ib.map((_, i) => `D${i + 1}`);
+      _CUR_IB = { ib, dates };
+      const vals = ib.map(x => _INST_BAR_MODE === 'foreign' ? Number(x[0] || 0) : (_INST_BAR_MODE === 'trust' ? Number(x[1] || 0) : Number(x[0] || 0) + Number(x[1] || 0)));
+      const fl5 = ib.slice(-5).reduce((s, x) => s + Number(x[0] || 0), 0);
+      const tl5 = ib.slice(-5).reduce((s, x) => s + Number(x[1] || 0), 0);
+      const fl20 = ib.reduce((s, x) => s + Number(x[0] || 0), 0);
+      const tl20 = ib.reduce((s, x) => s + Number(x[1] || 0), 0);
+
+      const maxAbs = Math.max(...vals.map(v => Math.abs(v)), 10);
+      const W = 720, H = 148, padL = 24, padR = 62, padT = 16, padB = 24;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const zeroY = +(padT + plotH / 2).toFixed(1);
+      const halfH = plotH / 2 - 4;
+      const step = plotW / vals.length;
+      const bw = Math.max(8, +(step * 0.62).toFixed(1));
+
+      const bars = vals.map((v, i) => {
+        const bh = v === 0 ? 1.5 : Math.max(2.5, +((Math.abs(v) / maxAbs) * halfH).toFixed(1));
+        const x = +(padL + i * step + (step - bw) / 2).toFixed(1);
+        const y = v >= 0 ? +(zeroY - bh).toFixed(1) : zeroY;
+        const col = v > 0 ? '#fb7185' : (v < 0 ? '#34d399' : '#64748b');
+        return `<rect x="${x}" y="${y}" width="${bw}" height="${bh}" rx="2.5" fill="${col}" opacity="0.92" />`;
+      }).join('');
+
+      const tickIdxs = [...new Set([0, Math.floor((vals.length - 1) * 0.25), Math.floor((vals.length - 1) * 0.5), Math.floor((vals.length - 1) * 0.75), vals.length - 1])];
+      const xTicks = tickIdxs.map(i => `<text x="${+(padL + i * step + step / 2).toFixed(1)}" y="${H - 6}" fill="#94a3b8" font-size="10.5" text-anchor="middle">${dates[i]}</text>`).join('');
+
+      const fmtS = v => `<strong class="${v>=0?'up':'dn'}">${v>=0?'+':''}${v.toLocaleString()}張</strong>`;
+      const defaultReadout = `近 5 日累計：外資 ${fmtS(fl5)} / 投信 ${fmtS(tl5)} ｜ 近 20 日累計：外資 ${fmtS(fl20)} / 投信 ${fmtS(tl20)}`;
+
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div id="ibLiveReadout" data-default-html="${defaultReadout.replace(/"/g, '&quot;')}" style="font-size:12px;color:#cbd5e1;">${defaultReadout}</div>
+          <div style="display:flex;gap:5px;">
+            <button class="pill-btn ${_INST_BAR_MODE==='both'?'active':''}" style="padding:3px 9px;font-size:11px;" onclick="setInstBarMode('both')">外資＋投信合計</button>
+            <button class="pill-btn ${_INST_BAR_MODE==='foreign'?'active':''}" style="padding:3px 9px;font-size:11px;" onclick="setInstBarMode('foreign')">僅看外資</button>
+            <button class="pill-btn ${_INST_BAR_MODE==='trust'?'active':''}" style="padding:3px 9px;font-size:11px;" onclick="setInstBarMode('trust')">僅看投信</button>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}"
+             onmousemove="onInstBarMove(event,this)" ontouchmove="onInstBarMove(event,this)" onmouseleave="onInstBarLeave()"
+             style="width:100%;height:148px;display:block;background:linear-gradient(180deg,rgba(7,12,24,0.82),rgba(11,19,36,0.55));border:1px solid rgba(148,163,184,0.14);border-radius:10px;cursor:crosshair;">
+          <line x1="${padL}" y1="${padT + 4}" x2="${W - padR}" y2="${padT + 4}" stroke="rgba(148,163,184,0.13)" stroke-dasharray="4,4" />
+          <line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="rgba(226,232,240,0.32)" stroke-width="1.1" />
+          <line x1="${padL}" y1="${padT + plotH - 4}" x2="${W - padR}" y2="${padT + plotH - 4}" stroke="rgba(148,163,184,0.13)" stroke-dasharray="4,4" />
+          <text x="${W - padR + 6}" y="${padT + 8}" fill="#fb7185" font-size="10" font-weight="bold">+${maxAbs.toLocaleString()}張</text>
+          <text x="${W - padR + 6}" y="${zeroY + 3.5}" fill="#94a3b8" font-size="10">0 張</text>
+          <text x="${W - padR + 6}" y="${padT + plotH}" fill="#34d399" font-size="10" font-weight="bold">-${maxAbs.toLocaleString()}張</text>
+          ${bars}
+          ${xTicks}
+        </svg>`;
+    }
+
     // SVG 2（VIP 招牌賣點）：🐋 TDCC 400張大戶持股% (紅實線) vs 總股東人數 (綠虛線) 多週剪刀口雙軸圖
     function renderWhaleScissorsSvg(wh) {
       if (!wh || wh.length < 2) return '<div style="color:var(--muted);font-size:12px;">集保週報資料累積中</div>';
@@ -666,8 +753,9 @@
         ['今日產業熱力圖', true],
         ['週/月輪動熱力圖', p.heatmap_5d || p.heatmap_20d],
         ['處置出關＆注意股', p.punish_detail],
-        ['官方換股＆重磅因果', p.rebalance_exdiv],
-        ['個股大戶剪刀口＆營收圖', p.stock_deep_charts],
+        ['新股申購＆換股除權息', p.ipo_schedule || p.rebalance_exdiv],
+        ['20日外資投信紅綠柱圖', p.stock_deep_charts],
+        ['大戶剪刀口＆月營收圖', p.stock_deep_charts],
         ['AI公開事實3秒摘要', p.ai_fact_summary],
         ['可轉債CB篩選表', p.cb_screener],
         ['15檔自選追蹤牆', p.watchlist_wall],
@@ -778,11 +866,29 @@
       const pos3m = (s.h3 > s.l3 && s.p > 0) ? Math.max(2, Math.min(98, Math.round(((s.p - s.l3) / (s.h3 - s.l3)) * 100))) : 50;
       const paBanner = s.pa ? `<div style="background:rgba(225,29,72,0.18);border:1px solid #fb7185;color:#fecdd3;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;margin-bottom:10px;">${s.pa}</div>` : '';
 
-      // VIP 兩大招牌 SVG 視覺圖表（大戶剪刀口圖 ＋ 月營收三期柱狀圖）
+      // VIP 三大招牌 SVG 視覺圖表（20日外資投信紅綠柱狀圖 ＋ 大戶剪刀口圖 ＋ 月營收三期柱狀圖）
+      let instBarHtml = '';
       let chartsHtml = '';
       if (s.locked_deep) {
+        instBarHtml = `
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px;position:relative;min-height:195px;">
+            <div class="blur-box" style="padding:14px 18px;">
+              <svg viewBox="0 0 600 100" style="width:100%;height:100px;">
+                <line x1="10" y1="50" x2="590" y2="50" stroke="#64748b" />
+                ${[22,-14,35,42,-10,28,48,36,-18,25,44,39,18,-12,32,46,41,29,-8,45].map((h,i)=>`<rect x="${20+i*28}" y="${h>=0?50-h:50}" width="18" height="${Math.abs(h)}" rx="2" fill="${h>=0?'#fb7185':'#34d399'}"/>`).join('')}
+              </svg>
+            </div>
+            <div class="lock-overlay" style="inset:0;">
+              <div class="lock-card">
+                <div style="font-size:11.5px;font-weight:900;color:#93c5fd;margin-bottom:4px;">👑 VIP 會員 ／ 🏛️ 股東專屬</div>
+                <div style="font-size:15.5px;font-weight:900;color:#fbbf24;margin-bottom:6px;">🔒 🏦 近 20 日外資 ＋ 投信逐日買賣超紅綠柱狀圖</div>
+                <div style="font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:12px;">上下對齊股價走勢軸！一眼看清外資與投信近 20 天是連續鎖碼買超還是逢高倒貨，支援滑動查詢每日張數！</div>
+                <button class="btn-key" onclick="openLoginModal()">🔑 輸入序號解鎖此圖表</button>
+              </div>
+            </div>
+          </div>`;
         chartsHtml = `
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:16px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px;">
             <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;min-height:220px;">
               ${lockChartPreviewHtml('👑 VIP 會員 ／ 🏛️ 股東專屬', '🐋 TDCC 集保大戶持股% vs 股東人數「剪刀口折線圖」', '模仿籌碼 K 線最核心賣點：一眼看穿近多週 400張/千張大戶是在暗中吃貨，還是拉高倒給散戶！')}
             </div>
@@ -793,6 +899,11 @@
       } else {
         const w = s.w || {};
         const erBadges = (s.er || []).map(r => `<span style="padding:3px 9px;border-radius:6px;background:rgba(245,158,11,0.2);border:1px solid #fbbf24;font-size:11.5px;color:#fef3c7;">📢 ${r.etf} 官方已公告${r.act === 'del' ? '刪除' : '納入'} (${r.start}~${r.end})</span>`).join(' ');
+        instBarHtml = `
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px;">
+            <div style="font-size:13px;font-weight:900;color:#fda4af;margin-bottom:6px;">🏦 近 20 交易日外資 ＋ 投信逐日買賣超紅綠柱狀圖 <span class="tier-tag t-vip">VIP / 股東已解鎖</span></div>
+            ${renderInstBarsSvg(s.ib, STATE.spark_dates)}
+          </div>`;
         chartsHtml = `
           ${erBadges ? `<div style="margin:10px 0;display:flex;gap:6px;flex-wrap:wrap;">${erBadges}</div>` : ''}
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px;">
@@ -806,8 +917,8 @@
             </div>
           </div>
           <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-top:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:13px;">
-            <span>🏦 <strong>盤後外資</strong>：<span class="${(s.fl||0)>=0?'up':'dn'}">${(s.fl||0)>=0?'+':''}${(s.fl||0).toLocaleString()} 張</span></span>
-            <span>🛡️ <strong>盤後投信</strong>：<span class="${(s.tl||0)>=0?'up':'dn'}">${(s.tl||0)>=0?'+':''}${(s.tl||0).toLocaleString()} 張</span></span>
+            <span>🏦 <strong>最新單日外資</strong>：<span class="${(s.fl||0)>=0?'up':'dn'}">${(s.fl||0)>=0?'+':''}${(s.fl||0).toLocaleString()} 張</span></span>
+            <span>🛡️ <strong>最新單日投信</strong>：<span class="${(s.tl||0)>=0?'up':'dn'}">${(s.tl||0)>=0?'+':''}${(s.tl||0).toLocaleString()} 張</span></span>
             <span>💳 <strong>融資單日增減</strong>：<span class="${(s.md||0)>=0?'up':'dn'}">${(s.md||0)>=0?'+':''}${(s.md||0).toLocaleString()} 張</span></span>
             <span>👥 <strong>股東人數週變</strong>：${(w.dh||0)>=0?'+':''}${(w.dh||0).toLocaleString()} 人</span>
           </div>`;
@@ -860,6 +971,7 @@
           <div style="font-size:13px;font-weight:900;color:#93c5fd;margin-bottom:6px;">📈 近 20 交易日官方收盤走勢圖 <span style="font-size:11px;color:var(--muted);font-weight:500;">(免費開放｜TWSE/TPEx 官方每日收盤序列)</span></div>
           ${renderSparklineSvg(s.sp, s.m20, STATE.spark_dates)}
         </div>
+        ${instBarHtml}
         ${chartsHtml}
         ${aiSection}`;
     }
@@ -896,7 +1008,9 @@
 
     function renderEventsAndCb() {
       const meBox = document.getElementById('majorEventPanel');
+      const ipoBox = document.getElementById('ipoPublicPanel');
       const rbBox = document.getElementById('rebalancePanel');
+      const exBox = document.getElementById('exDivPanel');
       const cbBox = document.getElementById('cbPanel');
 
       // 1. 重大事件衝擊簿（純總經與受影響產業因果版 — 普通/VIP）
@@ -912,6 +1026,30 @@
             <div style="font-size:12px;color:#94a3b8;">📌 正向關聯產業：<strong style="color:#fda4af;">${e.bull_sectors}</strong> ｜ 逆風關聯產業：<strong style="color:#6ee7b7;">${e.bear_sectors}</strong></div>
           </div>`).join('') || '<div style="color:var(--muted);">目前無跨產業重磅警示事件。</div>';
         meBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📕 重大事件衝擊簿（總經與產業板塊因果整理）</span><span class="tier-tag t-basic">普通 / VIP 已解鎖</span></div></div>${meHtml}`;
+      }
+
+      // 1.5 去評價版：證交所官方新股公開申購日程與客觀市價差額試算表（普通 / VIP）
+      if (!STATE.perms.ipo_schedule) {
+        ipoBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🎟️ 官方新股公開申購日程 ＆ 客觀市價差額試算表 (${STATE.ipo_count||0}檔)</span><span class="tier-tag t-basic">普通 / VIP 解鎖</span></div></div><div style="position:relative;min-height:185px;">` +
+          lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP 解鎖項目', '證交所公開申購日程・承銷價 vs 收盤市價客觀差額表', '自動化彙整申購中、即將開放與待抽籤新股之申購截止日、抽籤日、撥券日及每張客觀價差金額試算。') + `</div>`;
+      } else {
+        const ipoRows = (STATE.ipo_public || []).map(x => {
+          const diff = x.profit_twd;
+          const pct = x.roi_pct;
+          const stColor = x.status === 'open' ? '#fb7185' : (x.status === 'upcoming' ? '#fbbf24' : '#94a3b8');
+          return `<tr onclick="selectStock('${x.code}')" style="cursor:pointer;">
+            <td><strong>${x.name} (${x.code})</strong> <span style="font-size:11px;color:var(--muted);">${x.market_type}</span></td>
+            <td style="color:${stColor};font-weight:800;">${x.status_text}</td>
+            <td>${x.sub_period || '--'}</td>
+            <td>抽籤 ${x.draw_date || '--'} ／ 撥券 ${x.allot_date || '--'}</td>
+            <td>${x.offer_price ?? '--'}${x.is_tentative ? '(暫)' : ''} vs <strong>${x.market_price ?? '--'}</strong></td>
+            <td class="${(diff||0)>=0?'up':'dn'}">${diff !== null && diff !== undefined ? `${diff>=0?'+':''}${Number(diff).toLocaleString()} 元 (${pct>=0?'+':''}${pct}%)` : '待定價/市價'}</td>
+            <td style="color:var(--muted);">${x.total_lots ? Number(x.total_lots).toLocaleString() + ' 張' : '--'}</td>
+          </tr>`;
+        }).join('');
+        ipoBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🎟️ 證交所官方新股公開申購日程 ＆ 客觀市價差額統計表</span><span class="tier-tag t-basic">普通 / VIP 已解鎖</span></div></div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">註：下表純依證交所公開申購公告之承銷價與當日收盤價試算申購單位（${(STATE.ipo_public?.[0]?.sub_shares)||1000}股）客觀差額，不含任何申購建議。</div>
+          <div style="overflow-x:auto;"><table><thead><tr><th>申購標的</th><th>目前階段</th><th>申購期間</th><th>抽籤 ／ 撥券日</th><th>承銷價 vs 收盤價</th><th>客觀價差試算</th><th>承銷總張數</th></tr></thead><tbody>${ipoRows}</tbody></table></div>`;
       }
 
       // 2. 官方已公告 ETF 換股
@@ -938,6 +1076,23 @@
           </div>`;
         }).join('') || '<div style="color:var(--muted);">目前無處於換股過渡期內之官方公告。</div>';
         rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 成分股定審異動（調倉過渡期內）</div></div>${rbs}`;
+      }
+
+      // 2.5 官方除權息預告表（證交所 TWT48U_ALL OpenAPI — 普通 / VIP / 股東）
+      if (!STATE.perms.rebalance_exdiv) {
+        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (${STATE.ex_div_count||0}筆)</span><span class="tier-tag t-basic">普通 / VIP / 股東</span></div></div><div style="position:relative;min-height:175px;">` +
+          lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP ／ 🏛️ 股東解鎖', '證交所官方除權除息預告表 (TWT48U_ALL)', '彙整近期官方已公告之上市除權息日期、現金股利與股票股利配發比率。') + `</div>`;
+      } else {
+        const exRows = (STATE.ex_dividends || []).slice(0, 35).map(x => `
+          <tr onclick="selectStock('${x.code}')" style="cursor:pointer;">
+            <td><strong>${x.ex_date || '--'}</strong></td>
+            <td><strong>${x.name} (${x.code})</strong></td>
+            <td><span style="padding:2px 7px;border-radius:4px;background:rgba(59,130,246,0.18);color:#93c5fd;font-size:11px;">除${x.type || '息'}</span></td>
+            <td style="color:#fde68a;font-weight:700;">${Number(x.cash_div || 0) > 0 ? Number(x.cash_div).toFixed(2) + ' 元' : '--'}</td>
+            <td>${Number(x.stock_div_ratio || 0) > 0 ? Number(x.stock_div_ratio).toFixed(2) + ' 股' : '--'}</td>
+          </tr>`).join('');
+        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (TWT48U_ALL OpenAPI)</span><span class="tier-tag t-basic">普通 / VIP / 股東已解鎖</span></div></div>
+          <div style="overflow-x:auto;max-height:360px;overflow-y:auto;"><table><thead><tr><th>除權息日期</th><th>股票名稱/代號</th><th>權/息別</th><th>現金股利(元/股)</th><th>無償配股(股/千股或比率)</th></tr></thead><tbody>${exRows || '<tr><td colspan="5" style="color:var(--muted);">近期無新增除權息預告紀錄</td></tr>'}</tbody></table></div>`;
       }
 
       // 3. VIP 專屬：CB 可轉債公開收盤條件排序表

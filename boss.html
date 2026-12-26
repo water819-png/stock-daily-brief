@@ -201,9 +201,10 @@
       <!-- 頂部全局大盤 KPI 戰情條 -->
       <div id="bossKpiStrip" class="kpi-strip"></div>
 
-      <!-- 7 大核心戰區分頁 -->
+      <!-- 8 大核心戰區分頁 -->
       <div class="tabs">
         <button class="tab active" onclick="swBossTab('pulse', this)">⚡ 早盤・王牌・警報・勝率</button>
+        <button class="tab" onclick="swBossTab('intraday', this)" style="border-color:rgba(56,189,248,0.45);color:#bae6fd;">📡 台股盤中即時榜 (權值50＋18族群)</button>
         <button class="tab" onclick="swBossTab('sector', this)">🔥 週月輪動 ＆ AI 14站全景</button>
         <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振・K線型態圖・背離</button>
         <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・巴菲特・營收・大戶</button>
@@ -213,6 +214,7 @@
       </div>
 
       <section id="bsec-pulse"></section>
+      <section id="bsec-intraday" style="display:none;"></section>
       <section id="bsec-sector" style="display:none;"></section>
       <section id="bsec-resonance" style="display:none;"></section>
       <section id="bsec-darkhorse" style="display:none;"></section>
@@ -222,9 +224,14 @@
     </main>
   </div>
 
-  <!-- 台股全武裝實戰診斷彈窗（含五段價格階梯 + 3大SVG圖 + AI歸因偵探） -->
+  <!-- 台股全武裝實戰診斷彈窗（含五段價格階梯 + 4大SVG圖 + AI歸因偵探） -->
   <div id="stockModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('show')">
     <div class="modal-box" id="stockModalBody"></div>
+  </div>
+
+  <!-- 3M 創高 / 破底完整名單彈窗 -->
+  <div id="b3mModal" class="modal-bg" onclick="if(event.target===this)this.classList.remove('show')">
+    <div class="modal-box" style="max-width:860px;" id="b3mModalBody"></div>
   </div>
 
   <!-- K線幾何型態大圖放大彈窗 -->
@@ -252,6 +259,9 @@
     let DH_TAB = 'hidden';
     let WHALE_TAB = 'top_w400';
     let CBAS_VIEW = 'top';
+    let B3M_TAB = 'high';
+    let LIVE_TW_DATA = null;
+    let TW50_SORT = 'chg_desc';
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -289,6 +299,7 @@
       document.getElementById('bossDateSub').textContent = `台股基準日 ${data.trade_date} ｜ 雲端戰情包更新 ${data.updated_at}`;
       renderKpiStrip();
       renderPulse();
+      renderIntradayShell();
       renderSectorAndAi();
       renderResonance();
       renderDarkHorse();
@@ -304,12 +315,13 @@
     }
 
     function swBossTab(id, btn) {
-      ['pulse','sector','resonance','darkhorse','etfcbas','ushq','members'].forEach(k => {
+      ['pulse','intraday','sector','resonance','darkhorse','etfcbas','ushq','members'].forEach(k => {
         document.getElementById('bsec-' + k).style.display = k === id ? 'block' : 'none';
       });
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (id === 'members') loadFirebaseMembers();
+      if (id === 'intraday' && !LIVE_TW_DATA) refreshTwIntraday();
     }
 
     function zoomChart(url, cap, ev) {
@@ -346,10 +358,10 @@
           <div class="kpi-val ${fIsUp?'up':'dn'}" style="font-size:15.5px;">外資 ${esc(inst.foreign || '--')}</div>
           <div class="kpi-sub">投信 ${esc(inst.trust || '--')} ｜ 自營 ${esc(inst.dealer || '--')}</div>
         </div>
-        <div class="kpi-box">
-          <div class="kpi-lbl">🌡️ 全市場 3M 創高 / 破底溫度</div>
+        <div class="kpi-box" onclick="open3mModal('high')" style="cursor:pointer;border-color:rgba(251,191,36,0.42);transition:0.15s;" onmouseover="this.style.borderColor='#fbbf24'" onmouseout="this.style.borderColor='rgba(251,191,36,0.42)'">
+          <div class="kpi-lbl" style="display:flex;justify-content:space-between;"><span>🌡️ 全市場 3M 創高 / 破底</span><span style="color:#fde68a;">🔍 點開名單</span></div>
           <div class="kpi-val"><span class="up">🔥 ${b3.high_3m || 0} 創高</span> / <span class="dn">🧊 ${b3.low_3m || 0} 破底</span></div>
-          <div class="kpi-sub">漲停 ${br.limit_up || 0} 家 / 跌停 ${br.limit_down || 0} 家（共 ${b3.total || 1805} 檔）</div>
+          <div class="kpi-sub">漲停 ${br.limit_up || 0} 家 / 跌停 ${br.limit_down || 0} 家（點此看明細）</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-lbl">🔒 處置出關 ＆ 注意股雷達</div>
@@ -452,6 +464,190 @@
       return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:126px;display:block;">${bars}</svg>`;
     }
 
+    function buildBossInstBarsSvg(ib, datesArr) {
+      if (!ib || ib.length < 3) return '<div style="color:var(--muted);font-size:11.5px;padding:18px 0;">尚無近 20 日法人逐日序列</div>';
+      const dates = (datesArr && datesArr.length === ib.length) ? datesArr : ib.map((_, i) => `D${i + 1}`);
+      const nets = ib.map(x => Number(x[0] || 0) + Number(x[1] || 0));
+      const sum5 = nets.slice(-5).reduce((a, b) => a + b, 0);
+      const sum20 = nets.reduce((a, b) => a + b, 0);
+      const maxAbs = Math.max(...nets.map(v => Math.abs(v)), 1);
+      const w = 340, h = 126, pL = 12, pR = 12, pT = 20, pB = 20;
+      const midY = pT + (h - pT - pB) / 2;
+      const halfH = (h - pT - pB) / 2 - 3;
+      const step = (w - pL - pR) / ib.length;
+      const bw = Math.max(4, step * 0.66);
+      const bars = nets.map((v, i) => {
+        const bh = Math.max(1.5, (Math.abs(v) / maxAbs) * halfH);
+        const x = pL + i * step + (step - bw) / 2;
+        const y = v >= 0 ? (midY - bh) : midY;
+        const col = v >= 0 ? '#fb7185' : '#34d399';
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="1.8" fill="${col}" />`;
+      }).join('');
+      return `
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:126px;display:block;">
+          <line x1="${pL}" y1="${midY}" x2="${w - pR}" y2="${midY}" stroke="rgba(148,163,184,0.35)" stroke-width="1" />
+          ${bars}
+          <text x="${pL}" y="12" fill="${sum5>=0?'#fb7185':'#34d399'}" font-size="9.2" font-weight="bold">5日 ${sum5>=0?'+':''}${sum5.toLocaleString()}張</text>
+          <text x="${w - pR}" y="12" fill="${sum20>=0?'#fb7185':'#34d399'}" font-size="9.2" font-weight="bold" text-anchor="end">20日 ${sum20>=0?'+':''}${sum20.toLocaleString()}張</text>
+          <text x="${pL}" y="${h - 4}" fill="#94a3b8" font-size="8.8">${esc(dates[0])}</text>
+          <text x="${w / 2}" y="${h - 4}" fill="#94a3b8" font-size="8.8" text-anchor="middle">${esc(dates[Math.floor((dates.length - 1) / 2)])}</text>
+          <text x="${w - pR}" y="${h - 4}" fill="#94a3b8" font-size="8.8" text-anchor="end">${esc(dates[dates.length - 1])}</text>
+        </svg>`;
+    }
+
+    /* ==================== 🌡️ 3M 創高 / 破底完整名單彈窗 ==================== */
+    function open3mModal(tab) {
+      if (tab) B3M_TAB = tab;
+      const b3 = BDATA.breadth_3m || {};
+      const hi = b3.high_list || [];
+      const lo = b3.low_list || [];
+      const list = B3M_TAB === 'high' ? hi : lo;
+      const rows = list.map((x, idx) => `
+        <tr class="click-row" onclick="document.getElementById('b3mModal').classList.remove('show');openBossStock('${esc(x.c)}')">
+          <td style="color:var(--muted);">#${idx + 1}</td>
+          <td><strong>${esc(x.n)} (${esc(x.c)})</strong></td>
+          <td>${esc(x.m)}・${esc(x.ind || '--')}</td>
+          <td style="color:#fbbf24;font-weight:800;">★${x.st || '--'} (${x.sc || '--'}分)</td>
+          <td class="${(x.chg||0)>=0?'up':'dn'}">$${x.p} (${(x.chg||0)>=0?'+':''}${x.chg}%)</td>
+          <td style="color:#fde68a;">${B3M_TAB === 'high' ? '突破前高 ' : '跌破前低 '}${x.key_p || '--'}</td>
+          <td>外 <span class="${(x.fl||0)>=0?'up':'dn'}">${(x.fl||0)>=0?'+':''}${(x.fl||0).toLocaleString()}</span> / 投 <span class="${(x.tl||0)>=0?'up':'dn'}">${(x.tl||0)>=0?'+':''}${(x.tl||0).toLocaleString()}</span></td>
+        </tr>`).join('');
+      document.getElementById('b3mModalBody').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:18px;font-weight:900;color:#fde68a;">🌡️ 全市場 3M 創高 ＆ 破底完整雷達 (${esc(b3.date || BDATA.trade_date)})</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">點擊任一個股直接切換開啟五段階梯＋4圖表實戰診股卡</div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="sub-btn ${B3M_TAB==='high'?'active':''}" onclick="open3mModal('high')">🔴 紅K創 3M 新高 (${hi.length}檔)</button>
+            <button class="sub-btn ${B3M_TAB==='low'?'active':''}" onclick="open3mModal('low')">🟢 黑K破 3M 新低 (${lo.length}檔)</button>
+            <button class="sub-btn" onclick="document.getElementById('b3mModal').classList.remove('show')">✕</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;max-height:68vh;overflow-y:auto;">
+          <table>
+            <thead><tr><th>#</th><th>股票 (代號)</th><th>市場・產業</th><th>總部評級</th><th>收盤 (單日%)</th><th>3M 關鍵頸線價</th><th>外資 / 投信(張)</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="7" style="color:var(--muted);">本日無符合名單</td></tr>'}</tbody>
+          </table>
+        </div>`;
+      document.getElementById('b3mModal').classList.add('show');
+    }
+
+    /* ==================== 📡 台股盤中即時榜 (0050 權值50大 + 18 概念族群) ==================== */
+    function renderIntradayShell() {
+      const box = document.getElementById('bsec-intraday');
+      if (!box) return;
+      if (!LIVE_TW_DATA) {
+        box.innerHTML = `
+          <div class="panel" style="text-align:center;padding:28px 16px;">
+            <div style="font-size:16px;font-weight:900;color:#bae6fd;margin-bottom:8px;">📡 台股盤中即時戰情（0050 前 50 大權值貢獻榜 ＆ 18 大概念族群即時資金流）</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">盤中隨時點擊一鍵平行抓取大盤指數、前 50 大權值股即時漲跌／拉抬壓盤點數與 18 大主流族群熱度</div>
+            <button class="btn-blue" onclick="refreshTwIntraday()">🔄 立即連線抓取台股即時報價</button>
+          </div>`;
+        return;
+      }
+      const d = LIVE_TW_DATA;
+      const tx = d.taiex || {};
+      const txUp = (tx.chg_pct || 0) >= 0;
+
+      // 18 大主流概念族群方塊
+      const thCards = (d.themes || []).map(th => `
+        <div class="item-card" style="cursor:default;border-color:${th.avg_chg>=1.5?'rgba(251,113,133,0.45)':(th.avg_chg<=-1.5?'rgba(52,211,153,0.4)':'var(--border-sub)')};">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:13px;">${esc(th.theme)}</strong>
+            <span class="${th.avg_chg>=0?'up':'dn'}" style="font-size:14px;">${th.avg_chg>=0?'+':''}${th.avg_chg}%</span>
+          </div>
+          <div style="font-size:10.5px;color:var(--muted);margin:3px 0 6px;">代表股成交合計 ${th.turnover_yi || 0} 億</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            ${(th.stocks || []).map(st => `<span class="tag" style="cursor:pointer;background:${st.chg_pct>=0?'rgba(220,38,38,0.2)':'rgba(16,185,129,0.18)'};border-color:${st.chg_pct>=0?'#fb7185':'#34d399'};color:#f8fafc;" onclick="openBossStock('${esc(st.code)}')">${esc(st.name)} ${st.chg_pct>=0?'+':''}${st.chg_pct}%</span>`).join('')}
+          </div>
+        </div>`).join('');
+
+      // 0050 前 50 大成分股排序
+      const list50 = [...(d.tw50 || [])];
+      if (TW50_SORT === 'chg_desc') list50.sort((a, b) => b.chg_pct - a.chg_pct);
+      else if (TW50_SORT === 'contrib_desc') list50.sort((a, b) => b.contrib_pts - a.contrib_pts);
+      else if (TW50_SORT === 'contrib_asc') list50.sort((a, b) => a.contrib_pts - b.contrib_pts);
+      else list50.sort((a, b) => a.weight_rank - b.weight_rank);
+
+      const posSum = d.tw50.filter(x => x.contrib_pts > 0).reduce((s, x) => s + x.contrib_pts, 0).toFixed(1);
+      const negSum = d.tw50.filter(x => x.contrib_pts < 0).reduce((s, x) => s + x.contrib_pts, 0).toFixed(1);
+
+      const rows50 = list50.map((x, idx) => `
+        <tr class="click-row" onclick="openBossStock('${esc(x.code)}')">
+          <td style="color:var(--muted);">#${idx + 1} <span style="font-size:10px;">(權#${x.weight_rank})</span></td>
+          <td><strong>${esc(x.name)} (${esc(x.code)})</strong></td>
+          <td style="font-weight:800;">$${x.price}</td>
+          <td class="${x.chg_pct>=0?'up':'dn'}">${x.chg_pct>=0?'+':''}${x.chg_pct}%</td>
+          <td class="${x.contrib_pts>=0?'up':'dn'}">${x.contrib_pts>=0?'+':''}${x.contrib_pts} 點</td>
+          <td>${x.turnover_yi > 0 ? x.turnover_yi + ' 億' : '--'}</td>
+          <td>${x.vol_lots > 0 ? x.vol_lots.toLocaleString() + ' 張' : '--'}</td>
+        </tr>`).join('');
+
+      box.innerHTML = `
+        <div class="panel" style="background:linear-gradient(135deg,#0f1f38,#0c1322);border-color:rgba(56,189,248,0.45);">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <div style="font-size:12px;color:#7dd3fc;font-weight:800;">📡 台股即時連線報價（更新時間：${esc(d.updated_at)}｜成功連線 ${d.live_hits} 檔）</div>
+              <div style="font-size:21px;font-weight:900;margin-top:3px;">加權指數：<span class="${txUp?'up':'dn'}">${Number(tx.price||0).toLocaleString()} (${tx.chg_pts>=0?'+':''}${tx.chg_pts} 點 / ${txUp?'+':''}${tx.chg_pct}%)</span></div>
+              <div style="font-size:12px;color:#cbd5e1;margin-top:3px;">0050 權值多方拉抬合計 <strong class="up">+${posSum} 點</strong> ｜ 空方壓盤合計 <strong class="dn">${negSum} 點</strong></div>
+            </div>
+            <button class="btn-blue" id="btnRefreshTwLive" onclick="refreshTwIntraday()">🔄 重新抓取盤中即時報價</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title"><span>🌊 18 大主流概念族群・即時資金流強弱排行</span><span style="font-size:11.5px;color:var(--muted);">點擊任一代表股直開全武裝診股卡</span></div>
+          <div class="grid">${thCards}</div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>👑 0050 前 50 大權值成分股・即時漲跌 ＆ 大盤點數貢獻全表（共 50 檔）</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sub-btn ${TW50_SORT==='chg_desc'?'active':''}" onclick="TW50_SORT='chg_desc';renderIntradayShell()">🔥 依漲幅排序</button>
+              <button class="sub-btn ${TW50_SORT==='contrib_desc'?'active':''}" onclick="TW50_SORT='contrib_desc';renderIntradayShell()">📈 依拉抬點數</button>
+              <button class="sub-btn ${TW50_SORT==='contrib_asc'?'active':''}" onclick="TW50_SORT='contrib_asc';renderIntradayShell()">📉 依壓盤點數</button>
+              <button class="sub-btn ${TW50_SORT==='weight'?'active':''}" onclick="TW50_SORT='weight';renderIntradayShell()">⚖️ 依 0050 權重</button>
+            </div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>排名 (0050權重)</th><th>權值股</th><th>即時價</th><th>即時漲跌幅</th><th>貢獻大盤點數</th><th>即時成交值</th><th>即時成交張數</th></tr></thead>
+              <tbody>${rows50}</tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    async function refreshTwIntraday() {
+      const btn = document.getElementById('btnRefreshTwLive');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ 即時連線抓取中...'; }
+      else {
+        const box = document.getElementById('bsec-intraday');
+        if (box) box.innerHTML = '<div class="panel" style="text-align:center;padding:30px;color:#7dd3fc;font-weight:800;">⏳ 正在平行連線抓取大盤、0050 前 50 大權值股與 18 大主流族群最新報價（約 1.8 秒）...</div>';
+      }
+      const { data } = await bossFetch({ action: 'live_tw_intraday' });
+      if (data && data.ok) {
+        LIVE_TW_DATA = data;
+      }
+      renderIntradayShell();
+    }
+
+    async function refreshModalLiveQuote(code) {
+      const sp = document.getElementById('modalLiveQuoteSpan');
+      if (sp) sp.textContent = '⏳ 抓取即時價...';
+      const { data } = await bossFetch({ action: 'live_tw_quote', code });
+      if (!data || !data.ok) {
+        if (sp) sp.textContent = '⚠️ 非盤中或暫無即時價';
+        return;
+      }
+      const isUp = (data.chgPct || 0) >= 0;
+      if (sp) {
+        sp.innerHTML = `<span class="${isUp?'up':'dn'}" style="font-weight:900;">⚡ 即時 $${data.price} (${isUp?'+':''}${data.chgPct}%)</span> <span style="color:#cbd5e1;">高 ${data.dayHigh||'--'} / 低 ${data.dayLow||'--'} ｜ 量 ${(data.volLots||0).toLocaleString()}張</span>`;
+      }
+    }
+
     /* ==================== 台股全武裝診股彈窗 + AI 歸因偵探 ==================== */
     async function openBossStock(code) {
       if (!code) return;
@@ -488,8 +684,14 @@
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:10px;margin:10px 0;">
-          <div style="font-size:26px;font-weight:900;" class="${isUp?'up':'dn'}">$${s.p} <span style="font-size:15px;">(${isUp?'+':''}${s.c}%)</span></div>
-          <button class="btn-blue" id="btnWhyMover" onclick="runBossWhyMover('${esc(data.code)}')">🕵️ AI 診斷「近期在漲／跌什麼？」</button>
+          <div>
+            <span style="font-size:26px;font-weight:900;" class="${isUp?'up':'dn'}">$${s.p} <span style="font-size:15px;">(${isUp?'+':''}${s.c}%)</span></span>
+            <span id="modalLiveQuoteSpan" style="font-size:12px;margin-left:8px;color:#93c5fd;"></span>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="sub-btn" style="border-color:#38bdf8;color:#bae6fd;" onclick="refreshModalLiveQuote('${esc(data.code)}')">⚡ 抓盤中即時價</button>
+            <button class="btn-blue" id="btnWhyMover" onclick="runBossWhyMover('${esc(data.code)}')">🕵️ AI 診斷「近期在漲／跌什麼？」</button>
+          </div>
         </div>
 
         ${paHtml}
@@ -525,11 +727,15 @@
           <div style="font-size:11.5px;color:#cbd5e1;margin-top:7px;">估值河流：便宜 <strong>${s.cp||'--'}</strong> ／ 合理 <strong>${s.fp||'--'}</strong> ／ 昂貴 <strong>${s.ep||'--'}</strong> （位階：${esc(s.vz || '--')}）</div>
         </div>
 
-        <!-- 3 大視覺化 SVG 圖表並排 -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:9px;margin-bottom:11px;">
+        <!-- 4 大視覺化 SVG 圖表並排 (2x2) -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:9px;margin-bottom:11px;">
           <div class="chart-card">
             <div style="font-size:11.5px;font-weight:800;color:#e2e8f0;margin-bottom:4px;">📈 近 20 日官方收盤走勢 (3M區間 ${hr.l3||'--'}~${hr.h3||'--'})</div>
             ${buildSparkSvg(s.sp, data.spark_dates || BDATA.spark_dates, ta.m20)}
+          </div>
+          <div class="chart-card">
+            <div style="font-size:11.5px;font-weight:800;color:#fda4af;margin-bottom:4px;">🏦 近 20 日外資＋投信逐日買賣超柱狀圖</div>
+            ${buildBossInstBarsSvg(s.ib, data.spark_dates || BDATA.spark_dates)}
           </div>
           <div class="chart-card">
             <div style="font-size:11.5px;font-weight:800;color:#fde68a;margin-bottom:4px;">🐋 TDCC 大戶持股 vs 股東人數剪刀口</div>

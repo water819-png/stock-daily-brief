@@ -3,6 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { analyzeStockWhyMoverData } = require("../lib/stock-why-mover");
 const { fetchLiveUsTwLinkageData } = require("../lib/us-tw-linkage");
+const { fetchLiveTwIntradayBoard, fetchSingleTwLiveQuote } = require("../lib/tw-intraday-live");
 const {
   isFirebaseConfigured,
   listMembers,
@@ -103,6 +104,7 @@ module.exports = async (req, res) => {
         stock: {
           ...base,
           sp: chartSrc.sp || [],
+          ib: chartSrc.ib || [],
           wh: chartSrc.wh || [],
           pa: chartSrc.pa || "",
           pb: chartSrc.pb || 0,
@@ -132,6 +134,19 @@ module.exports = async (req, res) => {
     if (action === "live_us_tw") {
       const live = await fetchLiveUsTwLinkageData();
       return res.status(200).json(live);
+    }
+
+    // 3.5 ⚡ 台股盤中即時榜（0050 前 50 大權值股點數貢獻 ＆ 18 大概念族群即時資金流 ＆ 單股即時價）
+    if (action === "live_tw_intraday") {
+      const board = await fetchLiveTwIntradayBoard(idx);
+      return res.status(200).json(board);
+    }
+    if (action === "live_tw_quote") {
+      const q = String(body.code || "").trim().toUpperCase();
+      const code = idx.stocks?.[q] ? q : (idx.name_to_code?.[body.code] || q);
+      const mStr = (idx.stocks?.[code] || {}).m || "";
+      const quote = await fetchSingleTwLiveQuote(code, mStr);
+      return res.status(200).json(quote);
     }
 
     // 4. 🔑 Firebase 會員名單與序號雲端管理台（僅限總裁密碼通過後執行）
