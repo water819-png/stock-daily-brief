@@ -215,6 +215,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({
         ok: true,
         trade_date: d.trade_date,
+        spark_dates: d.spark_dates || [],
         perms,
         stock: formatStockForTier(code, d.stocks[code], perms),
       });
@@ -262,6 +263,7 @@ module.exports = async (req, res) => {
         expires_at: auth.expires_at || "",
       },
       perms,
+      spark_dates: d.spark_dates || [],
       market: d.market,
       heatmaps: {
         d1: d.heatmaps?.d1 || { sectors: [] },

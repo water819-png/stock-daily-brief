@@ -427,17 +427,139 @@
         </div>`;
     }
 
-    // SVG 1：個股近 15 日官方收盤迷你走勢線 (免費開放)
-    function renderSparklineSvg(arr, isUp) {
-      if (!arr || arr.length < 2) return '<div style="color:var(--muted);font-size:11.5px;">歷史日數累積中</div>';
-      const min = Math.min(...arr), max = Math.max(...arr);
-      const span = max - min || 1;
-      const w = 260, h = 54;
-      const pts = arr.map((v, i) => `${Math.round((i / (arr.length - 1)) * (w - 12) + 6)},${Math.round(h - 8 - ((v - min) / span) * (h - 16))}`).join(' ');
-      const col = isUp ? '#fb7185' : '#34d399';
-      return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:54px;display:block;">
-        <polyline fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
-      </svg>`;
+    // SVG 1：個股近 20 交易日官方收盤專業走勢圖（Fugle / TradingView 風格：漸層面積＋格線＋高低點標註＋20MA虛線＋滑動十字查價）
+    let _CUR_SPARK = { arr: [], dates: [] };
+    function onSparkMove(ev, svgEl) {
+      const arr = _CUR_SPARK.arr;
+      if (!arr || arr.length < 2) return;
+      const rect = svgEl.getBoundingClientRect();
+      const clientX = (ev.touches && ev.touches[0]) ? ev.touches[0].clientX : ev.clientX;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left - rect.width * 0.04) / (rect.width * 0.86)));
+      const idx = Math.round(ratio * (arr.length - 1));
+      const val = arr[idx];
+      const prev = idx > 0 ? arr[idx - 1] : val;
+      const dPct = prev > 0 ? (((val - prev) / prev) * 100).toFixed(2) : '0.00';
+      const dt = (_CUR_SPARK.dates && _CUR_SPARK.dates[idx]) || `D-${arr.length - 1 - idx}`;
+      const vLine = svgEl.querySelector('#spHoverLine');
+      const vDot = svgEl.querySelector('#spHoverDot');
+      const xCoord = Number(svgEl.dataset['x' + idx] || 0);
+      const yCoord = Number(svgEl.dataset['y' + idx] || 0);
+      if (vLine && vDot && xCoord) {
+        vLine.setAttribute('x1', xCoord);
+        vLine.setAttribute('x2', xCoord);
+        vLine.style.display = 'block';
+        vDot.setAttribute('cx', xCoord);
+        vDot.setAttribute('cy', yCoord);
+        vDot.style.display = 'block';
+      }
+      const lbl = document.getElementById('spLiveReadout');
+      if (lbl) {
+        const sign = Number(dPct) >= 0 ? '+' : '';
+        const col = Number(dPct) >= 0 ? '#fb7185' : '#34d399';
+        lbl.innerHTML = `📅 <strong>${dt}</strong> 官方收盤：<strong style="color:#f8fafc;font-size:13.5px;">$${val}</strong> <span style="color:${col};font-weight:800;">(${ idx > 0 ? `單日 ${sign}${dPct}%` : '區間起點' })</span>`;
+      }
+    }
+    function onSparkLeave(svgEl) {
+      const vLine = svgEl.querySelector('#spHoverLine');
+      const vDot = svgEl.querySelector('#spHoverDot');
+      if (vLine) vLine.style.display = 'none';
+      if (vDot) vDot.style.display = 'none';
+      const lbl = document.getElementById('spLiveReadout');
+      if (lbl && lbl.dataset.defaultHtml) lbl.innerHTML = lbl.dataset.defaultHtml;
+    }
+
+    function renderSparklineSvg(arr, m20Val, datesArr) {
+      if (!arr || arr.length < 2) return '<div style="color:var(--muted);font-size:12px;padding:24px 0;">歷史收盤日數累積中</div>';
+      const dates = (datesArr && datesArr.length === arr.length) ? datesArr : arr.map((_, i) => `D${i + 1}`);
+      _CUR_SPARK = { arr, dates };
+
+      const first = arr[0], last = arr[arr.length - 1];
+      const ret20 = first > 0 ? (((last - first) / first) * 100).toFixed(2) : '0.00';
+      const trendUp = last >= first;
+      const stroke = trendUp ? '#fb7185' : '#34d399';
+      const gradTop = trendUp ? 'rgba(251, 113, 133, 0.34)' : 'rgba(52, 211, 153, 0.32)';
+      const badgeBg = trendUp ? 'rgba(244, 63, 94, 0.18)' : 'rgba(16, 185, 129, 0.18)';
+
+      let min = Math.min(...arr), max = Math.max(...arr);
+      const maxIdx = arr.indexOf(max), minIdx = arr.indexOf(min);
+      const padVal = (max - min) * 0.14 || (max * 0.02) || 1;
+      const yMin = min - padVal, yMax = max + padVal;
+      const span = (yMax - yMin) || 1;
+
+      const W = 720, H = 176, padL = 24, padR = 62, padT = 24, padB = 26;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const xAt = (i) => +(padL + (i / (arr.length - 1)) * plotW).toFixed(1);
+      const yAt = (v) => +(padT + plotH - ((v - yMin) / span) * plotH).toFixed(1);
+
+      const pts = arr.map((v, i) => `${xAt(i)},${yAt(v)}`);
+      const areaPts = `${xAt(0)},${padT + plotH} ${pts.join(' ')} ${xAt(arr.length - 1)},${padT + plotH}`;
+      const dataAttrs = arr.map((v, i) => `data-x${i}="${xAt(i)}" data-y${i}="${yAt(v)}"`).join(' ');
+
+      // 3 條水平價格格線
+      const mid = +((max + min) / 2).toFixed(2);
+      const grids = [max, mid, min].map(gv => {
+        const gy = yAt(gv);
+        return `<line x1="${padL}" y1="${gy}" x2="${W - padR}" y2="${gy}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="4,4" />
+                <text x="${W - padR + 7}" y="${gy + 3.5}" fill="#94a3b8" font-size="10.5" font-weight="600">$${gv}</text>`;
+      }).join('');
+
+      // 20MA 月線參考虛線（若落於視窗範圍內）
+      let maLine = '';
+      const m20 = Number(m20Val || 0);
+      if (m20 >= yMin && m20 <= yMax) {
+        const my = yAt(m20);
+        maLine = `<line x1="${padL}" y1="${my}" x2="${W - padR}" y2="${my}" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="5,4" opacity="0.8" />
+                  <text x="${padL + 4}" y="${my - 4}" fill="#fde68a" font-size="9.5" font-weight="bold">20MA $${m20}</text>`;
+      }
+
+      // X 軸日期刻度（取 5 個均勻節點）
+      const tickIdxs = [...new Set([0, Math.floor((arr.length - 1) * 0.25), Math.floor((arr.length - 1) * 0.5), Math.floor((arr.length - 1) * 0.75), arr.length - 1])];
+      const xTicks = tickIdxs.map(i => `<text x="${xAt(i)}" y="${H - 6}" fill="#94a3b8" font-size="10.5" text-anchor="${i === 0 ? 'start' : (i === arr.length - 1 ? 'end' : 'middle')}">${dates[i]}</text>`).join('');
+
+      // 區間最高／最低標註點
+      const hx = xAt(maxIdx), hy = yAt(max);
+      const lx = xAt(minIdx), ly = yAt(min);
+      const hiAnchor = maxIdx > arr.length * 0.75 ? 'end' : (maxIdx < arr.length * 0.2 ? 'start' : 'middle');
+      const loAnchor = minIdx > arr.length * 0.75 ? 'end' : (minIdx < arr.length * 0.2 ? 'start' : 'middle');
+      const hiPin = `<circle cx="${hx}" cy="${hy}" r="3.5" fill="#fde68a" /><text x="${hx}" y="${Math.max(12, hy - 7)}" fill="#fde68a" font-size="10.5" font-weight="bold" text-anchor="${hiAnchor}">▲ 最高 ${max}</text>`;
+      const loPin = min !== max ? `<circle cx="${lx}" cy="${ly}" r="3.5" fill="#93c5fd" /><text x="${lx}" y="${Math.min(padT + plotH + 11, ly + 13)}" fill="#93c5fd" font-size="10.5" font-weight="bold" text-anchor="${loAnchor}">▼ 最低 ${min}</text>` : '';
+
+      const endX = xAt(arr.length - 1), endY = yAt(last);
+      const dots = arr.map((v, i) => `<circle cx="${xAt(i)}" cy="${yAt(v)}" r="2.1" fill="${stroke}" opacity="0.65" />`).join('');
+      const defaultReadout = `區間 <strong>${dates[0]}</strong> ($${first}) ➔ <strong>${dates[dates.length - 1]}</strong> ($${last}) <span style="color:var(--muted);margin-left:6px;">💡 滑動圖表可查逐日收盤價</span>`;
+
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <div id="spLiveReadout" data-default-html="${defaultReadout.replace(/"/g, '&quot;')}" style="font-size:12px;color:#cbd5e1;">${defaultReadout}</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            ${m20 > 0 ? `<span style="font-size:11px;color:#fde68a;">┄ 20MA 月線 $${m20}</span>` : ''}
+            <span style="padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:900;background:${badgeBg};border:1px solid ${stroke};color:${stroke};">
+              近 ${arr.length} 日 ${trendUp ? '▲ +' : '▼ '}${ret20}%
+            </span>
+          </div>
+        </div>
+        <svg viewBox="0 0 ${W} ${H}" ${dataAttrs}
+             onmousemove="onSparkMove(event,this)" ontouchmove="onSparkMove(event,this)" onmouseleave="onSparkLeave(this)"
+             style="width:100%;height:176px;display:block;background:linear-gradient(180deg,rgba(7,12,24,0.82),rgba(11,19,36,0.55));border:1px solid rgba(148,163,184,0.14);border-radius:10px;cursor:crosshair;">
+          <defs>
+            <linearGradient id="spAreaGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${gradTop}" />
+              <stop offset="100%" stop-color="rgba(15,23,42,0.0)" />
+            </linearGradient>
+          </defs>
+          ${grids}
+          ${maLine}
+          <polygon points="${areaPts}" fill="url(#spAreaGrad)" />
+          <polyline fill="none" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${pts.join(' ')}" />
+          ${dots}
+          ${hiPin}
+          ${loPin}
+          <circle cx="${endX}" cy="${endY}" r="7" fill="${stroke}" opacity="0.22" />
+          <circle cx="${endX}" cy="${endY}" r="3.8" fill="${stroke}" stroke="#0f172a" stroke-width="1.5" />
+          <line id="spHoverLine" x1="0" y1="${padT}" x2="0" y2="${padT + plotH}" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="3,3" style="display:none;" />
+          <circle id="spHoverDot" cx="0" cy="0" r="4.8" fill="#ffffff" stroke="${stroke}" stroke-width="2.4" style="display:none;" />
+          ${xTicks}
+        </svg>`;
     }
 
     // SVG 2（VIP 招牌賣點）：🐋 TDCC 400張大戶持股% (紅實線) vs 總股東人數 (綠虛線) 多週剪刀口雙軸圖
@@ -717,25 +839,26 @@
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:14px;">
-          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;">
-            <div style="font-size:11.5px;color:var(--muted);">📈 近 15 交易日官方收盤走勢 (免費)</div>
-            ${renderSparklineSvg(s.sp, (s.c || 0) >= 0)}
-          </div>
-          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:14px;">
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
             <div style="font-size:11.5px;color:var(--muted);">📊 官方公告本益比 / 淨值比 / 殖利率 (免費)</div>
-            <div style="font-size:14.5px;font-weight:800;margin-top:8px;">PE ${s.pe || '--'} 倍 ｜ PB ${s.pb || '--'} ｜ 殖利率 ${s.yd || '--'}%</div>
-            <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">20MA：${s.m20 || '--'} ｜ 60MA：${s.m60 || '--'}</div>
+            <div style="font-size:15px;font-weight:800;margin-top:7px;">PE ${s.pe || '--'} 倍 ｜ PB ${s.pb || '--'} ｜ 殖利率 ${s.yd || '--'}%</div>
+            <div style="font-size:11.5px;color:var(--muted);margin-top:6px;">20MA 月線：${s.m20 || '--'} ｜ 60MA 季線：${s.m60 || '--'}</div>
           </div>
-          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px;">
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;">
             <div style="font-size:11.5px;color:var(--muted);">📏 近 3 個月收盤高低位置（純區間統計）</div>
-            <div class="range-bar" style="margin-top:12px;"><div class="range-fill" style="width:${pos3m}%;"></div></div>
+            <div class="range-bar" style="margin-top:11px;"><div class="range-fill" style="width:${pos3m}%;"></div></div>
             <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#cbd5e1;margin-top:6px;">
               <span>3M 低：${s.l3 || '--'}</span>
-              <span>區間位置 ${pos3m}%</span>
+              <span>目前位於區間 ${pos3m}%</span>
               <span>3M 高：${s.h3 || '--'}</span>
             </div>
           </div>
+        </div>
+
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px;">
+          <div style="font-size:13px;font-weight:900;color:#93c5fd;margin-bottom:6px;">📈 近 20 交易日官方收盤走勢圖 <span style="font-size:11px;color:var(--muted);font-weight:500;">(免費開放｜TWSE/TPEx 官方每日收盤序列)</span></div>
+          ${renderSparklineSvg(s.sp, s.m20, STATE.spark_dates)}
         </div>
         ${chartsHtml}
         ${aiSection}`;

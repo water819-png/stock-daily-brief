@@ -359,28 +359,48 @@
     }
 
     /* ==================== SVG 視覺圖表繪製器 ==================== */
-    function buildSparkSvg(arr, isUp) {
+    function buildSparkSvg(arr, datesArr, m20Val) {
       if (!arr || arr.length < 2) return '<div style="color:var(--muted);font-size:11.5px;padding:18px 0;">尚無近期連續收盤序列</div>';
-      const w = 310, h = 92, pad = 12;
+      const dates = (datesArr && datesArr.length === arr.length) ? datesArr : arr.map((_, i) => `D${i + 1}`);
+      const first = arr[0], last = arr[arr.length - 1];
+      const trendUp = last >= first;
+      const retPct = first > 0 ? (((last - first) / first) * 100).toFixed(1) : '0.0';
+      const w = 340, h = 126, pL = 12, pR = 46, pT = 18, pB = 20;
       const min = Math.min(...arr), max = Math.max(...arr);
-      const span = (max - min) || 1;
-      const pts = arr.map((v, i) => {
-        const x = pad + (i / (arr.length - 1)) * (w - pad * 2);
-        const y = h - pad - ((v - min) / span) * (h - pad * 2);
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      });
-      const stroke = isUp ? '#fb7185' : '#34d399';
-      const fill = isUp ? 'rgba(251,113,133,0.16)' : 'rgba(52,211,153,0.16)';
-      const area = `${pad},${h-pad} ` + pts.join(' ') + ` ${w-pad},${h-pad}`;
-      const lastPt = pts[pts.length - 1].split(',');
+      const maxIdx = arr.indexOf(max), minIdx = arr.indexOf(min);
+      const padV = (max - min) * 0.14 || (max * 0.02) || 1;
+      const yMin = min - padV, yMax = max + padV, span = (yMax - yMin) || 1;
+      const xAt = i => +(pL + (i / (arr.length - 1)) * (w - pL - pR)).toFixed(1);
+      const yAt = v => +(h - pB - ((v - yMin) / span) * (h - pT - pB)).toFixed(1);
+      const pts = arr.map((v, i) => `${xAt(i)},${yAt(v)}`);
+      const stroke = trendUp ? '#fb7185' : '#34d399';
+      const gradTop = trendUp ? 'rgba(251,113,133,0.32)' : 'rgba(52,211,153,0.30)';
+      const area = `${xAt(0)},${h - pB} ${pts.join(' ')} ${xAt(arr.length - 1)},${h - pB}`;
+      const mid = +((max + min) / 2).toFixed(2);
+      const grids = [max, mid, min].map(gv => `<line x1="${pL}" y1="${yAt(gv)}" x2="${w - pR}" y2="${yAt(gv)}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="3,3" /><text x="${w - pR + 4}" y="${yAt(gv) + 3}" fill="#94a3b8" font-size="8.8">$${gv}</text>`).join('');
+      const m20 = Number(m20Val || 0);
+      const maLine = (m20 >= yMin && m20 <= yMax) ? `<line x1="${pL}" y1="${yAt(m20)}" x2="${w - pR}" y2="${yAt(m20)}" stroke="#fbbf24" stroke-width="1.1" stroke-dasharray="4,3" opacity="0.8" />` : '';
       return `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:96px;display:block;">
-          <polygon points="${area}" fill="${fill}" />
+        <svg viewBox="0 0 ${w} ${h}" style="width:100%;height:126px;display:block;">
+          <defs>
+            <linearGradient id="bossSpGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="${gradTop}" />
+              <stop offset="100%" stop-color="rgba(8,14,28,0)" />
+            </linearGradient>
+          </defs>
+          ${grids}
+          ${maLine}
+          <polygon points="${area}" fill="url(#bossSpGrad)" />
           <polyline points="${pts.join(' ')}" fill="none" stroke="${stroke}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
-          <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3.6" fill="${stroke}" />
-          <text x="${pad}" y="11" fill="#94a3b8" font-size="9.5">高 ${max}</text>
-          <text x="${pad}" y="${h-2}" fill="#94a3b8" font-size="9.5">低 ${min}</text>
-          <text x="${w-pad}" y="11" fill="${stroke}" font-size="10" font-weight="bold" text-anchor="end">現價 ${arr[arr.length-1]}</text>
+          <circle cx="${xAt(maxIdx)}" cy="${yAt(max)}" r="2.8" fill="#fde68a" />
+          <circle cx="${xAt(minIdx)}" cy="${yAt(min)}" r="2.8" fill="#93c5fd" />
+          <circle cx="${xAt(arr.length - 1)}" cy="${yAt(last)}" r="5.5" fill="${stroke}" opacity="0.22" />
+          <circle cx="${xAt(arr.length - 1)}" cy="${yAt(last)}" r="3.2" fill="${stroke}" />
+          <text x="${pL}" y="11" fill="#cbd5e1" font-size="9">${esc(dates[0])}➔${esc(dates[dates.length - 1])}</text>
+          <text x="${w - pR}" y="11" fill="${stroke}" font-size="9.5" font-weight="bold" text-anchor="end">20日 ${trendUp ? '+' : ''}${retPct}%</text>
+          <text x="${pL}" y="${h - 4}" fill="#94a3b8" font-size="8.8">${esc(dates[0])}</text>
+          <text x="${xAt(Math.floor((arr.length - 1) / 2))}" y="${h - 4}" fill="#94a3b8" font-size="8.8" text-anchor="middle">${esc(dates[Math.floor((arr.length - 1) / 2)])}</text>
+          <text x="${w - pR}" y="${h - 4}" fill="#94a3b8" font-size="8.8" text-anchor="end">${esc(dates[dates.length - 1])}</text>
         </svg>`;
     }
 
@@ -508,8 +528,8 @@
         <!-- 3 大視覺化 SVG 圖表並排 -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:9px;margin-bottom:11px;">
           <div class="chart-card">
-            <div style="font-size:11.5px;font-weight:800;color:#e2e8f0;margin-bottom:4px;">📈 近 15 日收盤走勢 (3M區間 ${hr.l3||'--'}~${hr.h3||'--'})</div>
-            ${buildSparkSvg(s.sp, isUp)}
+            <div style="font-size:11.5px;font-weight:800;color:#e2e8f0;margin-bottom:4px;">📈 近 20 日官方收盤走勢 (3M區間 ${hr.l3||'--'}~${hr.h3||'--'})</div>
+            ${buildSparkSvg(s.sp, data.spark_dates || BDATA.spark_dates, ta.m20)}
           </div>
           <div class="chart-card">
             <div style="font-size:11.5px;font-weight:800;color:#fde68a;margin-bottom:4px;">🐋 TDCC 大戶持股 vs 股東人數剪刀口</div>

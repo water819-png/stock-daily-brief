@@ -55,11 +55,11 @@ function loadFullTwIndex() {
 
 function loadOgdlChartsMap() {
   const p = path.join(process.cwd(), "data", "ogdl_public_portal.json");
-  if (!fs.existsSync(p)) return {};
+  if (!fs.existsSync(p)) return { stocks: {}, spark_dates: [] };
   const st = fs.statSync(p);
   if (!_ogdlCache || st.mtimeMs !== _ogdlMtime) {
     const parsed = JSON.parse(fs.readFileSync(p, "utf-8"));
-    _ogdlCache = parsed.stocks || {};
+    _ogdlCache = { stocks: parsed.stocks || {}, spark_dates: parsed.spark_dates || [] };
     _ogdlMtime = st.mtimeMs;
   }
   return _ogdlCache;
@@ -93,10 +93,12 @@ module.exports = async (req, res) => {
         return res.status(200).json({ ok: false, error: `查無台股「${body.code || ""}」` });
       }
       const base = idx.stocks[code];
-      const chartSrc = loadOgdlChartsMap()[code] || {};
+      const ogdl = loadOgdlChartsMap();
+      const chartSrc = (ogdl.stocks || {})[code] || {};
       return res.status(200).json({
         ok: true,
         trade_date: idx.trade_date,
+        spark_dates: ogdl.spark_dates || [],
         code,
         stock: {
           ...base,
