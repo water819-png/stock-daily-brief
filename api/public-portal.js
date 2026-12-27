@@ -51,6 +51,7 @@ function getTierMatrix(role) {
     stock_deep_charts: role === "vip" || role === "partner",
     ai_fact_summary: role === "vip",
     cb_screener: role === "vip",
+    insider_sbl_public: role === "vip",
     watchlist_wall: role === "vip" || role === "partner",
   };
 }
@@ -94,6 +95,11 @@ function formatStockForTier(code, s, perms) {
     base.wh = s.wh || [];
     base.ib = s.ib || [];
     base.er = s.er || [];
+    base.sm = s.sm || 0;
+    base.mg_bal = s.mg_bal || 0;
+    base.sh_bal = s.sh_bal || 0;
+    base.otc_sbl = s.otc_sbl;
+    base.ins = s.ins || null;
   }
   return base;
 }
@@ -291,6 +297,10 @@ module.exports = async (req, res) => {
       ex_div_count: (d.ex_dividends || []).length,
       ipo_public: perms.ipo_schedule ? (d.ipo_public || []) : [],
       ipo_count: (d.ipo_public || []).length,
+      insider_transfers: perms.insider_sbl_public ? (d.insider_transfers || []) : [],
+      insider_transfer_count: (d.insider_transfers || []).length,
+      forced_covers: perms.insider_sbl_public ? (d.forced_covers || []) : [],
+      forced_cover_count: (d.forced_covers || []).length,
       cb_terms: perms.cb_screener ? (d.cb_terms || []) : [],
       cb_count: (d.cb_terms || []).length,
       search_index: searchList,

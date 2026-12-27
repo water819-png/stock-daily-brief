@@ -40,6 +40,7 @@ const {
 } = require("../lib/us-hq-bot");
 const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
 const { parseWhyMoverIntent, buildWhyMoverFlex } = require("../lib/stock-why-mover");
+const { getStockSblInsiderLines, buildSblSqueezeFlex, buildInsiderFlex } = require("../lib/sbl-insider-bot");
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -381,6 +382,9 @@ function buildStockFlex(code, s, live, tradeDate) {
       chipLines.push(`融資單日：${fmtSigned(s.md, "張")}${s.ma_tag ? ` (${s.ma_tag})` : ""}`);
     }
     if (s.etf) chipLines.push(`主動式 ETF 鎖碼：${s.etf} 檔核心持有`);
+    for (const extraLine of getStockSblInsiderLines(code)) {
+      chipLines.push(extraLine);
+    }
     bodyContents.push({
       type: "text",
       text: chipLines.join("\n"),
@@ -3685,6 +3689,11 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsMarketFlex(usIdx, quickReplyItems());
     } else if (["處置股", "處置", "關禁閉", "即將出關", "出關", "注意股"].some((k) => q.includes(k))) {
       msgObj = buildPunishAttentionFlex();
+    } else if (["軋空", "券資比", "借券", "還券", "當沖", "隔日沖", "強制回補"].some((k) => q.includes(k))) {
+      const sblTab = q.includes("借券") ? "sbl" : (q.includes("當沖") || q.includes("隔日沖") ? "daytrade" : "squeeze");
+      msgObj = buildSblSqueezeFlex(quickReplyItems(), sblTab);
+    } else if (["董監", "內部人", "申報轉讓", "大股東", "設質", "質押"].some((k) => q.includes(k))) {
+      msgObj = buildInsiderFlex(quickReplyItems());
     } else if (["龍頭警示", "異動警示", "指標警示", "龍頭異動"].some((k) => q.includes(k))) {
       msgObj = buildBellwetherAlertsFlex();
     } else if (["重大事件", "事件簿", "重磅", "重磅事件", "重大消息"].some((k) => q.includes(k))) {

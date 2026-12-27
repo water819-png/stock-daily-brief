@@ -255,12 +255,13 @@
       <div class="panel" id="punishPanel"></div>
     </section>
 
-    <!-- TAB 4: 重大事件因果 / 官方換股 / 新股公開申購 / 除權息 / CB -->
+    <!-- TAB 4: 重大事件因果 / 官方換股 / 新股公開申購 / 除權息 / 內部人申報與停券回補 / CB -->
     <section id="sec-events" style="display:none;">
       <div class="panel" id="majorEventPanel"></div>
       <div class="panel" id="ipoPublicPanel"></div>
       <div class="panel" id="rebalancePanel"></div>
       <div class="panel" id="exDivPanel"></div>
+      <div class="panel" id="insiderPublicPanel"></div>
       <div class="panel" id="cbPanel"></div>
     </section>
 
@@ -296,6 +297,7 @@
             <tr><td><strong>🏦 個股近 20 日外資＋投信逐日買賣超紅綠柱狀圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🐋 個股 TDCC 大戶持股% vs 股東人數「剪刀口折線圖」</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>💰 個股月營收三期柱狀圖（去年/上月/當月）＋累計YoY</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
+            <tr><td><strong>🏛️ 個股券資比・董監事持股設質比例 ＆ 內部人申報轉讓／停券回補表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🕵️ AI 個股近 30 日公開新聞＆籌碼事實 3 秒摘要</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>💎 全市場可轉債（CB）轉換價＆溢價率排序篩選表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>⭐ 個人 15 檔自選股一頁式大戶／營收／處置追蹤牆</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
@@ -755,7 +757,8 @@
         ['處置出關＆注意股', p.punish_detail],
         ['新股申購＆換股除權息', p.ipo_schedule || p.rebalance_exdiv],
         ['20日外資投信紅綠柱圖', p.stock_deep_charts],
-        ['大戶剪刀口＆月營收圖', p.stock_deep_charts],
+        ['大戶剪刀口＆董監券資比', p.stock_deep_charts],
+        ['內部人申報轉讓＆停券回補', p.insider_sbl_public],
         ['AI公開事實3秒摘要', p.ai_fact_summary],
         ['可轉債CB篩選表', p.cb_screener],
         ['15檔自選追蹤牆', p.watchlist_wall],
@@ -921,7 +924,12 @@
             <span>🛡️ <strong>最新單日投信</strong>：<span class="${(s.tl||0)>=0?'up':'dn'}">${(s.tl||0)>=0?'+':''}${(s.tl||0).toLocaleString()} 張</span></span>
             <span>💳 <strong>融資單日增減</strong>：<span class="${(s.md||0)>=0?'up':'dn'}">${(s.md||0)>=0?'+':''}${(s.md||0).toLocaleString()} 張</span></span>
             <span>👥 <strong>股東人數週變</strong>：${(w.dh||0)>=0?'+':''}${(w.dh||0).toLocaleString()} 人</span>
-          </div>`;
+          </div>
+          <div style="background:var(--card2);border:1px solid rgba(147,197,253,0.28);border-radius:10px;padding:12px 14px;margin-top:10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12.5px;">
+            <span>⚖️ <strong>官方券資比</strong>：<strong>${s.sm ?? 0}%</strong> <span style="color:var(--muted);">(融券 ${(s.sh_bal||0).toLocaleString()} 張 / 融資 ${(s.mg_bal||0).toLocaleString()} 張${s.otc_sbl !== undefined && s.otc_sbl !== null ? ` ｜ 櫃買借券餘額 ${Number(s.otc_sbl).toLocaleString()} 張` : ''})</span></span>
+            ${s.ins ? `<span>🏛️ <strong>董監事持股 (${s.ins.ym||''})</strong>：<strong>${s.ins.hp ?? '--'}%</strong> <span style="color:var(--muted);">(較選任時 ${(s.ins.dl||0)>=0?'+':''}${(s.ins.dl||0).toLocaleString()} 張)</span> ｜ <strong>董監設質比</strong>：<strong>${s.ins.pp ?? 0}%</strong></span>` : ''}
+          </div>
+          ${(s.ins && (s.ins.tr || []).length) ? `<div style="background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.38);border-radius:8px;padding:8px 12px;margin-top:8px;font-size:12px;color:#fef3c7;">📢 <strong>近期官方內部人持股轉讓事前申報紀錄</strong>：${s.ins.tr.map(t => `[${t.date}] ${t.role} ${t.person} 申報轉讓 ${t.lots} 張（方式：${t.method}｜有效期間 ${t.period || '--'}）`).join('；')}</div>` : ''}`;
       }
 
       // VIP 專屬：AI 公開新聞與籌碼事實 3 秒摘要區塊
@@ -1011,6 +1019,7 @@
       const ipoBox = document.getElementById('ipoPublicPanel');
       const rbBox = document.getElementById('rebalancePanel');
       const exBox = document.getElementById('exDivPanel');
+      const insPubBox = document.getElementById('insiderPublicPanel');
       const cbBox = document.getElementById('cbPanel');
 
       // 1. 重大事件衝擊簿（純總經與受影響產業因果版 — 普通/VIP）
@@ -1093,6 +1102,35 @@
           </tr>`).join('');
         exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (TWT48U_ALL OpenAPI)</span><span class="tier-tag t-basic">普通 / VIP / 股東已解鎖</span></div></div>
           <div style="overflow-x:auto;max-height:360px;overflow-y:auto;"><table><thead><tr><th>除權息日期</th><th>股票名稱/代號</th><th>權/息別</th><th>現金股利(元/股)</th><th>無償配股(股/千股或比率)</th></tr></thead><tbody>${exRows || '<tr><td colspan="5" style="color:var(--muted);">近期無新增除權息預告紀錄</td></tr>'}</tbody></table></div>`;
+      }
+
+      // 2.8 VIP 專屬：公開資訊觀測站內部人持股轉讓事前申報 ＆ 停資停券強制回補預告表（100% OpenAPI 事實陳述）
+      if (!STATE.perms.insider_sbl_public) {
+        insPubBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🏛️ 官方內部人持股轉讓事前申報 (${STATE.insider_transfer_count||0}筆) ＆ 停券回補預告 (${STATE.forced_cover_count||0}檔)</span><span class="tier-tag t-vip">VIP 專屬</span></div></div><div style="position:relative;min-height:185px;">` +
+          lockChartPreviewHtml('👑 VIP 會員專屬解鎖', '公開資訊觀測站・董監大股東事前申報轉讓 ＆ 停資停券強制回補日程', '自動化彙整上市櫃內部人每日事前申報轉讓股數、方式與有效期間，以及官方公告之停資停券日程。') + `</div>`;
+      } else {
+        const trRows = (STATE.insider_transfers || []).map(x => `
+          <tr onclick="selectStock('${x.c}')" style="cursor:pointer;">
+            <td>${x.date || '--'}</td>
+            <td><strong>${x.n} (${x.c})</strong></td>
+            <td>${x.role || '--'} — ${x.person || '--'}</td>
+            <td><strong>${Number(x.lots || 0).toLocaleString()} 張</strong></td>
+            <td>${x.method || '--'}</td>
+            <td style="color:var(--muted);">${x.period || '--'}</td>
+          </tr>`).join('');
+        const fcRows = (STATE.forced_covers || []).slice(0, 20).map(x => `
+          <tr onclick="selectStock('${x.c}')" style="cursor:pointer;">
+            <td><strong>${x.n} (${x.c})</strong></td>
+            <td>${x.m}</td>
+            <td>${x.start || '--'} ~ ${x.end || '--'}</td>
+            <td>${x.reason || '--'}</td>
+            <td>${Number(x.sh_lots || 0).toLocaleString()} 張</td>
+          </tr>`).join('');
+        insPubBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🏛️ 公開資訊觀測站・內部人持股轉讓事前申報 ＆ 停資停券日程表</span><span class="tier-tag t-vip">VIP 已解鎖</span></div></div>
+          <h4 style="margin:4px 0 8px;color:#fde68a;font-size:13px;">📢 近 60 日內部人持股轉讓事前申報紀錄 (t187ap12 OpenAPI)</h4>
+          <div style="overflow-x:auto;margin-bottom:14px;"><table><thead><tr><th>申報日期</th><th>公司名稱/代號</th><th>申報人身分 / 姓名</th><th>預定轉讓張數</th><th>轉讓方式</th><th>有效轉讓期間</th></tr></thead><tbody>${trRows || '<tr><td colspan="6" style="color:var(--muted);">近期無新增申報紀錄</td></tr>'}</tbody></table></div>
+          <h4 style="margin:8px 0 8px;color:#93c5fd;font-size:13px;">📅 停資停券預告日程表 (BFI84U OpenAPI)</h4>
+          <div style="overflow-x:auto;max-height:260px;overflow-y:auto;"><table><thead><tr><th>股票名稱/代號</th><th>市場</th><th>停資停券期間</th><th>官方公告原因</th><th>目前融券餘額</th></tr></thead><tbody>${fcRows || '<tr><td colspan="5" style="color:var(--muted);">近期無停資停券預告</td></tr>'}</tbody></table></div>`;
       }
 
       // 3. VIP 專屬：CB 可轉債公開收盤條件排序表

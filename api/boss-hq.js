@@ -33,6 +33,19 @@ let _idxCache = null;
 let _idxMtime = 0;
 let _ogdlCache = null;
 let _ogdlMtime = 0;
+let _sblBossCache = null;
+let _sblBossMtime = 0;
+
+function loadSblBossMap() {
+  const p = path.join(process.cwd(), "data", "sbl_daytrade_boss.json");
+  if (!fs.existsSync(p)) return {};
+  const st = fs.statSync(p);
+  if (!_sblBossCache || st.mtimeMs !== _sblBossMtime) {
+    _sblBossCache = JSON.parse(fs.readFileSync(p, "utf-8")).by_code || {};
+    _sblBossMtime = st.mtimeMs;
+  }
+  return _sblBossCache;
+}
 
 function loadBossBundle() {
   const p = path.join(__dirname, "_boss_data.json");
@@ -96,6 +109,7 @@ module.exports = async (req, res) => {
       const base = idx.stocks[code];
       const ogdl = loadOgdlChartsMap();
       const chartSrc = (ogdl.stocks || {})[code] || {};
+      const sblBoss = loadSblBossMap()[code] || {};
       return res.status(200).json({
         ok: true,
         trade_date: idx.trade_date,
@@ -115,6 +129,13 @@ module.exports = async (req, res) => {
           cum_yi: chartSrc.cum_yi || 0,
           cum_yoy: chartSrc.cum_yoy || 0,
           mom: chartSrc.mom || 0,
+          sm_ratio: sblBoss.sm ?? chartSrc.sm ?? 0,
+          mg_bal: chartSrc.mg_bal || 0,
+          sh_bal: chartSrc.sh_bal || 0,
+          sbl_bal: sblBoss.sb ?? chartSrc.otc_sbl ?? 0,
+          sbl_diff: sblBoss.sd ?? 0,
+          dt_pct: sblBoss.dt ?? 0,
+          ins: chartSrc.ins || null,
         },
       });
     }

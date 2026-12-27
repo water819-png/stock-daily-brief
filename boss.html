@@ -207,7 +207,7 @@
         <button class="tab" onclick="swBossTab('intraday', this)" style="border-color:rgba(56,189,248,0.45);color:#bae6fd;">📡 台股盤中即時榜 (權值50＋18族群)</button>
         <button class="tab" onclick="swBossTab('sector', this)">🔥 週月輪動 ＆ AI 14站全景</button>
         <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振・K線型態圖・背離</button>
-        <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・巴菲特・營收・大戶</button>
+        <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・軋空借券・董監・大戶</button>
         <button class="tab" onclick="swBossTab('etfcbas', this)">🏦 主動ETF・吃豆腐・抽籤・CBAS</button>
         <button class="tab" onclick="swBossTab('ushq', this)">🗽 美股HQ・雙雄PK・夜盤連動</button>
         <button class="tab" onclick="swBossTab('members', this)">🔑 會員序號 ＆ 權限管理台</button>
@@ -258,6 +258,7 @@
     let FAST_TAB = 'kd_bull';
     let DH_TAB = 'hidden';
     let WHALE_TAB = 'top_w400';
+    let SBL_INS_TAB = 'squeeze';
     let CBAS_VIEW = 'top';
     let B3M_TAB = 'high';
     let LIVE_TW_DATA = null;
@@ -751,6 +752,8 @@
         <div style="background:var(--card2);border:1px solid var(--border-sub);border-radius:10px;padding:11px 13px;font-size:12.5px;line-height:1.75;">
           <div>📊 <strong>基本面估值</strong>：PE <strong>${s.pe || '--'}</strong> ｜ PB <strong>${s.pb || '--'}</strong> ｜ 殖利率 <strong>${s.yd || '--'}%</strong> ｜ 累計營收 YoY <strong>${(s.cum_yoy||0)>=0?'+':''}${s.cum_yoy ?? '--'}%</strong> ｜ 距3M高 <strong>${hr.dd3 ?? '--'}%</strong></div>
           <div>🏦 <strong>三大法人與融資</strong>：外資 <strong>${(s.fl||0).toLocaleString()}</strong> 張 ｜ 投信 <strong>${(s.tl||0).toLocaleString()}</strong> 張 ｜ 融資增減 <strong>${s.md ?? '--'}</strong> 張 （${esc(s.ct || '')}）</div>
+          <div>🩸 <strong>借券軋空與當沖</strong>：券資比 <strong class="${(s.sm_ratio||0)>=20?'up':''}">${s.sm_ratio ?? 0}%</strong> (券${(s.sh_bal||0).toLocaleString()} / 資${(s.mg_bal||0).toLocaleString()}張) ｜ 借券空單餘額 <strong>${(s.sbl_bal||0).toLocaleString()}張</strong> (單日 <span class="${(s.sbl_diff||0)>0?'dn':'up'}">${(s.sbl_diff||0)>0?'+':''}${(s.sbl_diff||0).toLocaleString()}張</span>) ｜ 當沖比 <strong style="color:${(s.dt_pct||0)>=55?'#fbbf24':'#e2e8f0'};">${s.dt_pct ?? 0}%${(s.dt_pct||0)>=55?' ⚡隔日沖熱':''}</strong></div>
+          ${s.ins ? `<div>🏛️ <strong>董監內部人 (${esc(s.ins.ym||'')})</strong>：董監持股 <strong>${s.ins.hp ?? '--'}%</strong> (較選任時 <span class="${(s.ins.dl||0)>=0?'up':'dn'}">${(s.ins.dl||0)>=0?'+':''}${(s.ins.dl||0).toLocaleString()}張</span>) ｜ 設質比 <strong style="color:${(s.ins.pp||0)>=50?'#fb7185':'#cbd5e1'};">${s.ins.pp ?? 0}%</strong> ${(s.ins.tr||[]).map(t=>`<span class="tag" style="background:rgba(220,38,38,0.25);border-color:#f87171;color:#fecaca;">🚨 ${esc(t.date)} ${esc(t.role)}${esc(t.person)} 申報轉讓 ${t.lots}張(${esc(t.method)})</span>`).join('')}</div>` : ''}
           <div>🐋 <strong>最新集保 (${esc(w.d||'')})</strong>：400張大戶 <strong>${w.w4 ?? '--'}%</strong> (${(w.d4||0)>=0?'+':''}${w.d4 ?? 0}%) ｜ 千張大戶 <strong>${w.w10 ?? '--'}%</strong> ｜ 股東週變動 <strong>${(w.dh||0)>=0?'+':''}${w.dh ?? 0}人</strong> （${esc(w.v || '')}）</div>
           <div>📐 <strong>均線與關鍵K</strong>：${esc(ta.tr || '')} ｜ ${esc(ta.kc || '')}</div>
           <div>⚡ <strong>K棒能量判讀</strong>：${esc(ta.kp || '')}</div>
@@ -1185,9 +1188,10 @@
         </div>`;
     }
 
-    /* ==================== TAB 4: 黑馬2.0・巴菲特・營收・大戶 ==================== */
+    /* ==================== TAB 4: 黑馬2.0・借券軋空・董監・大戶 ==================== */
     function setDhTab(t) { DH_TAB = t; renderDarkHorse(); }
     function setWhaleTab(t) { WHALE_TAB = t; renderDarkHorse(); }
+    function setSblInsTab(t) { SBL_INS_TAB = t; renderDarkHorse(); }
 
     function renderDarkHorse() {
       const dh = BDATA.dark_horse || {};
@@ -1198,6 +1202,54 @@
           <div style="font-size:11px;color:#93c5fd;margin:3px 0;">${esc(x.cycle_badge || x.industry || '')}</div>
           <div>${(x.proofs||[]).slice(0,3).map(p=>`<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">• ${esc(p)}</div>`).join('')}</div>
         </div>`).join('');
+
+      // 🩸 外資借券軋空・當沖比 ＆ 🏛️ 董監事內部人雷達
+      const sblR = BDATA.sbl_radar || {};
+      const insR = BDATA.insider_radar || {};
+      let siBody = '';
+      if (SBL_INS_TAB === 'squeeze') {
+        siBody = `<div class="grid">` + ((sblR.squeeze_leaders || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span class="${(x.chg||0)>=0?'up':'dn'}">$${x.p} (${(x.chg||0)>=0?'+':''}${x.chg}%)</span></div>
+            <div style="font-size:11.5px;color:#fda4af;margin-top:4px;font-weight:800;">券資比 ${x.sm_ratio}% ｜ 借券當日 ${x.sbl_diff>0?'+':''}${(x.sbl_diff||0).toLocaleString()} 張</div>
+            <div style="margin-top:4px;">${(x.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+          </div>`).join('') || '<div style="color:var(--muted);">本日無符合軋空點火條件標的</div>') + `</div>`;
+      } else if (SBL_INS_TAB === 'sbl_short') {
+        siBody = `<div class="grid">` + ((sblR.sbl_short_warnings || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span class="dn">借券賣超 +${(x.sbl_diff||0).toLocaleString()}張</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">累積借券總空單 <strong>${(x.sbl_bal||0).toLocaleString()} 張</strong> ｜ 外資現貨 ${(x.fl||0)>=0?'+':''}${(x.fl||0).toLocaleString()} 張</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">收盤 $${x.p} (${(x.chg||0)>=0?'+':''}${x.chg}%) ｜ 當沖比 ${x.dt_pct}%</div>
+          </div>`).join('') || '<div style="color:var(--muted);">本日無異常借券大舉偷空標的</div>') + `</div>`;
+      } else if (SBL_INS_TAB === 'daytrade') {
+        siBody = `<div class="grid">` + ((sblR.daytrade_overheat || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span style="color:#fbbf24;font-weight:900;">當沖比 ${x.dt_pct}%</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">當沖 ${(x.dt_lots||0).toLocaleString()} 張 ｜ 總成交 ${x.amt_yi} 億</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">收盤 $${x.p} (${(x.chg||0)>=0?'+':''}${x.chg}%) ｜ 券資比 ${x.sm_ratio}%</div>
+          </div>`).join('') || '<div style="color:var(--muted);">本日無當沖過熱標的</div>') + `</div>`;
+      } else if (SBL_INS_TAB === 'transfer') {
+        siBody = `<div class="grid">` + ((insR.recent_transfers || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span class="up">${x.lots} 張 (${esc(x.method)})</span></div>
+            <div style="font-size:11.5px;color:#fde68a;margin-top:4px;">[${esc(x.date)}] ${esc(x.role)} — ${esc(x.person)}</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:2px;">申報前持股 ${(x.cur_hold_lots||0).toLocaleString()} 張 ｜ 有效期間 ${esc(x.period||'--')}</div>
+          </div>`).join('') || '<div style="color:var(--muted);">近 60 日尚無內部人申報轉讓紀錄</div>') + `</div>`;
+      } else if (SBL_INS_TAB === 'accum') {
+        siBody = `<div class="grid">` + ((insR.insider_accum_top || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span style="color:#6ee7b7;font-weight:900;">董監持股 ${x.hold_pct ?? '--'}%</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">較選任時 <strong class="up">+${(x.diff_lots||0).toLocaleString()} 張 (+${x.diff_pct}%)</strong></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">設質比 ${x.pledge_pct}% ｜ 現價 $${x.p||'--'}</div>
+          </div>`).join('') || '<div style="color:var(--muted);">尚無董監增持統計</div>') + `</div>`;
+      } else {
+        siBody = `<div class="grid">` + ((insR.high_pledge_warnings || []).map((x, i) => `
+          <div class="item-card" onclick="openBossStock('${esc(x.c)}')">
+            <div style="display:flex;justify-content:space-between;"><strong>#${i+1} ${esc(x.n)} (${esc(x.c)})</strong><span class="up">設質比 ${x.pledge_pct}%</span></div>
+            <div style="font-size:11.5px;color:#cbd5e1;margin-top:4px;">設質 ${(x.pledge_lots||0).toLocaleString()} 張 ／ 董監總持股 ${(x.cur_lots||0).toLocaleString()} 張</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px;">現價 $${x.p||'--'} (${(x.chg||0)>=0?'+':''}${x.chg||0}%)</div>
+          </div>`).join('') || '<div style="color:var(--muted);">無高設質公司</div>') + `</div>`;
+      }
 
       const revCards = (BDATA.revenue_gems || []).slice(0, 12).map((x, i) => `
         <div class="item-card" onclick="openBossStock('${esc(x.code)}')">
@@ -1223,6 +1275,20 @@
         </div>`).join('');
 
       document.getElementById('bsec-darkhorse').innerHTML = `
+        <div class="panel">
+          <div class="p-title">
+            <span>🩸 外資借券軋空・當沖比 ＆ 🏛️ 董監事內部人雷達 (${esc(sblR.trade_date||'')}｜董監期別 ${esc(insR.data_ym||'')})</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+              <button class="sub-btn ${SBL_INS_TAB==='squeeze'?'active':''}" onclick="setSblInsTab('squeeze')">🚀 軋空點火 (${(sblR.squeeze_leaders||[]).length})</button>
+              <button class="sub-btn ${SBL_INS_TAB==='sbl_short'?'active':''}" onclick="setSblInsTab('sbl_short')">🩸 外資借券偷空 (${(sblR.sbl_short_warnings||[]).length})</button>
+              <button class="sub-btn ${SBL_INS_TAB==='daytrade'?'active':''}" onclick="setSblInsTab('daytrade')">⚡ 當沖過熱>55% (${(sblR.daytrade_overheat||[]).length})</button>
+              <button class="sub-btn ${SBL_INS_TAB==='transfer'?'active':''}" onclick="setSblInsTab('transfer')">🚨 內部人申報轉讓 (${(insR.recent_transfers||[]).length})</button>
+              <button class="sub-btn ${SBL_INS_TAB==='accum'?'active':''}" onclick="setSblInsTab('accum')">🛡️ 董監增持榜</button>
+              <button class="sub-btn ${SBL_INS_TAB==='pledge'?'active':''}" onclick="setSblInsTab('pledge')">💣 高設質>50%</button>
+            </div>
+          </div>
+          ${siBody}
+        </div>
         <div class="panel">
           <div class="p-title">
             <span>🦄 黑馬雷達 2.0（週五週更制｜基準日 ${esc(dh.date || '--')}）</span>
