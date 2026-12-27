@@ -34,6 +34,9 @@ const {
   buildUsSqueezeFlex,
   buildUsPatternRadarFlex,
   buildUsPkFlex,
+  buildUsResonanceFlex,
+  buildUsSympathyFlex,
+  buildUsWinrateFlex,
 } = require("../lib/us-hq-bot");
 const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
 const { parseWhyMoverIntent, buildWhyMoverFlex } = require("../lib/stock-why-mover");
@@ -3509,6 +3512,9 @@ function buildCommandOverviewFlex(idx) {
         { label: "👤 SEC 內部人動向", hint: "美股內部人 / SEC", cmd: "美股內部人", desc: "SEC Form 4 高管異常買賣與 10b5-1 例行排程警訊" },
         { label: "🎯 美股選擇權軋空", hint: "美股軋空", cmd: "美股軋空", desc: "VIX／Put-Call 恐慌溫度計與高空單軋空監控名單" },
         { label: "📐 美股 AI 形態圖卡", hint: "美股形態 / 美股K線", cmd: "美股形態", desc: "80 檔核心美股 W底／200MA破底翻／50MA帶量突破畫線 K 線圖" },
+        { label: "🎯 美股多維共振", hint: "美股共振", cmd: "美股共振", desc: "同時命中黃金擊球×黑馬2.0×形態×放量之精華 3～8 檔" },
+        { label: "⚡ 美股劇震台股連動", hint: "美股異動", cmd: "美股異動", desc: "昨夜暴漲暴跌美股龍頭＋點擊直開台股供應鏈夥伴" },
+        { label: "🏆 美股勝率記分板", hint: "美股勝率", cmd: "美股勝率", desc: "四大美股策略 5/10/20 日真實歷史勝率與報酬追蹤" },
         { label: "⚖️ 美股雙雄 PK 對決", hint: "NVDA vs AVGO", cmd: "NVDA vs AVGO", desc: "同賽道二選一／換股並排對比估值、回檔、PEG、目標空間" },
         { label: "🔍 美股核心 80 檔診股", hint: "輸入 NVDA / TSLA", cmd: "NVDA", desc: "Yahoo 即時價＋3D估值＋訴訟/Form4＋一鍵跳查台股夥伴" },
       ]
@@ -3667,6 +3673,12 @@ module.exports = async function handler(req, res) {
       msgObj = buildUsInsidersFlex(usIdx, quickReplyItems());
     } else if (usIdx && ["美股形態", "美股型態", "美股K線"].some((k) => qUpper.includes(k))) {
       msgObj = buildUsPatternRadarFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股共振"].some((k) => q.includes(k))) {
+      msgObj = buildUsResonanceFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股異動", "美股劇震", "美股連動"].some((k) => q.includes(k))) {
+      msgObj = buildUsSympathyFlex(usIdx, quickReplyItems());
+    } else if (usIdx && ["美股勝率", "美股戰績", "美股記分板"].some((k) => q.includes(k))) {
+      msgObj = buildUsWinrateFlex(usIdx, quickReplyItems());
     } else if (usIdx && ["美股軋空", "軋空"].some((k) => q.includes(k))) {
       msgObj = buildUsSqueezeFlex(usIdx, quickReplyItems());
     } else if (usIdx && (["美股大盤", "美股盤勢", "美股戰情"].some((k) => q.includes(k)) || q === "美股")) {
