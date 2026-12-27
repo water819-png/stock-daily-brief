@@ -1,5 +1,27 @@
 {
-  "updated_at": "",
-  "runs": {},
-  "history": []
+  "updated_at": "2026-12-28 07:16:13",
+  "runs": {
+    "2026-12-28_morning": {
+      "date": "2026-12-28",
+      "mode": "morning",
+      "completed": true,
+      "trigger": "boss_mobile_remote",
+      "finished_at": "2026-12-28 07:16:13",
+      "elapsed_sec": 363.0,
+      "tw_email_sent": true,
+      "us_email_sent": true
+    }
+  },
+  "history": [
+    {
+      "date": "2026-12-28",
+      "mode": "morning",
+      "completed": true,
+      "trigger": "boss_mobile_remote",
+      "finished_at": "2026-12-28 07:16:13",
+      "elapsed_sec": 363.0,
+      "tw_email_sent": true,
+      "us_email_sent": true
+    }
+  ]
 }
