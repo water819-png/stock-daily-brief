@@ -202,12 +202,13 @@
       <div id="cloudRemoteBar" style="background:linear-gradient(90deg,rgba(15,23,42,0.95),rgba(30,58,138,0.45));border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-size:12.5px;font-weight:900;color:#bae6fd;">☁️ 零開機雲端自動排程</span>
-          <span style="font-size:11px;color:#94a3b8;">（筆電關機照常運作：早報 06:45 / 盤後 16:55 雙重競速點火＋寄信）</span>
+          <span style="font-size:11px;color:#94a3b8;">（早報 06:45 / 盤後 16:55 / 融資 21:40 全自動三段式同步）</span>
           <span id="cloudStatusBadge" style="font-size:11.5px;color:#fde68a;font-weight:700;">讀取雲端帳本中...</span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           <button class="sub-btn" style="border-color:rgba(251,191,36,0.5);color:#fde68a;font-weight:800;" onclick="triggerCloudJob('morning')">🌅 雲端跑早報</button>
           <button class="sub-btn" style="border-color:rgba(56,189,248,0.5);color:#bae6fd;font-weight:800;" onclick="triggerCloudJob('afterhours')">🌙 雲端跑盤後報</button>
+          <button class="sub-btn" style="border-color:rgba(45,212,191,0.5);color:#99f6e4;font-weight:800;" onclick="triggerCloudJob('margin')">⚖️ 21:30更新融資</button>
           <button class="sub-btn" onclick="refreshCloudStatus()" title="刷新雲端執行狀態">🔄 狀態</button>
         </div>
       </div>
@@ -340,6 +341,7 @@
       const twNow = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
       const mRec = (data.runs || {})[`${twNow}_morning`];
       const aRec = (data.runs || {})[`${twNow}_afterhours`];
+      const gRec = (data.runs || {})[`${twNow}_margin`];
       const liveRun = (data.gh_runs || [])[0];
       let liveTag = '';
       if (liveRun && (liveRun.status === 'in_progress' || liveRun.status === 'queued')) {
@@ -348,14 +350,16 @@
       } else if (liveRun && liveRun.conclusion === 'failure') {
         liveTag = ` ｜ ⚠️ 最近一次雲端狀態: failure`;
       }
-      const mTxt = mRec && mRec.completed ? `早報 ✅ ${(mRec.finished_at||'').slice(11,16)}` : '早報 ⏳ 待排程';
-      const aTxt = aRec && aRec.completed ? `盤後 ✅ ${(aRec.finished_at||'').slice(11,16)}` : '盤後 ⏳ 待排程';
-      badge.textContent = `今日(${twNow.slice(5)})：${mTxt} ｜ ${aTxt}${liveTag}`;
+      const mTxt = mRec && mRec.completed ? `早報 ✅ ${(mRec.finished_at||'').slice(11,16)}` : '早報 ⏳';
+      const aTxt = aRec && aRec.completed ? `盤後 ✅ ${(aRec.finished_at||'').slice(11,16)}` : '盤後 ⏳';
+      const gTxt = gRec && gRec.completed ? `融資 ✅ ${(gRec.finished_at||'').slice(11,16)}` : '21:40融資 ⏳';
+      badge.textContent = `今日(${twNow.slice(5)})：${mTxt} ｜ ${aTxt} ｜ ${gTxt}${liveTag}`;
     }
 
     async function triggerCloudJob(mode) {
-      const label = mode === 'morning' ? '🌅 台美雙早報' : '🌙 台股盤後全套戰報';
-      const force = confirm(`確定要從雲端立即點火執行【${label}】並寄信到信箱嗎？\n（點「確定」將強制重跑並寄信，不需開啟筆電！）`);
+      const label = mode === 'morning' ? '🌅 台美雙早報' : mode === 'afterhours' ? '🌙 台股盤後全套戰報' : '⚖️ 21:30 獨立更新融資融券＆軋空榜';
+      const promptNote = mode === 'margin' ? '（僅靜默更新資券與雙網/LINE，不會重複寄信）' : '（點「確定」將強制重跑並寄信，不需開啟筆電！）';
+      const force = confirm(`確定要從雲端立即點火執行【${label}】嗎？\n${promptNote}`);
       if (!force) return;
       const badge = document.getElementById('cloudStatusBadge');
       let savedPat = localStorage.getItem(GH_PAT_KEY) || '';

@@ -25,6 +25,10 @@
     {
       "path": "/api/cloud-trigger?mode=afterhours",
       "schedule": "55 8 * * 1-5"
+    },
+    {
+      "path": "/api/cloud-trigger?mode=margin",
+      "schedule": "40 13 * * 1-5"
     }
   ],
   "headers": [
