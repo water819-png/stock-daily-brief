@@ -14,9 +14,19 @@
       "includeFiles": "data/ogdl_public_portal.json"
     },
     "api/boss-hq.js": {
-      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json}"
+      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json,data/cloud_run_ledger.json}"
     }
   },
+  "crons": [
+    {
+      "path": "/api/cloud-trigger?mode=morning",
+      "schedule": "45 22 * * 1-5"
+    },
+    {
+      "path": "/api/cloud-trigger?mode=afterhours",
+      "schedule": "55 8 * * 1-5"
+    }
+  ],
   "headers": [
     {
       "source": "/data/(.*)",

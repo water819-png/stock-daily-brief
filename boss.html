@@ -198,6 +198,20 @@
     </header>
 
     <main class="container">
+      <!-- ☁️ 零開機雲端無人排程＆手機秒級遙控列 -->
+      <div id="cloudRemoteBar" style="background:linear-gradient(90deg,rgba(15,23,42,0.95),rgba(30,58,138,0.45));border:1px solid rgba(56,189,248,0.35);border-radius:12px;padding:10px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:900;color:#bae6fd;">☁️ 零開機雲端自動排程</span>
+          <span style="font-size:11px;color:#94a3b8;">（筆電關機照常運作：早報 06:45 / 盤後 16:55 雙重競速點火＋寄信）</span>
+          <span id="cloudStatusBadge" style="font-size:11.5px;color:#fde68a;font-weight:700;">讀取雲端帳本中...</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="sub-btn" style="border-color:rgba(251,191,36,0.5);color:#fde68a;font-weight:800;" onclick="triggerCloudJob('morning')">🌅 雲端跑早報</button>
+          <button class="sub-btn" style="border-color:rgba(56,189,248,0.5);color:#bae6fd;font-weight:800;" onclick="triggerCloudJob('afterhours')">🌙 雲端跑盤後報</button>
+          <button class="sub-btn" onclick="refreshCloudStatus()" title="刷新雲端執行狀態">🔄 狀態</button>
+        </div>
+      </div>
+
       <!-- 頂部全局大盤 KPI 戰情條 -->
       <div id="bossKpiStrip" class="kpi-strip"></div>
 
@@ -308,6 +322,61 @@
       renderUsHq();
       renderMembersAdmin();
       setupBossSearch(data.tw_search || []);
+      refreshCloudStatus();
+    }
+
+    const GH_PAT_KEY = 'mb_boss_gh_pat';
+    let _cloudPollTimer = null;
+
+    async function refreshCloudStatus() {
+      const badge = document.getElementById('cloudStatusBadge');
+      if (!badge) return;
+      const savedPat = localStorage.getItem(GH_PAT_KEY) || '';
+      const { data } = await bossFetch({ action: 'cloud_status', gh_token: savedPat });
+      if (!data || !data.ok) {
+        badge.textContent = '⚠️ 狀態讀取略過';
+        return;
+      }
+      const twNow = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const mRec = (data.runs || {})[`${twNow}_morning`];
+      const aRec = (data.runs || {})[`${twNow}_afterhours`];
+      const liveRun = (data.gh_runs || [])[0];
+      let liveTag = '';
+      if (liveRun && (liveRun.status === 'in_progress' || liveRun.status === 'queued')) {
+        liveTag = ` ｜ 🔄 雲端主機執行中 (${liveRun.status})...`;
+        if (!_cloudPollTimer) _cloudPollTimer = setTimeout(() => { _cloudPollTimer = null; refreshCloudStatus(); }, 15000);
+      } else if (liveRun && liveRun.conclusion === 'failure') {
+        liveTag = ` ｜ ⚠️ 最近一次雲端狀態: failure`;
+      }
+      const mTxt = mRec && mRec.completed ? `早報 ✅ ${(mRec.finished_at||'').slice(11,16)}` : '早報 ⏳ 待排程';
+      const aTxt = aRec && aRec.completed ? `盤後 ✅ ${(aRec.finished_at||'').slice(11,16)}` : '盤後 ⏳ 待排程';
+      badge.textContent = `今日(${twNow.slice(5)})：${mTxt} ｜ ${aTxt}${liveTag}`;
+    }
+
+    async function triggerCloudJob(mode) {
+      const label = mode === 'morning' ? '🌅 台美雙早報' : '🌙 台股盤後全套戰報';
+      const force = confirm(`確定要從雲端立即點火執行【${label}】並寄信到信箱嗎？\n（點「確定」將強制重跑並寄信，不需開啟筆電！）`);
+      if (!force) return;
+      const badge = document.getElementById('cloudStatusBadge');
+      let savedPat = localStorage.getItem(GH_PAT_KEY) || '';
+      badge.textContent = `⏳ 正在秒級點火雲端【${label}】...`;
+      let { data } = await bossFetch({ action: 'cloud_trigger', mode, force: true, gh_token: savedPat });
+      if (data && data.needs_token) {
+        const inputPat = prompt('請貼上一次您的 GitHub Token (ghp_... 或 github_pat_...) 以啟用手機秒級遙控（將安全儲存在您手機瀏覽器）：');
+        if (!inputPat) { badge.textContent = '已取消點火'; return; }
+        savedPat = inputPat.trim();
+        localStorage.setItem(GH_PAT_KEY, savedPat);
+        ({ data } = await bossFetch({ action: 'cloud_trigger', mode, force: true, gh_token: savedPat }));
+      }
+      if (data && data.ok) {
+        badge.textContent = data.message || '🚀 雲端已點火執行中！';
+        alert(data.message || '🚀 已點火！');
+        setTimeout(refreshCloudStatus, 6000);
+      } else {
+        if (savedPat && data && data.status === 401) localStorage.removeItem(GH_PAT_KEY);
+        badge.textContent = '❌ 點火失敗：' + ((data && data.error) || '未知錯誤');
+        alert('❌ 雲端點火失敗：\n' + ((data && data.error) || '請確認 GH_PAT 具備 repo 與 workflow 權限'));
+      }
     }
 
     function lockBoss() {

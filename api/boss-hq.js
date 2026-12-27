@@ -11,6 +11,10 @@ const {
   grantRole,
   revokeRole,
 } = require("../lib/member-auth");
+const {
+  dispatchCloudReport,
+  getCloudReportStatus,
+} = require("../lib/github-cloud-dispatch");
 
 function safeMatch(input, secret) {
   if (!input || !secret) return false;
@@ -191,6 +195,21 @@ module.exports = async (req, res) => {
     }
     if (action === "revoke_member") {
       const out = await revokeRole(String(body.user_id || ""));
+      return res.status(200).json(out);
+    }
+
+    // 5. ☁️ 零開機雲端無人排程狀態查詢與手機一鍵秒級點火 (GitHub Actions workflow_dispatch)
+    if (action === "cloud_status") {
+      const out = await getCloudReportStatus({ ghToken: String(body.gh_token || "") });
+      return res.status(200).json(out);
+    }
+    if (action === "cloud_trigger") {
+      const out = await dispatchCloudReport({
+        mode: String(body.mode || "auto"),
+        force: Boolean(body.force),
+        triggerSource: "boss_mobile_remote",
+        ghToken: String(body.gh_token || ""),
+      });
       return res.status(200).json(out);
     }
 
