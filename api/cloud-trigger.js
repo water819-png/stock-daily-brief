@@ -14,7 +14,8 @@ module.exports = async (req, res) => {
   const authHeader = String(req.headers["authorization"] || "").trim();
   const cronSecret = String(process.env.CRON_SECRET || "").trim();
   const bossPass = String(process.env.BOSS_WEB_PASS || "").trim();
-  const queryKey = String((req.query && req.query.key) || "").trim();
+  const bossLineUid = String(process.env.LINE_HQ_ALLOWED_USER_ID || "").trim();
+  const queryKey = String((req.query && req.query.key) || req.headers["x-boss-key"] || "").trim();
   const ua = String(req.headers["user-agent"] || "");
 
   let authorized = false;
@@ -26,6 +27,8 @@ module.exports = async (req, res) => {
   } else if (cronSecret && safeEqual(queryKey, cronSecret)) {
     authorized = true;
   } else if (bossPass && safeEqual(queryKey, bossPass)) {
+    authorized = true;
+  } else if (bossLineUid && safeEqual(queryKey, bossLineUid)) {
     authorized = true;
   }
 
