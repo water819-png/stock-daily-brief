@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28 17:39:57",
+  "updated_at": "2026-12-28 22:10:39",
   "runs": {
     "2026-12-28_morning": {
       "date": "2026-12-28",
@@ -20,9 +20,31 @@
       "elapsed_sec": 933.2,
       "tw_email_sent": true,
       "auto_ran_count": 20
+    },
+    "2026-12-28_margin": {
+      "date": "2026-12-28",
+      "mode": "margin",
+      "completed": true,
+      "trigger": "vercel_cron_punctual",
+      "finished_at": "2026-12-28 22:10:39",
+      "elapsed_sec": 43.6,
+      "margin_date": "2026-12-28",
+      "combined_margin_yi": 5490.04,
+      "combined_diff_yi": -33.04
     }
   },
   "history": [
+    {
+      "date": "2026-12-28",
+      "mode": "margin",
+      "completed": true,
+      "trigger": "vercel_cron_punctual",
+      "finished_at": "2026-12-28 22:10:39",
+      "elapsed_sec": 43.6,
+      "margin_date": "2026-12-28",
+      "combined_margin_yi": 5490.04,
+      "combined_diff_yi": -33.04
+    },
     {
       "date": "2026-12-28",
       "mode": "afterhours",
