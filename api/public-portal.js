@@ -56,6 +56,15 @@ function getTierMatrix(role) {
   };
 }
 
+function getTwTodayIso() {
+  return new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+function filterActiveEr(erArr) {
+  const twToday = getTwTodayIso();
+  return (erArr || []).filter((r) => !r.end_iso || r.end_iso >= twToday);
+}
+
 function formatStockForTier(code, s, perms) {
   if (!s) return null;
   const base = {
@@ -94,7 +103,7 @@ function formatStockForTier(code, s, perms) {
     base.w = s.w;
     base.wh = s.wh || [];
     base.ib = s.ib || [];
-    base.er = s.er || [];
+    base.er = filterActiveEr(s.er);
     base.sm = s.sm || 0;
     base.mg_bal = s.mg_bal || 0;
     base.sh_bal = s.sh_bal || 0;
@@ -121,7 +130,7 @@ async function generateCompliantFactSummary(code, s) {
     `盤後法人單日統計：外資 ${s.fl >= 0 ? "+" : ""}${s.fl || 0} 張、投信 ${s.tl >= 0 ? "+" : ""}${s.tl || 0} 張、融資增減 ${s.md >= 0 ? "+" : ""}${s.md || 0} 張`,
     s.w ? `集保大戶 (${s.w.d || "最新週"})：400張以上持股 ${s.w.w4}% (週變動 ${s.w.d4 >= 0 ? "+" : ""}${s.w.d4}%)，股東人數週變動 ${s.w.dh >= 0 ? "+" : ""}${s.w.dh} 人` : "",
     s.rev_yi ? `最新月營收 (${s.rev_ym || ""})：${s.rev_yi} 億元，月增率 ${s.mom}%、年增率 ${s.yoy}%` : "",
-    (s.er || []).length ? `官方已公告 ETF 成分股異動：${s.er.map((r) => `${r.etf} ${r.act === "del" ? "剔除" : "納入"} (${r.start}~${r.end})`).join("；")}` : "",
+    filterActiveEr(s.er).length ? `官方已公告 ETF 成分股異動：${filterActiveEr(s.er).map((r) => `${r.etf} ${r.act === "del" ? "剔除" : "納入"} (${r.start}~${r.end})`).join("；")}` : "",
   ].filter(Boolean);
 
   const apiKey = (process.env.GEMINI_API_KEY || "").trim();
@@ -291,8 +300,8 @@ module.exports = async (req, res) => {
         releasing_soon: perms.punish_detail ? ps.releasing_soon : [],
         attention: perms.punish_detail ? ps.attention : [],
       },
-      official_rebalances: perms.rebalance_exdiv ? (d.official_rebalances || []) : [],
-      rebalance_count: (d.official_rebalances || []).length,
+      official_rebalances: perms.rebalance_exdiv ? (d.official_rebalances || []).filter((r) => !r.end_iso || r.end_iso >= getTwTodayIso()) : [],
+      rebalance_count: (d.official_rebalances || []).filter((r) => !r.end_iso || r.end_iso >= getTwTodayIso()).length,
       ex_dividends: perms.rebalance_exdiv ? (d.ex_dividends || []) : [],
       ex_div_count: (d.ex_dividends || []).length,
       ipo_public: perms.ipo_schedule ? (d.ipo_public || []) : [],

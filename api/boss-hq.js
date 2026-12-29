@@ -114,6 +114,8 @@ module.exports = async (req, res) => {
       const ogdl = loadOgdlChartsMap();
       const chartSrc = (ogdl.stocks || {})[code] || {};
       const sblBoss = loadSblBossMap()[code] || {};
+      const twToday = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const activeEr = (base.er || []).filter((r) => !r.end_iso || r.end_iso >= twToday);
       return res.status(200).json({
         ok: true,
         trade_date: idx.trade_date,
@@ -121,6 +123,7 @@ module.exports = async (req, res) => {
         code,
         stock: {
           ...base,
+          er: activeEr,
           sp: chartSrc.sp || [],
           ib: chartSrc.ib || [],
           wh: chartSrc.wh || [],
@@ -227,8 +230,11 @@ module.exports = async (req, res) => {
       s.w && s.w.d4 !== undefined ? s.w.d4 : null,
       s.vz || "",
     ]);
+    const twToday = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    const activeOffReb = (bundle.official_rebalances || []).filter((r) => !r.end_iso || r.end_iso >= twToday);
     return res.status(200).json({
       ...bundle,
+      official_rebalances: activeOffReb,
       firebase_ready: isFirebaseConfigured(),
       tw_search: twSearch,
     });
