@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>魔球台股公開數據戰情網｜四視角預覽測試頁</title>
+</head>
+<body style="background:#060b16;color:#94a3b8;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;">
+  <div>載入四視角預覽測試環境中...</div>
+  <script>
+    fetch("/portal", { cache: "no-store" })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        document.open();
+        document.write(html);
+        document.close();
+      })
+      .catch(function (e) {
+        document.body.innerHTML = "<div style='padding:24px;color:#fca5a5;'>載入失敗：" + e.message + "</div>";
+      });
+  </script>
+</body>
+</html>

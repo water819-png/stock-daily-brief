@@ -2,15 +2,9 @@
   "version": 2,
   "name": "stock-daily-brief",
   "cleanUrls": true,
-  "rewrites": [
-    {
-      "source": "/portal-test",
-      "destination": "/portal.html"
-    }
-  ],
   "functions": {
     "api/line-webhook.js": {
-      "includeFiles": "data/line_bot_index.json"
+      "includeFiles": "{data/line_bot_index.json,data/ogdl_public_portal.json}"
     },
     "api/line-hq-private.js": {
       "includeFiles": "data/*.json",
