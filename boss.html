@@ -168,7 +168,10 @@
       <input id="bossPwInput" type="password" class="inp" placeholder="請輸入總裁密碼 (BOSS_WEB_PASS 或總裁 LINE UID)" onkeydown="if(event.key==='Enter')unlockBoss()" />
       <div id="gateErr" style="color:#fb7185;font-size:12px;min-height:20px;margin-top:8px;"></div>
       <button class="btn-gold" style="width:100%;margin-top:6px;padding:11px;" onclick="unlockBoss()">🔓 解鎖進入總裁雲端 HQ</button>
-      <div style="margin-top:15px;"><a href="/portal" style="color:#93c5fd;font-size:12px;text-decoration:none;">← 前往公開版會員數據網 (/portal 含 4 身分預覽切換)</a></div>
+      <div style="margin-top:15px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="/portal" style="color:#93c5fd;font-size:12px;text-decoration:none;">← 正式客戶網 (/portal)</a>
+        <a href="/portal-test" style="color:#fde68a;font-size:12px;text-decoration:none;">🧪 四視角測試頁 (/portal-test)</a>
+      </div>
     </div>
   </div>
 
@@ -190,7 +193,8 @@
         </div>
 
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <a href="/portal" class="sub-btn" style="text-decoration:none;color:#93c5fd;border-color:rgba(96,165,250,0.4);">🌐 會員網預覽</a>
+          <a href="/portal" class="sub-btn" style="text-decoration:none;color:#a7f3d0;border-color:rgba(52,211,153,0.4);">🌐 正式客戶網</a>
+          <a href="/portal-test" class="sub-btn" style="text-decoration:none;color:#fde68a;border-color:rgba(251,191,36,0.4);">🧪 四視角測試頁</a>
           <a href="/" class="sub-btn" style="text-decoration:none;">📰 快訊首頁</a>
           <button class="sub-btn" onclick="lockBoss()">🔒 登出</button>
         </div>

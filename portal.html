@@ -190,15 +190,19 @@
     </div>
   </header>
 
-  <!-- 👁️ 身分視角即時切換器 ＋ 三大方案權益對照入口 -->
+  <!-- 👁️ 頂部狀態列（正式頁 /portal 僅顯示乾淨方案說明；測試頁 /portal-test 顯示總裁 4 視角切換器） -->
   <div class="role-bar">
     <div class="role-bar-inner">
-      <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-        <span id="roleBarHint" style="font-size:12px;font-weight:800;color:#fde68a;">👁️ 切換檢視不同會員等級畫面：</span>
+      <div id="testRoleSwitchGroup" style="display:none;align-items:center;gap:7px;flex-wrap:wrap;">
+        <span id="roleBarHint" style="font-size:12px;font-weight:800;color:#fde68a;">🧪 測試預覽頁｜切換檢視不同會員等級畫面：</span>
         <button class="role-pill" id="rp-free" onclick="clickRolePill('free')">⚪ 免費版視角</button>
         <button class="role-pill" id="rp-basic" onclick="clickRolePill('basic')">🔵 普通會員視角</button>
         <button class="role-pill" id="rp-vip" onclick="clickRolePill('vip')">👑 VIP 會員視角</button>
         <button class="role-pill" id="rp-partner" onclick="clickRolePill('partner')">🏛️ 股東專屬視角</button>
+        <a href="/portal" class="pill-btn" style="text-decoration:none;border-color:#34d399;color:#a7f3d0;">🌐 查看正式客戶頁 (/portal)</a>
+      </div>
+      <div id="prodRoleInfoGroup" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#cbd5e1;">
+        <span>💡 與官方 LINE 機器人共用同一組會員權限（輸入序號或 LINE 識別碼即可同步解鎖進階圖表）</span>
       </div>
       <button class="pill-btn" style="border-color:#93c5fd;color:#e0f2fe;" onclick="document.getElementById('planModal').classList.add('show')">📋 查看 3 大會員方案開放項目對照表</button>
     </div>
@@ -229,7 +233,7 @@
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="pill-btn active" onclick="setHeatmapMode('d1', this)">今日收盤 (免費)</button>
             <button class="pill-btn" onclick="setHeatmapMode('d5', this)">近 5 日週輪動 <span class="tier-tag t-basic">普通/VIP</span></button>
-            <button class="pill-btn" onclick="setHeatmapMode('d20', this)">近 20 日月輪動 <span class="tier-tag t-basic">普通/VIP/股東</span></button>
+            <button class="pill-btn" onclick="setHeatmapMode('d20', this)">近 20 日月輪動 <span class="tier-tag t-basic">普通/VIP</span></button>
           </div>
         </div>
         <div id="heatmapBody"></div>
@@ -304,9 +308,9 @@
           </tbody>
         </table>
       </div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px;">
-        <button class="pill-btn" onclick="promptBossPreview()">👑 管理員／總裁開啟一鍵視角預覽</button>
-        <button class="btn-key" onclick="document.getElementById('planModal').classList.remove('show');openLoginModal();">🔑 輸入會員序號立即開通</button>
+      <div style="display:flex;justify-content:flex-end;align-items:center;margin-top:14px;flex-wrap:wrap;gap:8px;">
+        <button id="btnBossPreviewInModal" class="pill-btn" style="display:none;margin-right:auto;" onclick="promptBossPreview()">👑 管理員／總裁開啟一鍵視角預覽</button>
+        <button class="btn-key" onclick="document.getElementById('planModal').classList.remove('show');openLoginModal();">🔑 輸入會員序號 / 識別碼立即開通</button>
       </div>
     </div>
   </div>
@@ -344,10 +348,21 @@
     let HEAT_MODE = 'd1';
     let CB_SORT = 'premium';
     let CURRENT_STOCK = null;
+    const IS_TEST_PAGE = location.pathname.includes('portal-test') || new URLSearchParams(location.search).get('test') === '1';
     const TOKEN_KEY = 'mb_portal_member_token';
-    const BOSS_PW_KEY = 'mb_boss_cloud_pw'; // 與 /boss 自動共用總裁金鑰！
+    const BOSS_PW_KEY = 'mb_boss_cloud_pw'; // 僅在 /portal-test 測試頁啟用總裁預覽金鑰！
     const PREVIEW_ROLE_KEY = 'mb_boss_preview_role';
     const WL_KEY = 'mb_portal_watchlist_v1';
+
+    if (IS_TEST_PAGE) {
+      document.title = '🧪 [總裁四視角測試版] 魔球台股公開數據戰情網';
+      const tg = document.getElementById('testRoleSwitchGroup');
+      const pg = document.getElementById('prodRoleInfoGroup');
+      const bm = document.getElementById('btnBossPreviewInModal');
+      if (tg) tg.style.display = 'flex';
+      if (pg) pg.style.display = 'none';
+      if (bm) bm.style.display = 'inline-block';
+    }
 
     function getSavedWatchlist() {
       try { return JSON.parse(localStorage.getItem(WL_KEY) || '["2330","3036","2317","2454"]'); } catch (_) { return ["2330","3036"]; }
@@ -367,8 +382,9 @@
 
     async function apiCall(payload) {
       const token = localStorage.getItem(TOKEN_KEY) || '';
-      const boss_key = localStorage.getItem(BOSS_PW_KEY) || '';
-      const preview_role = localStorage.getItem(PREVIEW_ROLE_KEY) || 'vip';
+      // 正式客戶頁 (/portal) 絕不帶入總裁預覽金鑰，100% 呈現真實客戶登入狀態；僅 /portal-test 測試頁帶入總裁預覽
+      const boss_key = IS_TEST_PAGE ? (localStorage.getItem(BOSS_PW_KEY) || '') : '';
+      const preview_role = IS_TEST_PAGE ? (localStorage.getItem(PREVIEW_ROLE_KEY) || 'vip') : '';
       const resp = await fetch('/api/public-portal', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -723,14 +739,19 @@
       badge.textContent = `${icons[mb.role] || '⚪'} ${mb.label}${mb.expires_at && !d.is_boss ? ' (至 ' + mb.expires_at + ')' : ''}`;
       badge.style.borderColor = mb.role === 'vip' ? '#fbbf24' : mb.role !== 'free' ? '#60a5fa' : 'rgba(148,163,184,0.35)';
 
-      // 更新頂部視角按鈕高亮與狀態列
-      ['free','basic','vip','partner'].forEach(r => {
-        const el = document.getElementById('rp-' + r);
-        if (el) el.classList.toggle('active', mb.role === r);
-      });
-      document.getElementById('roleBarHint').textContent = d.is_boss
-        ? '👑 總裁視角預覽模式已啟用（點下方任一等級立即體驗該會員看到的真實畫面）：'
-        : '👁️ 切換檢視不同會員等級開放項目（管理員點任一鈕可輸入總裁碼預覽）：';
+      // 更新頂部視角按鈕高亮與狀態列（僅在 /portal-test 測試頁作用）
+      if (IS_TEST_PAGE) {
+        ['free','basic','vip','partner'].forEach(r => {
+          const el = document.getElementById('rp-' + r);
+          if (el) el.classList.toggle('active', mb.role === r);
+        });
+        const hintEl = document.getElementById('roleBarHint');
+        if (hintEl) {
+          hintEl.textContent = d.is_boss
+            ? '🧪 [測試預覽頁] 總裁視角已啟用（點任一等級立即體驗該身分畫面）：'
+            : '🧪 [測試預覽頁] 點任一鈕輸入總裁碼即可切換四種身分視角：';
+        }
+      }
 
       renderPermStrip(d.perms);
       renderKpis();
@@ -1087,10 +1108,10 @@
         rbBox.innerHTML = `<div class="panel-head"><div class="panel-title">📢 官方已公告 ETF 成分股定審異動（調倉過渡期內）</div></div>${rbs}`;
       }
 
-      // 2.5 官方除權息預告表（證交所 TWT48U_ALL OpenAPI — 普通 / VIP / 股東）
+      // 2.5 官方除權息預告表（證交所 TWT48U_ALL OpenAPI）
       if (!STATE.perms.rebalance_exdiv) {
-        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (${STATE.ex_div_count||0}筆)</span><span class="tier-tag t-basic">普通 / VIP / 股東</span></div></div><div style="position:relative;min-height:175px;">` +
-          lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP ／ 🏛️ 股東解鎖', '證交所官方除權除息預告表 (TWT48U_ALL)', '彙整近期官方已公告之上市除權息日期、現金股利與股票股利配發比率。') + `</div>`;
+        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (${STATE.ex_div_count||0}筆)</span><span class="tier-tag t-basic">普通 / VIP</span></div></div><div style="position:relative;min-height:175px;">` +
+          lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP 解鎖', '證交所官方除權除息預告表 (TWT48U_ALL)', '彙整近期官方已公告之上市除權息日期、現金股利與股票股利配發比率。') + `</div>`;
       } else {
         const exRows = (STATE.ex_dividends || []).slice(0, 35).map(x => `
           <tr onclick="selectStock('${x.code}')" style="cursor:pointer;">
@@ -1100,7 +1121,7 @@
             <td style="color:#fde68a;font-weight:700;">${Number(x.cash_div || 0) > 0 ? Number(x.cash_div).toFixed(2) + ' 元' : '--'}</td>
             <td>${Number(x.stock_div_ratio || 0) > 0 ? Number(x.stock_div_ratio).toFixed(2) + ' 股' : '--'}</td>
           </tr>`).join('');
-        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (TWT48U_ALL OpenAPI)</span><span class="tier-tag t-basic">普通 / VIP / 股東已解鎖</span></div></div>
+        exBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📅 證交所官方除權息預告日程表 (TWT48U_ALL OpenAPI)</span><span class="tier-tag t-basic">已解鎖</span></div></div>
           <div style="overflow-x:auto;max-height:360px;overflow-y:auto;"><table><thead><tr><th>除權息日期</th><th>股票名稱/代號</th><th>權/息別</th><th>現金股利(元/股)</th><th>無償配股(股/千股或比率)</th></tr></thead><tbody>${exRows || '<tr><td colspan="5" style="color:var(--muted);">近期無新增除權息預告紀錄</td></tr>'}</tbody></table></div>`;
       }
 
@@ -1164,8 +1185,8 @@
     async function loadWatchlistWall() {
       const box = document.getElementById('watchlistPanel');
       if (!STATE || !STATE.perms.watchlist_wall) {
-        box.innerHTML = `<div class="panel-head"><div class="panel-title"><span>⭐ 個人 15 檔自選股一頁追蹤牆</span><span class="tier-tag t-vip">VIP / 股東專屬</span></div></div><div style="position:relative;min-height:220px;">` +
-          lockChartPreviewHtml('👑 VIP 會員 ／ 🏛️ 股東專屬', '個人 15 檔自選股一頁式大戶／營收／處置追蹤牆', '把您的核心關注股全部收進同一張表，每天盤後 3 秒對照大戶週增減、法人買賣超、月營收 YoY 與處置警示！') + `</div>`;
+        box.innerHTML = `<div class="panel-head"><div class="panel-title"><span>⭐ 個人 15 檔自選股一頁追蹤牆</span><span class="tier-tag t-vip">VIP 專屬</span></div></div><div style="position:relative;min-height:220px;">` +
+          lockChartPreviewHtml('👑 VIP 會員專屬解鎖', '個人 15 檔自選股一頁式大戶／營收／處置追蹤牆', '把您的核心關注股全部收進同一張表，每天盤後 3 秒對照大戶週增減、法人買賣超、月營收 YoY 與處置警示！') + `</div>`;
         return;
       }
       const codes = getSavedWatchlist();
@@ -1220,7 +1241,7 @@
     function closeLoginModal() { document.getElementById('loginModal').classList.remove('show'); }
     function logoutMember() {
       localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(BOSS_PW_KEY);
+      if (IS_TEST_PAGE) localStorage.removeItem(BOSS_PW_KEY);
       closeLoginModal();
       initPortal();
     }
@@ -1242,7 +1263,7 @@
         errEl.textContent = '❌ ' + (res.error || '驗證失敗');
         return;
       }
-      if (res.is_boss) localStorage.setItem(BOSS_PW_KEY, token);
+      if (res.is_boss && IS_TEST_PAGE) localStorage.setItem(BOSS_PW_KEY, token);
       else localStorage.setItem(TOKEN_KEY, token);
       closeLoginModal();
       initPortal();

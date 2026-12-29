@@ -825,12 +825,21 @@ module.exports = async function handler(req, res) {
     if (["MYID", "我的ID", "UID"].includes(qUpper)) {
       msgObj = {
         type: "text",
-        text: `🔑 您的 LINE 專屬識別碼：\n${uid}\n\n（可將此識別碼提供給管理員協助開通會員權限；本服務僅以識別碼辨識權限效期，不收集其他個資。）`,
+        text: `🔑 您的 LINE 專屬識別碼：\n${uid}\n\n（可將此識別碼提供給管理員協助開通會員權限，或複製後貼至網頁版數據戰情網登入；在 LINE 對話內無須重複貼回此識別碼。）`,
         quickReply: quickReplyItems(),
       };
-    } else if (["我的權限", "會員狀態", "會員權限", "權限"].includes(q)) {
+    } else if (["我的權限", "會員狀態", "會員權限", "權限", "會員", "VIP", "開通", "登入"].includes(qUpper) || ["我的權限", "會員狀態", "會員權限", "權限", "會員", "開通", "登入"].includes(q)) {
       const mInfo = await getMember(uid);
       msgObj = buildMemberStatusFlex(mInfo, uid, quickReplyItems());
+    } else if (/^(開通\s*|ID\s*)?(U[0-9A-F]{32})$/i.test(q)) {
+      // 若客戶直接把 U... 識別碼貼回 LINE 聊天室，主動查出其目前權限並貼心提示 LINE 已自動綁定！
+      const pastedUid = q.match(/(U[0-9A-F]{32})/i)[1];
+      const mInfo = await getMember(uid);
+      const isSame = uid && pastedUid.toLowerCase() === uid.toLowerCase();
+      const noteTop = isSame
+        ? "✅ LINE 已自動辨識您的帳號（在 LINE 聊天室內無須重複貼上 ID）！您目前的會員權限如下："
+        : "ℹ️ 您貼上的是另一組識別碼；LINE 會自動以您目前對話的帳號辨識權限，您目前的會員狀態如下：";
+      msgObj = buildMemberStatusFlex(mInfo, uid, quickReplyItems(), { noteTop });
     } else if (/^(序號\s*)?(MB-[A-Z0-9]+-[A-Z0-9]+)$/.test(qUpper)) {
       const mLic = qUpper.match(/(MB-[A-Z0-9]+-[A-Z0-9]+)/);
       const rRes = await redeemLicense(uid, mLic[1], accessToken);

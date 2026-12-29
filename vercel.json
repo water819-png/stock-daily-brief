@@ -2,6 +2,12 @@
   "version": 2,
   "name": "stock-daily-brief",
   "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/portal-test",
+      "destination": "/portal.html"
+    }
+  ],
   "functions": {
     "api/line-webhook.js": {
       "includeFiles": "data/line_bot_index.json"
