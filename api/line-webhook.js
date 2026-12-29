@@ -243,9 +243,9 @@ function buildLockedFeatureFlex(featureTitle, requiredTierLabel, role) {
  * 三層分級個股官方盤後公開數據卡（100% 政府開放資料 OGDL、零買賣建議或評價字眼）
  * - free ：收盤價、PE/PB/殖利率/營收YoY、公開均線與高低區間、三大法人當日買賣超
  * - basic：+ 處置/注意股與官方指數換股公告 + 近 20 日外資/投信累計買賣超與連買天數
- * - vip  ：+ 集保(TDCC) 400張/千張大戶與股東人數週變化 + 官方券資比/借券 + 董監持股/設質/申報轉讓 + 掛牌CB條款
+ * - vip  ：+ 集保(TDCC) 400張/千張大戶與股東人數週變化 + 官方券資比/借券 + 董監持股/設質/申報轉讓
  */
-function buildStockFlex(code, og, idxStock, cbMatches, tradeDate, role = "free") {
+function buildStockFlex(code, og, idxStock, tradeDate, role = "free") {
   const s = og || idxStock || {};
   const price = s.p ?? "--";
   const chg = Number(s.c || 0);
@@ -437,7 +437,7 @@ function buildStockFlex(code, og, idxStock, cbMatches, tradeDate, role = "free")
     wrap: true,
   });
 
-  // VIP 會員專屬深度籌碼層：TDCC 集保大戶週變化 + 券資比/借券 + 董監事持股設質 + 掛牌 CB
+    // VIP 會員專屬深度籌碼層：TDCC 集保大戶週變化 + 券資比/借券 + 董監事持股設質
   if (isVipOrAbove(role)) {
     if (s.w && (s.w.w4 || s.w.w10 || s.w.h)) {
       bodyContents.push({ type: "separator", margin: "md" });
@@ -481,15 +481,11 @@ function buildStockFlex(code, og, idxStock, cbMatches, tradeDate, role = "free")
     if (s.rev_ym && s.rev_yi) {
       creditLines.push(`月營收 (${s.rev_ym})：${s.rev_yi} 億（MoM ${fmtSigned(s.mom, "%")} / 累計YoY ${fmtSigned(s.cum_yoy, "%")}）`);
     }
-    if (Array.isArray(cbMatches) && cbMatches.length) {
-      const cbTxt = cbMatches.slice(0, 3).map((c) => `${c.cb_name}(${c.cb_code}) 收${c.cb_close}`).join("、");
-      creditLines.push(`💎 掛牌可轉債：${cbTxt}`);
-    }
     if (creditLines.length) {
       bodyContents.push({ type: "separator", margin: "md" });
       bodyContents.push({
         type: "text",
-        text: "🏛️ 信用券資比・董監設質・月營收與 CB",
+        text: "🏛️ 信用券資比・董監設質與月營收明細",
         size: "xs",
         weight: "bold",
         color: "#B45309",
@@ -506,7 +502,7 @@ function buildStockFlex(code, og, idxStock, cbMatches, tradeDate, role = "free")
     }
   } else {
     const lockHint = role === "basic"
-      ? "🔒 升級 VIP 可解鎖：集保千張大戶週變化、官方券資比、董監持股設質與掛牌可轉債"
+      ? "🔒 升級 VIP 可解鎖：集保千張大戶週變化、官方券資比、董監持股設質與申報轉讓"
       : "🔒 升級普通／VIP會員可解鎖：近20日法人連買統計、集保大戶週變化、券資比與董監設質";
     bodyContents.push({ type: "separator", margin: "md" });
     bodyContents.push({
@@ -1137,11 +1133,11 @@ function buildHelpFlex(mInfo, uid, role) {
 
   if (isVipOrAbove(role)) {
     unlockedLines.push(
-      "• 查個股 VIP 深度全覽卡：自動展開「集保 400張/千張大戶與股東數週變化、官方券資比/借券、董監持股與設質比、月營收 MoM/累計YoY、掛牌可轉債 CB」",
+      "• 查個股 VIP 深度全覽卡：自動展開「集保 400張/千張大戶與股東數週變化、官方券資比/借券、董監持股與設質比、月營收 MoM/累計YoY」",
       "• 大戶籌碼：集保 (TDCC) 全市場千張大戶週增幅排行",
       "• 高券資比：官方高券資比排行與停資停券回補日程",
       "• 董監持股：公開資訊觀測站內部人申報轉讓公告雷達",
-      "• 網頁戰情網 VIP 全開：20日法人紅綠柱狀圖、大戶剪刀口圖、AI 公開事實摘要、CB 篩選表、15 檔自選追蹤牆"
+      "• 網頁戰情網 VIP 全開：20日法人紅綠柱狀圖、大戶剪刀口圖、AI 公開事實摘要、15 檔自選追蹤牆"
     );
   }
 
@@ -1170,13 +1166,13 @@ function buildHelpFlex(mInfo, uid, role) {
       : "🔒 升級【🔵 普通會員 ／ 👑 VIP】可額外解鎖";
     const lockLines = role === "basic"
       ? [
-          "• 個股集保千張大戶週變化、官方券資比、董監持股設質與掛牌 CB",
+          "• 個股集保千張大戶週變化、官方券資比、董監持股設質與申報轉讓",
           "• 全市場千張大戶增幅排行、高券資比排行、董監申報轉讓雷達",
           "• 網頁版 20 日法人柱狀圖、大戶剪刀口圖、AI 事實摘要與 15 檔自選牆",
         ]
       : [
           "• 🔵 普通會員：個股近 20 日法人連買統計、處置股出關倒數、官方 ETF 換股、除權息預告、網頁週/月產業熱力圖",
-          "• 👑 VIP 會員：集保千張大戶週變化、高券資比與借券、董監持股設質與申報轉讓、掛牌 CB、網頁大戶剪刀口圖與 15 檔自選牆",
+          "• 👑 VIP 會員：集保千張大戶週變化、高券資比與借券、董監持股設質與申報轉讓、網頁大戶剪刀口圖與 15 檔自選牆",
         ];
     contents.push({
       type: "text",
@@ -1511,7 +1507,7 @@ function buildCalendarFlex(idx, role) {
 
 function resolveStockCode(rawQuery, ogdl, idx) {
   const cleaned = String(rawQuery || "")
-    .replace(/\s*(大戶|籌碼|法人|財報|營收|券資比|借券|董監|設質|CB|可轉債)\s*$/i, "")
+    .replace(/\s*(大戶|籌碼|法人|財報|營收|券資比|借券|董監|設質)\s*$/i, "")
     .trim();
   if (!cleaned) return "";
   const upper = cleaned.toUpperCase();
@@ -1686,10 +1682,7 @@ module.exports = async function handler(req, res) {
       const idxStock = code ? idx.stocks?.[code] : null;
 
       if (code && (ogStock || idxStock)) {
-        const cbMatches = isVipOrAbove(role)
-          ? (ogdl.cb_terms || []).filter((c) => String(c.stock_code) === code)
-          : [];
-        msgObj = buildStockFlex(code, ogStock, idxStock, cbMatches, ogdl.trade_date || idx.trade_date, role);
+        msgObj = buildStockFlex(code, ogStock, idxStock, ogdl.trade_date || idx.trade_date, role);
       } else if (/^[0-9]{4,6}[A-Z]?$/.test(qUpper)) {
         msgObj = {
           type: "text",
@@ -1699,10 +1692,10 @@ module.exports = async function handler(req, res) {
       } else {
         const roleLabel = (ROLE_META[role] || ROLE_META.free).label;
         const unlockLine = isVipOrAbove(role)
-          ? `👑 您已啟用【${roleLabel}】完整權限：查個股自動附帶 20 日法人連買、集保大戶週變化、券資比、董監設質與掛牌 CB，並可使用下方 11 顆專屬工具按鈕！`
+          ? `👑 您已啟用【${roleLabel}】完整權限：查個股自動附帶 20 日法人連買、集保大戶週變化、券資比與董監設質，並可使用下方專屬工具按鈕！`
           : isBasicOrAbove(role)
-          ? `🔵 您目前為【${roleLabel}】：已解鎖近 20 日法人連買統計、處置注意股與官方換股公告（見下方 7 顆專屬按鈕）。`
-          : `⚪ 您目前為【${roleLabel}】：提供基礎盤後個股數據與大盤行事曆查詢。`;
+          ? `🔵 您目前為【${roleLabel}】：已解鎖近 20 日法人連買統計、處置注意股、官方換股公告與除權息預告。`
+          : `⚪ 您目前為【${roleLabel}】：提供基礎盤後個股數據、股票抽籤與大盤行事曆查詢。`;
         msgObj = {
           type: "text",
           text:

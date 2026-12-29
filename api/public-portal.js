@@ -35,7 +35,7 @@ function checkIsBoss(bossKey) {
  * 黃金三層級（＋股東組）權限矩陣：
  * - free (免費版)：大盤法人、今日熱力圖、總經與法說行事曆、個股基礎盤後卡(含15日走勢與3M區間條)
  * - basic (普通會員)：解鎖 5日週/20日月熱力圖、處置出關倒數與注意股明細、官方已公告換股＆除權息、重大事件(純產業因果版)
- * - vip (VIP會員)：全解鎖！新增 個股TDCC多週大戶vs股東人數剪刀口圖、月營收三期柱狀圖、AI公開事實摘要、CB條件篩選表、15檔自選股牆
+ * - vip (VIP會員)：全解鎖！新增 個股TDCC多週大戶vs股東人數剪刀口圖、月營收三期柱狀圖、AI公開事實摘要、15檔自選股牆
  * - partner (股東專屬)：20日月熱力圖、官方換股＆除權息、個股TDCC大戶圖＆月營收柱狀圖、15檔自選股牆
  */
 function getTierMatrix(role) {
@@ -50,7 +50,6 @@ function getTierMatrix(role) {
     ipo_schedule: true,
     stock_deep_charts: role === "vip" || role === "partner",
     ai_fact_summary: role === "vip",
-    cb_screener: role === "vip",
     insider_sbl_public: role === "vip",
     watchlist_wall: role === "vip" || role === "partner",
   };
@@ -310,8 +309,6 @@ module.exports = async (req, res) => {
       insider_transfer_count: (d.insider_transfers || []).length,
       forced_covers: perms.insider_sbl_public ? (d.forced_covers || []) : [],
       forced_cover_count: (d.forced_covers || []).length,
-      cb_terms: perms.cb_screener ? (d.cb_terms || []) : [],
-      cb_count: (d.cb_terms || []).length,
       search_index: searchList,
       default_stock: formatStockForTier("2330", d.stocks["2330"], perms),
     });

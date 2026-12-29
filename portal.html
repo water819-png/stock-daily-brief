@@ -216,7 +216,7 @@
       <button class="tab-btn active" onclick="switchTab('overview', this)">🔥 產業資金熱力圖 ＆ 大盤</button>
       <button class="tab-btn" id="tabBtnStock" onclick="switchTab('stock', this)">🔍 個股大戶 ＆ 營收圖表透視</button>
       <button class="tab-btn" onclick="switchTab('punish', this)">🔒 處置出關倒數 ＆ 注意股</button>
-      <button class="tab-btn" onclick="switchTab('events', this)">📢 申購抽籤・換股・除權息・CB表</button>
+      <button class="tab-btn" onclick="switchTab('events', this)">📢 申購抽籤・換股・除權息・董監表</button>
       <button class="tab-btn" onclick="switchTab('watchlist', this)">⭐ 我的 15 檔自選追蹤牆</button>
     </div>
 
@@ -259,14 +259,13 @@
       <div class="panel" id="punishPanel"></div>
     </section>
 
-    <!-- TAB 4: 新股公開申購(免費) / 重大事件因果 / 官方換股 / 除權息 / 內部人申報與停券回補 / CB -->
+    <!-- TAB 4: 新股公開申購(免費) / 重大事件因果 / 官方換股 / 除權息 / 內部人申報與停券回補 -->
     <section id="sec-events" style="display:none;">
       <div class="panel" id="ipoPublicPanel"></div>
       <div class="panel" id="majorEventPanel"></div>
       <div class="panel" id="rebalancePanel"></div>
       <div class="panel" id="exDivPanel"></div>
       <div class="panel" id="insiderPublicPanel"></div>
-      <div class="panel" id="cbPanel"></div>
     </section>
 
     <!-- TAB 5: 個人自選股追蹤牆 -->
@@ -303,7 +302,6 @@
             <tr><td><strong>💰 個股月營收三期柱狀圖（去年/上月/當月）＋累計YoY</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🏛️ 個股券資比・董監事持股設質比例 ＆ 內部人申報轉讓／停券回補表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>🕵️ AI 個股近 30 日公開新聞＆籌碼事實 3 秒摘要</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
-            <tr><td><strong>💎 全市場可轉債（CB）轉換價＆溢價率排序篩選表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
             <tr><td><strong>⭐ 個人 15 檔自選股一頁式大戶／營收／處置追蹤牆</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
           </tbody>
         </table>
@@ -782,7 +780,6 @@
         ['大戶剪刀口＆董監券資比', p.stock_deep_charts],
         ['內部人申報轉讓＆停券回補', p.insider_sbl_public],
         ['AI公開事實3秒摘要', p.ai_fact_summary],
-        ['可轉債CB篩選表', p.cb_screener],
         ['15檔自選追蹤牆', p.watchlist_wall],
       ];
       document.getElementById('permStatusStrip').innerHTML = items.map(([lbl, ok]) =>
@@ -1034,15 +1031,12 @@
          <div style="overflow-x:auto;"><table><thead><tr><th>股名/代號</th><th>市場</th><th>收盤價</th><th>注意交易資訊摘要</th></tr></thead><tbody>${aRows}</tbody></table></div>`;
     }
 
-    function setCbSort(mode) { CB_SORT = mode; renderEventsAndCb(); }
-
     function renderEventsAndCb() {
       const meBox = document.getElementById('majorEventPanel');
       const ipoBox = document.getElementById('ipoPublicPanel');
       const rbBox = document.getElementById('rebalancePanel');
       const exBox = document.getElementById('exDivPanel');
       const insPubBox = document.getElementById('insiderPublicPanel');
-      const cbBox = document.getElementById('cbPanel');
 
       // 1. 重大事件衝擊簿（純總經與受影響產業因果版 — 普通/VIP）
       if (!STATE.perms.major_events) {
@@ -1153,33 +1147,6 @@
           <div style="overflow-x:auto;margin-bottom:14px;"><table><thead><tr><th>申報日期</th><th>公司名稱/代號</th><th>申報人身分 / 姓名</th><th>預定轉讓張數</th><th>轉讓方式</th><th>有效轉讓期間</th></tr></thead><tbody>${trRows || '<tr><td colspan="6" style="color:var(--muted);">近期無新增申報紀錄</td></tr>'}</tbody></table></div>
           <h4 style="margin:8px 0 8px;color:#93c5fd;font-size:13px;">📅 停資停券預告日程表 (BFI84U OpenAPI)</h4>
           <div style="overflow-x:auto;max-height:260px;overflow-y:auto;"><table><thead><tr><th>股票名稱/代號</th><th>市場</th><th>停資停券期間</th><th>官方公告原因</th><th>目前融券餘額</th></tr></thead><tbody>${fcRows || '<tr><td colspan="5" style="color:var(--muted);">近期無停資停券預告</td></tr>'}</tbody></table></div>`;
-      }
-
-      // 3. VIP 專屬：CB 可轉債公開收盤條件排序表
-      if (!STATE.perms.cb_screener) {
-        cbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>💎 全市場可轉債 (CB) 公開收盤行情排序表 (${STATE.cb_count}檔)</span><span class="tier-tag t-vip">VIP 專屬</span></div></div><div style="position:relative;min-height:190px;">` +
-          lockChartPreviewHtml('👑 VIP 會員專屬解鎖', '櫃買中心全市場可轉債 (CB) 面額區間 ＆ 成交量能篩選器', '支援依「CB 收盤價接近 100 元面額（低➔高）」或「當日 CB 成交張數熱度」一鍵排序，快速對照母股收盤表現。') + `</div>`;
-      } else {
-        const list = [...(STATE.cb_terms || [])].filter(x => Number(x.cb_close) > 0);
-        if (CB_SORT === 'vol') list.sort((a, b) => Number(b.cb_lots || 0) - Number(a.cb_lots || 0));
-        else list.sort((a, b) => Number(a.cb_close || 999) - Number(b.cb_close || 999));
-        const rows = list.slice(0, 80).map(r => `
-          <tr onclick="selectStock('${r.stock_code}')" style="cursor:pointer;">
-            <td><strong>${r.cb_name} (${r.cb_code})</strong></td>
-            <td class="${(r.cb_chg_pct||0)>=0?'up':'dn'}">${r.cb_close} (${(r.cb_chg_pct||0)>=0?'+':''}${r.cb_chg_pct||0}%)</td>
-            <td>${Number(r.cb_lots || 0).toLocaleString()} 張</td>
-            <td>${r.stock_name ? `${r.stock_name} (${r.stock_code})` : r.stock_code}</td>
-            <td class="${(r.stock_chg_pct||0)>=0?'up':'dn'}">${r.stock_close || '--'} (${(r.stock_chg_pct||0)>=0?'+':''}${r.stock_chg_pct||0}%)</td>
-            <td style="color:var(--muted);">${r.industry || '--'}</td>
-          </tr>`).join('');
-        cbBox.innerHTML = `<div class="panel-head">
-            <div class="panel-title"><span>💎 櫃買中心可轉債 (CB) 公開盤後行情表（點擊直開母股圖表）</span><span class="tier-tag t-vip">VIP 已解鎖</span></div>
-            <div style="display:flex;gap:6px;">
-              <button class="pill-btn ${CB_SORT!=='vol'?'active':''}" onclick="setCbSort('price')">依 CB 收盤價由低到高 (近百元面額)</button>
-              <button class="pill-btn ${CB_SORT==='vol'?'active':''}" onclick="setCbSort('vol')">依當日成交張數由高到低</button>
-            </div>
-          </div>
-          <div style="overflow-x:auto;"><table><thead><tr><th>CB名稱/代號</th><th>CB收盤 (漲跌)</th><th>當日成交量</th><th>母股名稱/代號</th><th>母股收盤 (漲跌)</th><th>產業分類</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       }
     }
 
