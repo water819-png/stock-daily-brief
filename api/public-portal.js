@@ -47,7 +47,7 @@ function getTierMatrix(role) {
     major_events: role === "basic" || role === "vip",
     punish_detail: role === "basic" || role === "vip",
     rebalance_exdiv: role === "basic" || role === "vip" || role === "partner",
-    ipo_schedule: role === "basic" || role === "vip",
+    ipo_schedule: true,
     stock_deep_charts: role === "vip" || role === "partner",
     ai_fact_summary: role === "vip",
     cb_screener: role === "vip",

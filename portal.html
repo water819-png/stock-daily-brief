@@ -216,7 +216,7 @@
       <button class="tab-btn active" onclick="switchTab('overview', this)">🔥 產業資金熱力圖 ＆ 大盤</button>
       <button class="tab-btn" id="tabBtnStock" onclick="switchTab('stock', this)">🔍 個股大戶 ＆ 營收圖表透視</button>
       <button class="tab-btn" onclick="switchTab('punish', this)">🔒 處置出關倒數 ＆ 注意股</button>
-      <button class="tab-btn" onclick="switchTab('events', this)">📢 換股・除權息・申購・CB表</button>
+      <button class="tab-btn" onclick="switchTab('events', this)">📢 申購抽籤・換股・除權息・CB表</button>
       <button class="tab-btn" onclick="switchTab('watchlist', this)">⭐ 我的 15 檔自選追蹤牆</button>
     </div>
 
@@ -259,10 +259,10 @@
       <div class="panel" id="punishPanel"></div>
     </section>
 
-    <!-- TAB 4: 重大事件因果 / 官方換股 / 新股公開申購 / 除權息 / 內部人申報與停券回補 / CB -->
+    <!-- TAB 4: 新股公開申購(免費) / 重大事件因果 / 官方換股 / 除權息 / 內部人申報與停券回補 / CB -->
     <section id="sec-events" style="display:none;">
-      <div class="panel" id="majorEventPanel"></div>
       <div class="panel" id="ipoPublicPanel"></div>
+      <div class="panel" id="majorEventPanel"></div>
       <div class="panel" id="rebalancePanel"></div>
       <div class="panel" id="exDivPanel"></div>
       <div class="panel" id="insiderPublicPanel"></div>
@@ -293,9 +293,9 @@
             <tr><td>「今日」28 大產業紅綠方塊熱力圖</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>總經 ＆ MOPS 指標龍頭法說會行事曆</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>個股基礎收盤・20日互動走勢圖・3M高低區間條</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
+            <tr><td>🎟️ 官方新股公開申購（股票抽籤）日程 ＆ 客觀市價差額表</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td><strong>📈 近 5 日（週）／📆 近 20 日（月）產業輪動熱力圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>🔒 官方處置股「出關倒數」＆ 注意股完整明細</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
-            <tr><td><strong>🎟️ 官方新股公開申購日程 ＆ 客觀市價差額試算表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>📢 官方已公告 ETF 換股過渡期 ＆ 證交所除權息預告表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>📕 重大事件衝擊簿（總經與受影響產業因果）</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>🏦 個股近 20 日外資＋投信逐日買賣超紅綠柱狀圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td style="color:#64748b;">🔒 VIP專屬</td><td style="color:#fbbf24;font-weight:900;">👑 VIP解鎖</td></tr>
@@ -774,9 +774,10 @@
     function renderPermStrip(p) {
       const items = [
         ['今日產業熱力圖', true],
+        ['新股申購抽籤表', true],
         ['週/月輪動熱力圖', p.heatmap_5d || p.heatmap_20d],
         ['處置出關＆注意股', p.punish_detail],
-        ['新股申購＆換股除權息', p.ipo_schedule || p.rebalance_exdiv],
+        ['官方換股＆除權息', p.rebalance_exdiv],
         ['20日外資投信紅綠柱圖', p.stock_deep_charts],
         ['大戶剪刀口＆董監券資比', p.stock_deep_charts],
         ['內部人申報轉讓＆停券回補', p.insider_sbl_public],
@@ -904,7 +905,7 @@
             </div>
             <div class="lock-overlay" style="inset:0;">
               <div class="lock-card">
-                <div style="font-size:11.5px;font-weight:900;color:#93c5fd;margin-bottom:4px;">👑 VIP 會員 ／ 🏛️ 股東專屬</div>
+                <div style="font-size:11.5px;font-weight:900;color:#93c5fd;margin-bottom:4px;">👑 VIP 會員專屬</div>
                 <div style="font-size:15.5px;font-weight:900;color:#fbbf24;margin-bottom:6px;">🔒 🏦 近 20 日外資 ＋ 投信逐日買賣超紅綠柱狀圖</div>
                 <div style="font-size:12px;color:#cbd5e1;line-height:1.55;margin-bottom:12px;">上下對齊股價走勢軸！一眼看清外資與投信近 20 天是連續鎖碼買超還是逢高倒貨，支援滑動查詢每日張數！</div>
                 <button class="btn-key" onclick="openLoginModal()">🔑 輸入序號解鎖此圖表</button>
@@ -914,10 +915,10 @@
         chartsHtml = `
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px;">
             <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;min-height:220px;">
-              ${lockChartPreviewHtml('👑 VIP 會員 ／ 🏛️ 股東專屬', '🐋 TDCC 集保大戶持股% vs 股東人數「剪刀口折線圖」', '模仿籌碼 K 線最核心賣點：一眼看穿近多週 400張/千張大戶是在暗中吃貨，還是拉高倒給散戶！')}
+              ${lockChartPreviewHtml('👑 VIP 會員專屬', '🐋 TDCC 集保大戶持股% vs 股東人數「剪刀口折線圖」', '模仿籌碼 K 線最核心賣點：一眼看穿近多週 400張/千張大戶是在暗中吃貨，還是拉高倒給散戶！')}
             </div>
             <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;min-height:220px;">
-              ${lockChartPreviewHtml('👑 VIP 會員 ／ 🏛️ 股東專屬', '💰 月營收三期對照長條圖 ＆ 法人融資明細', '模仿財報狗最核心賣點：直觀對比去年同月、上月與最新月營收爆發力及外資／投信／融資增減！')}
+              ${lockChartPreviewHtml('👑 VIP 會員專屬', '💰 月營收三期對照長條圖 ＆ 法人融資明細', '模仿財報狗最核心賣點：直觀對比去年同月、上月與最新月營收爆發力及外資／投信／融資增減！')}
             </div>
           </div>`;
       } else {
@@ -925,7 +926,7 @@
         const erBadges = (s.er || []).map(r => `<span style="padding:3px 9px;border-radius:6px;background:rgba(245,158,11,0.2);border:1px solid #fbbf24;font-size:11.5px;color:#fef3c7;">📢 ${r.etf} 官方已公告${r.act === 'del' ? '刪除' : '納入'} (${r.start}~${r.end})</span>`).join(' ');
         instBarHtml = `
           <div style="background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:12px;">
-            <div style="font-size:13px;font-weight:900;color:#fda4af;margin-bottom:6px;">🏦 近 20 交易日外資 ＋ 投信逐日買賣超紅綠柱狀圖 <span class="tier-tag t-vip">VIP / 股東已解鎖</span></div>
+            <div style="font-size:13px;font-weight:900;color:#fda4af;margin-bottom:6px;">🏦 近 20 交易日外資 ＋ 投信逐日買賣超紅綠柱狀圖 <span class="tier-tag t-vip">VIP 已解鎖</span></div>
             ${renderInstBarsSvg(s.ib, STATE.spark_dates)}
           </div>`;
         chartsHtml = `
@@ -1077,14 +1078,14 @@
             <td style="color:var(--muted);">${x.total_lots ? Number(x.total_lots).toLocaleString() + ' 張' : '--'}</td>
           </tr>`;
         }).join('');
-        ipoBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🎟️ 證交所官方新股公開申購日程 ＆ 客觀市價差額統計表</span><span class="tier-tag t-basic">普通 / VIP 已解鎖</span></div></div>
+        ipoBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>🎟️ 證交所官方新股公開申購（股票抽籤）日程 ＆ 客觀市價差額表</span><span class="tier-tag" style="background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(52,211,153,0.4);">免費公開</span></div></div>
           <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">註：下表純依證交所公開申購公告之承銷價與當日收盤價試算申購單位（${(STATE.ipo_public?.[0]?.sub_shares)||1000}股）客觀差額，不含任何申購建議。</div>
           <div style="overflow-x:auto;"><table><thead><tr><th>申購標的</th><th>目前階段</th><th>申購期間</th><th>抽籤 ／ 撥券日</th><th>承銷價 vs 收盤價</th><th>客觀價差試算</th><th>承銷總張數</th></tr></thead><tbody>${ipoRows}</tbody></table></div>`;
       }
 
       // 2. 官方已公告 ETF 換股
       if (!STATE.perms.rebalance_exdiv) {
-        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📢 官方已公告 ETF 換股 (${STATE.rebalance_count}檔ETF)</span><span class="tier-tag t-basic">普通 / VIP / 股東</span></div></div><div style="position:relative;min-height:180px;">` +
+        rbBox.innerHTML = `<div class="panel-head"><div class="panel-title"><span>📢 官方已公告 ETF 換股 (${STATE.rebalance_count}檔ETF)</span><span class="tier-tag t-basic">普通 / VIP 解鎖</span></div></div><div style="position:relative;min-height:180px;">` +
           lockChartPreviewHtml('🔵 普通會員 ／ 👑 VIP 解鎖項目', '臺灣指數公司已正式公告 ETF 換股名單', '完整彙整 00919 / 00713 / 0056 等正在換股過渡期內之新納入與刪除成分股名單。') + `</div>`;
       } else {
         const fmtRebItem = (x, sign, bg, bd) => {

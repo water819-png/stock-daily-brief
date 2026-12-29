@@ -70,9 +70,9 @@ function isVipOrAbove(role) {
 
 /**
  * 依會員等級動態變身底部漂浮按鈕 (Quick Reply)
- * - free  (4 顆)：今日早報 ｜ 盤後大盤 ｜ 近期焦點 ｜ 我的權限
- * - basic (7 顆)：+ 處置注意股 ｜ 官方換股公告 ｜ 開啟網頁戰情
- * - vip   (11顆)：+ 大戶籌碼異動 ｜ 高券資比排行 ｜ 董監持股雷達 ｜ 除權息/抽籤
+ * - free  (6 顆)：今日早報 ｜ 盤後大盤 ｜ 股票抽籤 ｜ 近期焦點 ｜ 我的權限 ｜ 功能說明(?)
+ * - basic (9 顆)：+ 處置注意股 ｜ 官方換股公告 ｜ 除權息預告 ｜ 開啟網頁戰情
+ * - vip   (12顆)：+ 大戶籌碼異動 ｜ 高券資比排行 ｜ 董監持股雷達
  */
 function quickReplyItems(role = "free") {
   const msgBtn = (label, text) => ({
@@ -92,12 +92,13 @@ function quickReplyItems(role = "free") {
         msgBtn("🐋 大戶籌碼異動", "大戶籌碼"),
         msgBtn("🔥 高券資比排行", "高券資比"),
         msgBtn("🏛️ 董監持股雷達", "董監持股"),
-        msgBtn("💰 除權息/抽籤", "除權息抽籤"),
+        msgBtn("🎟️ 股票抽籤", "股票抽籤"),
         msgBtn("🚨 處置注意股", "處置股"),
         msgBtn("🔄 官方換股公告", "換股公告"),
+        msgBtn("💰 除權息預告", "除權息"),
         msgBtn("📅 近期焦點", "近期焦點"),
         uriBtn("🌐 開啟網頁戰情", PORTAL_URL),
-        msgBtn("🔑 我的權限", "我的權限"),
+        msgBtn("❓ 功能說明", "?"),
       ],
     };
   }
@@ -107,11 +108,13 @@ function quickReplyItems(role = "free") {
       items: [
         msgBtn("🌅 今日早報", "早報"),
         msgBtn("📊 盤後大盤", "大盤"),
+        msgBtn("🎟️ 股票抽籤", "股票抽籤"),
         msgBtn("🚨 處置注意股", "處置股"),
         msgBtn("🔄 官方換股公告", "換股公告"),
+        msgBtn("💰 除權息預告", "除權息"),
         msgBtn("📅 近期焦點", "近期焦點"),
         uriBtn("🌐 開啟網頁戰情", PORTAL_URL),
-        msgBtn("🔑 我的權限", "我的權限"),
+        msgBtn("❓ 功能說明", "?"),
       ],
     };
   }
@@ -120,8 +123,10 @@ function quickReplyItems(role = "free") {
     items: [
       msgBtn("🌅 今日早報", "早報"),
       msgBtn("📊 盤後大盤", "大盤"),
+      msgBtn("🎟️ 股票抽籤", "股票抽籤"),
       msgBtn("📅 近期焦點", "近期焦點"),
       msgBtn("🔑 我的權限", "我的權限"),
+      msgBtn("❓ 功能說明", "?"),
     ],
   };
 }
@@ -962,63 +967,124 @@ function buildInsiderFlex(ogdl, role) {
   };
 }
 
-function buildExDivIpoFlex(ogdl, role) {
-  const ipos = (ogdl.ipo_public || []).slice(0, 5);
-  const exs = (ogdl.ex_dividends || []).slice(0, 6);
+function buildIpoFlex(ogdl, role) {
+  const ipos = (ogdl.ipo_public || []).slice(0, 8);
   const contents = [
-    { type: "text", text: "🎯 近期公開申購（新股抽籤）日程", size: "xs", weight: "bold", color: "#1D4ED8" },
+    {
+      type: "text",
+      text: "證交所／櫃買公開申購公告（點選任一檔可查個股收盤統計）",
+      size: "xxs",
+      color: "#64748B",
+      wrap: true,
+    },
   ];
 
   if (!ipos.length) {
-    contents.push({ type: "text", text: "• 近期無公開申購日程", size: "xxs", color: "#64748B", margin: "xs" });
+    contents.push({ type: "text", text: "• 近期無公開申購（新股抽籤）日程", size: "xs", color: "#475569", margin: "sm" });
   } else {
     ipos.forEach((p) => {
       const diffTxt = p.market_price && p.offer_price
-        ? `承銷 ${p.offer_price} / 參考價 ${p.market_price} (${fmtSigned(p.roi_pct, "%")})`
+        ? `承銷 ${p.offer_price} / 收盤 ${p.market_price} 元 (${fmtSigned(p.roi_pct, "%")})`
         : `承銷價 ${p.offer_price || "--"} 元`;
+      const stColor = p.status === "open" ? "#DC2626" : "#2563EB";
       contents.push({
         type: "box",
         layout: "vertical",
-        margin: "xs",
-        paddingAll: "7px",
-        backgroundColor: "#EFF6FF",
+        margin: "sm",
+        paddingAll: "8px",
+        backgroundColor: p.status === "open" ? "#FEF2F2" : "#EFF6FF",
         cornerRadius: "6px",
+        action: { type: "message", label: `${p.name}(${p.code})`, text: String(p.code) },
         contents: [
           {
             type: "box",
             layout: "horizontal",
             contents: [
-              { type: "text", text: `${p.name} (${p.code})`, size: "xs", weight: "bold", color: "#1E3A8A", flex: 6 },
-              { type: "text", text: `抽籤 ${p.draw_date || "--"}`, size: "xxs", weight: "bold", color: "#2563EB", align: "end", flex: 4 },
+              { type: "text", text: `${p.name} (${p.code})`, size: "xs", weight: "bold", color: "#0F172A", flex: 6 },
+              { type: "text", text: String(p.status_text || `抽籤 ${p.draw_date || "--"}`), size: "xxs", weight: "bold", color: stColor, align: "end", flex: 4, adjustMode: "shrink-to-fit" },
             ],
           },
-          { type: "text", text: `申購 ${p.sub_period || "--"} ｜ ${diffTxt}`, size: "xxs", color: "#334155", margin: "xs", wrap: true },
+          {
+            type: "text",
+            text: `申購 ${p.sub_period || "--"} ｜ 抽籤 ${p.draw_date || "--"} ｜ 撥券 ${p.allot_date || "--"}`,
+            size: "xxs",
+            color: "#334155",
+            margin: "xs",
+            wrap: true,
+          },
+          {
+            type: "text",
+            text: `${diffTxt}${p.profit_twd !== null && p.profit_twd !== undefined ? ` ｜ 客觀差額 ${fmtSigned(p.profit_twd, "元")}` : ""}`,
+            size: "xxs",
+            weight: "bold",
+            color: (p.profit_twd || 0) >= 0 ? "#B91C1C" : "#15803D",
+            margin: "xs",
+            wrap: true,
+          },
         ],
-      });
-    });
-  }
-
-  contents.push({ type: "separator", margin: "md" });
-  contents.push({ type: "text", text: "💰 近期官方除權息預告日程", size: "xs", weight: "bold", color: "#047857", margin: "sm" });
-  if (!exs.length) {
-    contents.push({ type: "text", text: "• 近期無官方除權息預告", size: "xxs", color: "#64748B", margin: "xs" });
-  } else {
-    exs.forEach((e) => {
-      const divInfo = e.cash_div > 0 ? `現金股利 ${e.cash_div} 元` : `除${e.type || "權息"}公告`;
-      contents.push({
-        type: "text",
-        text: `• ${e.ex_date}｜${e.name}(${e.code}) — ${divInfo}`,
-        size: "xxs",
-        color: "#334155",
-        margin: "xs",
-        wrap: true,
       });
     });
   }
 
   return {
     type: "flex",
-    altText: "💰 官方公開申購抽籤與近期除權息日程",
+    altText: "🎟️ 官方新股公開申購（股票抽籤）日程表",
+    quickReply: quickReplyItems(role),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: "#1D4ED8",
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "🎟️ 官方新股公開申購（股票抽籤）", color: "#FFFFFF", weight: "bold", size: "md" },
+          { type: "text", text: "證交所／櫃買中心公開承銷日程與客觀市價差額（免費公開）", color: "#DBEAFE", size: "xxs", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "12px", contents },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        contents: [
+          { type: "text", text: "純官方公開承銷公告與收盤價差試算，不含任何申購建議", size: "xxs", color: "#94A3B8", align: "center", wrap: true },
+        ],
+      },
+    },
+  };
+}
+
+function buildExDivFlex(ogdl, role) {
+  const exs = (ogdl.ex_dividends || []).slice(0, 10);
+  const contents = [
+    { type: "text", text: "證交所／櫃買官方除權息預告日程（點選可查個股）", size: "xxs", color: "#64748B", wrap: true },
+  ];
+  if (!exs.length) {
+    contents.push({ type: "text", text: "• 近期無官方除權息預告日程", size: "xs", color: "#475569", margin: "sm" });
+  } else {
+    exs.forEach((e) => {
+      const divInfo = e.cash_div > 0 ? `現金股利 ${e.cash_div} 元` : `除${e.type || "權息"}公告`;
+      contents.push({
+        type: "box",
+        layout: "horizontal",
+        margin: "sm",
+        paddingAll: "7px",
+        backgroundColor: "#ECFDF5",
+        cornerRadius: "6px",
+        action: { type: "message", label: `${e.name}(${e.code})`, text: String(e.code) },
+        contents: [
+          { type: "text", text: `${e.ex_date}｜${e.name}(${e.code})`, size: "xs", weight: "bold", color: "#064E3B", flex: 6 },
+          { type: "text", text: divInfo, size: "xxs", weight: "bold", color: "#047857", align: "end", flex: 4, adjustMode: "shrink-to-fit" },
+        ],
+      });
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: "💰 官方近期除權息預告日程表",
     quickReply: quickReplyItems(role),
     contents: {
       type: "bubble",
@@ -1029,8 +1095,8 @@ function buildExDivIpoFlex(ogdl, role) {
         backgroundColor: "#065F46",
         paddingAll: "14px",
         contents: [
-          { type: "text", text: "💰 公開申購抽籤 ＆ 除權息日程", color: "#ECFDF5", weight: "bold", size: "md" },
-          { type: "text", text: "證交所／櫃買中心官方公開日程彙整", color: "#A7F3D0", size: "xxs", margin: "xs" },
+          { type: "text", text: "💰 官方近期除權息預告日程", color: "#ECFDF5", weight: "bold", size: "md" },
+          { type: "text", text: "證交所／櫃買中心除權除息預告表彙整", color: "#A7F3D0", size: "xxs", margin: "xs" },
         ],
       },
       body: { type: "box", layout: "vertical", paddingAll: "12px", contents },
@@ -1039,7 +1105,145 @@ function buildExDivIpoFlex(ogdl, role) {
         layout: "vertical",
         paddingAll: "10px",
         contents: [
-          { type: "text", text: "純官方公開承銷與除權息日程統計，無任何買賣建議", size: "xxs", color: "#94A3B8", align: "center", wrap: true },
+          { type: "text", text: "純官方公開除權息預告統計，無任何買賣建議", size: "xxs", color: "#94A3B8", align: "center", wrap: true },
+        ],
+      },
+    },
+  };
+}
+
+function buildHelpFlex(mInfo, uid, role) {
+  const meta = ROLE_META[role] || ROLE_META.free;
+  const expText = role !== "free" && mInfo?.expires_at ? `（有效至 ${mInfo.expires_at}）` : "";
+  const headerBg = isVipOrAbove(role) ? "#3B0764" : isBasicOrAbove(role) ? "#1E3A8A" : "#0F172A";
+
+  const unlockedLines = [
+    "• 輸入代號或名稱（如 2330、鴻海）：查官方收盤、PE/殖利率/營收YoY、公開均線與當日法人",
+    "• 早報 ／ 大盤：今日國際早報快訊、盤後加權與三大法人統計",
+    "• 股票抽籤：官方新股公開申購日程與客觀市價差額表",
+    "• 近期焦點：台美股總經與指標龍頭法說會行事曆",
+    "• 我的權限 ／ 我的ID：查看會員到期日與網頁登入識別碼",
+  ];
+
+  if (isBasicOrAbove(role)) {
+    unlockedLines.push(
+      "• 查個股進階解鎖：自動附上「近 20 日外資／投信累計買賣超與連買天數」＋處置/換股提醒",
+      "• 處置股：官方分盤處置股「出關倒數」與最新注意股明細",
+      "• 換股公告：臺灣指數公司進行中 ETF 定審換股名單",
+      "• 除權息：近期官方除權息預告日程",
+      "• 網頁戰情網：同步解鎖 5日(週)／20日(月) 28 大產業輪動熱力圖與重大事件衝擊簿"
+    );
+  }
+
+  if (isVipOrAbove(role)) {
+    unlockedLines.push(
+      "• 查個股 VIP 深度全覽卡：自動展開「集保 400張/千張大戶與股東數週變化、官方券資比/借券、董監持股與設質比、月營收 MoM/累計YoY、掛牌可轉債 CB」",
+      "• 大戶籌碼：集保 (TDCC) 全市場千張大戶週增幅排行",
+      "• 高券資比：官方高券資比排行與停資停券回補日程",
+      "• 董監持股：公開資訊觀測站內部人申報轉讓公告雷達",
+      "• 網頁戰情網 VIP 全開：20日法人紅綠柱狀圖、大戶剪刀口圖、AI 公開事實摘要、CB 篩選表、15 檔自選追蹤牆"
+    );
+  }
+
+  const contents = [
+    {
+      type: "text",
+      text: "✅ 您目前「已解鎖可用」的功能與指令",
+      size: "xs",
+      weight: "bold",
+      color: "#047857",
+    },
+    {
+      type: "text",
+      text: unlockedLines.join("\n"),
+      size: "xxs",
+      color: "#1E293B",
+      margin: "xs",
+      wrap: true,
+    },
+  ];
+
+  if (!isVipOrAbove(role)) {
+    contents.push({ type: "separator", margin: "md" });
+    const lockTitle = role === "basic"
+      ? "🔒 升級【👑 VIP 會員】可額外解鎖"
+      : "🔒 升級【🔵 普通會員 ／ 👑 VIP】可額外解鎖";
+    const lockLines = role === "basic"
+      ? [
+          "• 個股集保千張大戶週變化、官方券資比、董監持股設質與掛牌 CB",
+          "• 全市場千張大戶增幅排行、高券資比排行、董監申報轉讓雷達",
+          "• 網頁版 20 日法人柱狀圖、大戶剪刀口圖、AI 事實摘要與 15 檔自選牆",
+        ]
+      : [
+          "• 🔵 普通會員：個股近 20 日法人連買統計、處置股出關倒數、官方 ETF 換股、除權息預告、網頁週/月產業熱力圖",
+          "• 👑 VIP 會員：集保千張大戶週變化、高券資比與借券、董監持股設質與申報轉讓、掛牌 CB、網頁大戶剪刀口圖與 15 檔自選牆",
+        ];
+    contents.push({
+      type: "text",
+      text: lockTitle,
+      size: "xs",
+      weight: "bold",
+      color: "#B45309",
+      margin: "sm",
+    });
+    contents.push({
+      type: "text",
+      text: lockLines.join("\n"),
+      size: "xxs",
+      color: "#475569",
+      margin: "xs",
+      wrap: true,
+    });
+  } else {
+    contents.push({ type: "separator", margin: "md" });
+    contents.push({
+      type: "text",
+      text: "🎉 您已完整解鎖全站最高等級（LINE 機器人 ＋ 網頁版戰情網）所有公開數據工具！",
+      size: "xxs",
+      weight: "bold",
+      color: "#6D28D9",
+      margin: "sm",
+      wrap: true,
+    });
+  }
+
+  return {
+    type: "flex",
+    altText: `📖 魔球公開數據工具｜${meta.label}專屬功能清單`,
+    quickReply: quickReplyItems(role),
+    contents: {
+      type: "bubble",
+      size: "mega",
+      header: {
+        type: "box",
+        layout: "vertical",
+        backgroundColor: headerBg,
+        paddingAll: "14px",
+        contents: [
+          { type: "text", text: "📖 您的會員專屬功能與指令導覽", color: "#FFFFFF", weight: "bold", size: "md" },
+          { type: "text", text: `目前身分：${meta.label} ${expText}`.trim(), color: "#FDE68A", size: "xs", weight: "bold", margin: "xs", wrap: true },
+        ],
+      },
+      body: { type: "box", layout: "vertical", paddingAll: "14px", contents },
+      footer: {
+        type: "box",
+        layout: "vertical",
+        paddingAll: "10px",
+        spacing: "xs",
+        contents: [
+          {
+            type: "button",
+            style: "primary",
+            color: "#2563EB",
+            height: "sm",
+            action: { type: "uri", label: "🌐 開啟網頁版視覺化數據戰情網", uri: PORTAL_URL },
+          },
+          {
+            type: "button",
+            style: "secondary",
+            height: "sm",
+            action: { type: "message", label: "🔑 查看我的權限效期與識別碼", text: "我的權限" },
+          },
         ],
       },
     },
@@ -1394,7 +1598,12 @@ module.exports = async function handler(req, res) {
 
     let msgObj;
 
-    if (["MYID", "我的ID", "UID"].includes(qUpper)) {
+    if (
+      ["?", "？", "HELP", "功能", "功能說明", "說明", "使用說明", "指令", "選單", "目錄"].includes(qUpper) ||
+      ["?", "？", "功能", "功能說明", "說明", "使用說明", "指令", "選單", "目錄"].includes(q)
+    ) {
+      msgObj = buildHelpFlex(mInfo, uid, role);
+    } else if (["MYID", "我的ID", "UID"].includes(qUpper)) {
       msgObj = {
         type: "text",
         text: `🔑 您的 LINE 專屬識別碼：\n${uid}\n\n（可複製貼至網頁版數據戰情網 ${PORTAL_URL} 登入；在 LINE 對話內系統已自動辨識您的身分，無須重複貼回此識別碼。）`,
@@ -1449,10 +1658,12 @@ module.exports = async function handler(req, res) {
       msgObj = isVipOrAbove(role)
         ? buildInsiderFlex(ogdl, role)
         : buildLockedFeatureFlex("董監與內部人持股轉讓公告雷達", "👑 VIP 會員", role);
-    } else if (["除權息", "抽籤", "申購", "除息", "除權息抽籤", "除權息/抽籤", "股票抽籤"].includes(q)) {
-      msgObj = isVipOrAbove(role)
-        ? buildExDivIpoFlex(ogdl, role)
-        : buildLockedFeatureFlex("公開申購抽籤與官方除權息日程", "👑 VIP 會員", role);
+    } else if (["抽籤", "股票抽籤", "申購", "新股抽籤", "公開申購", "新股申購"].includes(q)) {
+      msgObj = buildIpoFlex(ogdl, role);
+    } else if (["除權息", "除息", "除權", "除權息預告", "除權息抽籤", "除權息/抽籤"].includes(q)) {
+      msgObj = isBasicOrAbove(role)
+        ? buildExDivFlex(ogdl, role)
+        : buildLockedFeatureFlex("官方近期除權息預告日程", "🔵 普通會員 ／ 👑 VIP 會員", role);
     } else if (["多因子", "多因子快篩", "條件篩選", "量價快篩", "量價異動", "量價異動快篩", "量價", "選股", "推薦"].includes(q)) {
       msgObj = {
         type: "text",
