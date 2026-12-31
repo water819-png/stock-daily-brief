@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-31 22:11:12",
+  "updated_at": "2027-01-01 07:41:11",
   "runs": {
     "2026-12-28_morning": {
       "date": "2026-12-28",
@@ -124,9 +124,29 @@
       "margin_date": "2026-12-31",
       "combined_margin_yi": 4218.81,
       "combined_diff_yi": 16.12
+    },
+    "2027-01-01_morning": {
+      "date": "2027-01-01",
+      "mode": "morning",
+      "completed": true,
+      "trigger": "vercel_cron_punctual",
+      "finished_at": "2027-01-01 07:41:11",
+      "elapsed_sec": 9.5,
+      "tw_email_sent": false,
+      "us_email_sent": true
     }
   },
   "history": [
+    {
+      "date": "2027-01-01",
+      "mode": "morning",
+      "completed": true,
+      "trigger": "vercel_cron_punctual",
+      "finished_at": "2027-01-01 07:41:11",
+      "elapsed_sec": 9.5,
+      "tw_email_sent": false,
+      "us_email_sent": true
+    },
     {
       "date": "2026-12-31",
       "mode": "margin",
