@@ -375,9 +375,9 @@ def update_calendar_json(today_date: str):
 
 
 def sync_snapshot_3m(today_date: str):
-    """將 stock_3m_highlow 最新的 snapshot CSV 同步轉換為 snapshot_3m.json"""
+    """將 stock_3m_highlow 最新的 snapshot CSV 同步轉換為 snapshot_3m.json（跨平台相容 Windows 與 Linux 雲端）"""
     import csv
-    snapshot_dir = Path("c:/stock_dashboard/stock_3m_highlow/reports")
+    snapshot_dir = BASE_DIR.parent / "stock_3m_highlow" / "reports"
     target_csv = snapshot_dir / f"snapshot_3m_{today_date}.csv"
     if not target_csv.exists():
         csv_files = sorted(snapshot_dir.glob("snapshot_3m_*.csv"))

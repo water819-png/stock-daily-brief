@@ -15,7 +15,7 @@ from pathlib import Path
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-BRIEF_DIR = Path(r"c:\stock_dashboard\stock_daily_brief")
+BRIEF_DIR = Path(__file__).resolve().parent
 CALENDAR_PATH = BRIEF_DIR / "data" / "calendar.json"
 
 def load_calendar():
