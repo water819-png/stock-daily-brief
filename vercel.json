@@ -20,7 +20,7 @@
   "crons": [
     {
       "path": "/api/cloud-trigger?mode=morning",
-      "schedule": "45 22 * * 0-5"
+      "schedule": "45 22 * * *"
     },
     {
       "path": "/api/cloud-trigger?mode=afterhours",
