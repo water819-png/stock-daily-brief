@@ -41,6 +41,22 @@ const {
 const { buildUsTwLinkageFlex } = require("../lib/us-tw-linkage");
 const { parseWhyMoverIntent, buildWhyMoverFlex } = require("../lib/stock-why-mover");
 const { getStockSblInsiderLines, buildSblSqueezeFlex, buildInsiderFlex } = require("../lib/sbl-insider-bot");
+const {
+  extractFirstUrl,
+  extractAndVerifySource,
+  listGuruTracksWithLivePerf,
+  buildGuruAlchemyFlex,
+  buildGuruLeaderboardFlex,
+  buildInstOutlookFlex,
+} = require("../lib/guru-alchemist");
+
+function loadInstOutlook() {
+  try {
+    const p = path.join(process.cwd(), "data", "institutional_outlook.json");
+    if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, "utf-8"));
+  } catch (_) {}
+  return { top_themes: [] };
+}
 
 let _cachedIndex = null;
 let _cachedMtime = 0;
@@ -3533,7 +3549,7 @@ function buildCommandOverviewFlex(idx) {
   };
 }
 
-async function replyLine(replyToken, messages, accessToken) {
+async function replyLine(replyToken, messages, accessToken, fallbackUid = "") {
   const resp = await fetch("https://api.line.me/v2/bot/message/reply", {
     method: "POST",
     headers: {
@@ -3543,7 +3559,19 @@ async function replyLine(replyToken, messages, accessToken) {
     body: JSON.stringify({ replyToken, messages }),
   });
   if (!resp.ok) {
-    console.error("LINE HQ private reply error:", resp.status, await resp.text());
+    const errText = await resp.text();
+    console.error("LINE HQ private reply error:", resp.status, errText);
+    // 若解析 1 小時長 YouTube 影片超過 25 秒導致 replyToken 逾時，自動無縫改走 Push 送達總裁本人！
+    if (fallbackUid && resp.status === 400 && /Invalid reply token/i.test(errText)) {
+      await fetch("https://api.line.me/v2/bot/message/push", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ to: fallbackUid, messages }),
+      });
+    }
   }
 }
 
@@ -3698,6 +3726,15 @@ module.exports = async function handler(req, res) {
       msgObj = buildBellwetherAlertsFlex();
     } else if (["重大事件", "事件簿", "重磅", "重磅事件", "重大消息"].some((k) => q.includes(k))) {
       msgObj = buildMajorEventsFlex();
+    } else if (extractFirstUrl(q)) {
+      // 🎙️ 總裁隨手丟入新聞／論壇網址或 YouTube 演講影片網址 ➔ AI 濃縮 ＋ 魔球籌碼驗屍官 ＋ 自動建檔追蹤勝率
+      const gRes = await extractAndVerifySource({ url: extractFirstUrl(q), rawText: q, idx, usIdx, saveTrack: true });
+      msgObj = buildGuruAlchemyFlex(gRes, quickReplyItems());
+    } else if (["2027展望", "機構展望", "論壇熱詞", "熱詞雷達", "展望雷達"].some((k) => qUpper.includes(k))) {
+      msgObj = buildInstOutlookFlex(loadInstOutlook(), quickReplyItems());
+    } else if (["名家追蹤", "名家勝率", "冥燈榜", "名家榜", "論壇追蹤"].some((k) => q.includes(k))) {
+      const pRes = await listGuruTracksWithLivePerf(idx, usIdx, 30);
+      msgObj = buildGuruLeaderboardFlex(pRes, quickReplyItems());
     } else if (parseWhyMoverIntent(q, idx)) {
       msgObj = await buildWhyMoverFlex(parseWhyMoverIntent(q, idx), idx, quickReplyItems());
     } else if (["台美連動", "美股異動", "美股連動", "夜盤連動", "盤前連動"].some((k) => q.includes(k))) {
@@ -3865,7 +3902,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (accessToken) {
-      await replyLine(ev.replyToken, [msgObj], accessToken);
+      await replyLine(ev.replyToken, [msgObj], accessToken, uid);
     }
   }
 

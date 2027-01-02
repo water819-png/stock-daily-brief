@@ -15,6 +15,12 @@ const {
   dispatchCloudReport,
   getCloudReportStatus,
 } = require("../lib/github-cloud-dispatch");
+const {
+  extractAndVerifySource,
+  listGuruTracksWithLivePerf,
+  removeGuruTrack,
+} = require("../lib/guru-alchemist");
+const { loadUsIndex } = require("../lib/us-hq-bot");
 
 function safeMatch(input, secret) {
   if (!input || !secret) return false;
@@ -213,6 +219,28 @@ module.exports = async (req, res) => {
         triggerSource: "boss_mobile_remote",
         ghToken: String(body.gh_token || ""),
       });
+      return res.status(200).json(out);
+    }
+
+    // 6. 🎙️ 2027 論壇／YouTube／名家文章 AI 煉金爐 ＋ 魔球籌碼驗屍官 ＋ 名家勝率追蹤庫（僅總裁私用）
+    if (action === "guru_analyze") {
+      const usIdx = loadUsIndex();
+      const out = await extractAndVerifySource({
+        url: String(body.url || ""),
+        rawText: String(body.raw_text || ""),
+        idx,
+        usIdx,
+        saveTrack: body.save_track !== false,
+      });
+      return res.status(200).json(out);
+    }
+    if (action === "guru_list") {
+      const usIdx = loadUsIndex();
+      const out = await listGuruTracksWithLivePerf(idx, usIdx, 50);
+      return res.status(200).json(out);
+    }
+    if (action === "guru_delete") {
+      const out = await removeGuruTrack(String(body.track_id || ""));
       return res.status(200).json(out);
     }
 

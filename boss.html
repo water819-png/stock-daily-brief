@@ -229,6 +229,7 @@
         <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・軋空借券・董監・大戶</button>
         <button class="tab" onclick="swBossTab('etfcbas', this)">🏦 主動ETF・吃豆腐・抽籤・CBAS</button>
         <button class="tab" onclick="swBossTab('ushq', this)">🗽 美股HQ・雙雄PK・夜盤連動</button>
+        <button class="tab" onclick="swBossTab('guru', this)" style="border-color:rgba(244,114,182,0.5);color:#fbcfe8;">🎙️ 2027論壇煉金・名家勝率</button>
         <button class="tab" onclick="swBossTab('members', this)">🔑 會員序號 ＆ 權限管理台</button>
       </div>
 
@@ -239,6 +240,7 @@
       <section id="bsec-darkhorse" style="display:none;"></section>
       <section id="bsec-etfcbas" style="display:none;"></section>
       <section id="bsec-ushq" style="display:none;"></section>
+      <section id="bsec-guru" style="display:none;"></section>
       <section id="bsec-members" style="display:none;"></section>
     </main>
   </div>
@@ -325,6 +327,7 @@
       renderDarkHorse();
       renderEtfCbas();
       renderUsHq();
+      renderGuruAlchemist();
       renderMembersAdmin();
       setupBossSearch(data.tw_search || []);
       refreshCloudStatus();
@@ -393,12 +396,13 @@
     }
 
     function swBossTab(id, btn) {
-      ['pulse','intraday','sector','resonance','darkhorse','etfcbas','ushq','members'].forEach(k => {
+      ['pulse','intraday','sector','resonance','darkhorse','etfcbas','ushq','guru','members'].forEach(k => {
         document.getElementById('bsec-' + k).style.display = k === id ? 'block' : 'none';
       });
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (id === 'members') loadFirebaseMembers();
+      if (id === 'guru') loadGuruTracks();
       if (id === 'intraday' && !LIVE_TW_DATA) refreshTwIntraday();
     }
 
@@ -1624,6 +1628,186 @@
             </tbody>
           </table>
         </div>`;
+    }
+
+    /* ==================== TAB 6.5: 2027 論壇/YouTube AI 煉金爐 ＋ 籌碼驗屍官 ＋ 名家勝率榜 ==================== */
+    function renderGuruAlchemist() {
+      const io = BDATA.inst_outlook || {};
+      const themes = io.top_themes || [];
+      const alignStyle = (code) => {
+        if (code === 'bull') return 'background:rgba(16,185,129,0.2);border-color:#34d399;color:#a7f3d0;';
+        if (code === 'dip') return 'background:rgba(37,99,235,0.22);border-color:#60a5fa;color:#dbeafe;';
+        if (code === 'warn') return 'background:rgba(244,63,94,0.2);border-color:#fb7185;color:#fecdd3;';
+        return 'background:rgba(100,116,139,0.25);border-color:#94a3b8;color:#e2e8f0;';
+      };
+
+      const outlookHtml = themes.length ? `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:11px;">
+          ${themes.map((t, idx) => `
+            <div style="background:#080e1c;border:1px solid var(--border);border-radius:11px;padding:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                <div style="font-weight:900;font-size:13.5px;color:#fde68a;">#${idx + 1} ${esc(t.theme)}</div>
+                <span class="tag" style="background:rgba(139,92,246,0.22);border-color:#a78bfa;color:#ede9fe;white-space:nowrap;">熱度 ${t.mentions} 篇</span>
+              </div>
+              <div style="margin-top:6px;">
+                <span class="tag" style="${alignStyle(t.chip_alignment_code)}">${esc(t.chip_alignment)}</span>
+                ${(t.institutions || []).length ? `<span style="font-size:11px;color:#cbd5e1;margin-left:4px;">點名：${esc(t.institutions.join('、'))}</span>` : ''}
+              </div>
+              <div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">
+                ${(t.leaders || []).map(s => {
+                  const wd = s.whale_d10 !== null && s.whale_d10 !== undefined ? `大戶${s.whale_d10>=0?'+':''}${s.whale_d10}%` : '';
+                  return `<span class="tag" style="cursor:pointer;" onclick="openBossStock('${esc(s.code)}')"><strong>${esc(s.name)}</strong>(${esc(s.code)}) <span class="${(s.chg||0)>=0?'up':'dn'}">${(s.chg||0)>=0?'+':''}${s.chg||0}%</span> ${wd ? `<span style="color:#93c5fd;">${esc(wd)}</span>` : ''}</span>`;
+                }).join('')}
+              </div>
+              ${(t.sample_headlines || []).length ? `<div style="margin-top:8px;border-top:1px dashed rgba(148,163,184,0.18);padding-top:6px;font-size:11px;color:var(--muted);line-height:1.5;">
+                ${t.sample_headlines.slice(0,2).map(h => `<div>• <a href="${esc(h.link)}" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;">${esc(h.title)}</a> <span style="opacity:0.75;">(${esc(h.source)})</span></div>`).join('')}
+              </div>` : ''}
+            </div>`).join('')}
+        </div>` : '<div style="color:var(--muted);font-size:12.5px;">尚無本週機構展望巡邏快取，將於週末雲端排程自動更新。</div>';
+
+      document.getElementById('bsec-guru').innerHTML = `
+        <div class="panel" style="border-color:rgba(244,114,182,0.45);background:linear-gradient(145deg,rgba(49,16,66,0.38),rgba(13,22,39,0.95));">
+          <div class="p-title">
+            <span>🎙️ 財經文章 ／ YouTube 演講論壇 AI 煉金爐 ＆ 魔球籌碼驗屍官</span>
+            <span style="font-size:11.5px;color:#fbcfe8;">💡 亦可直接把文章或 YouTube 網址傳到您的「總裁專線 LINE」自動解析建檔！</span>
+          </div>
+          <div style="display:grid;gap:9px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <input id="guruUrlInp" class="inp" style="flex:1;min-width:260px;" placeholder="🔗 貼上財經新聞網址、2027 論壇報導網址、或 YouTube 演講影片網址 (https://www.youtube.com/watch?v=...)" />
+              <button id="btnGuruRun" class="btn-gold" onclick="doGuruAnalyze()">⚡ 10秒濃縮重點 ＋ 籌碼驗真假並建檔</button>
+            </div>
+            <textarea id="guruRawInp" class="inp" rows="2" placeholder="📝 選填：若該網站需登入或想直接貼上群組轉傳的名家演講文字筆記，可直接貼在此處（也可留空只貼上方網址）"></textarea>
+          </div>
+          <div id="guruAnalyzeOut" style="display:none;margin-top:12px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>🔭 每週自動巡邏：機構 2027 展望熱詞 ＆ 魔球籌碼言行合一雷達</span>
+            <span style="font-size:11.5px;color:var(--muted);">最近巡邏：${esc(io.updated_at || '--')}（共掃描 ${io.article_count || 0} 篇金控／外資展望報導）</span>
+          </div>
+          ${outlookHtml}
+        </div>
+
+        <div class="panel">
+          <div class="p-title">
+            <span>🏆 2027 名家觀點追蹤庫 ＆ 神準大師 vs 冥燈實測排行榜（依建檔日基準價動態驗算）</span>
+            <button class="sub-btn" onclick="loadGuruTracks()">🔄 重新計算最新績效</button>
+          </div>
+          <div id="guruTracksBox" style="font-size:12.5px;color:var(--muted);">切換至此分頁時自動從 Firebase 載入名家勝率實測紀錄...</div>
+        </div>`;
+    }
+
+    async function doGuruAnalyze() {
+      const url = document.getElementById('guruUrlInp').value.trim();
+      const raw_text = document.getElementById('guruRawInp').value.trim();
+      const outBox = document.getElementById('guruAnalyzeOut');
+      const btn = document.getElementById('btnGuruRun');
+      if (!url && !raw_text) { alert('請貼上文章網址、YouTube 影片網址或論壇重點文字'); return; }
+      outBox.style.display = 'block';
+      const isYt = /youtu\.?be/i.test(url);
+      outBox.innerHTML = `<div style="padding:14px;border-radius:10px;background:#070c18;border:1px solid rgba(244,114,182,0.4);color:#fde68a;font-size:13px;">⏳ 正在${isYt ? '由 Gemini 原生直讀整部 YouTube 財經演講影片（約需 10～22 秒）' : '讀取網頁全文並萃取名家觀點（約需 4～8 秒）'}，並調取魔球大戶／主動ETF籌碼交叉驗屍中...</div>`;
+      btn.disabled = true;
+      const { data } = await bossFetch({ action: 'guru_analyze', url, raw_text, save_track: true });
+      btn.disabled = false;
+      if (!data || !data.ok) {
+        outBox.innerHTML = `<div style="padding:12px;border-radius:10px;background:rgba(244,63,94,0.15);border:1px solid #fb7185;color:#fecdd3;">❌ ${esc((data && data.error) || '解析失敗')}</div>`;
+        return;
+      }
+      const vBadge = (p) => {
+        const st = p.verdict_code === 'verified' ? 'background:rgba(16,185,129,0.22);border-color:#34d399;color:#a7f3d0;'
+          : p.verdict_code === 'gem' ? 'background:rgba(37,99,235,0.25);border-color:#60a5fa;color:#dbeafe;'
+          : p.verdict_code === 'warning' ? 'background:rgba(244,63,94,0.22);border-color:#fb7185;color:#fecdd3;'
+          : 'background:rgba(100,116,139,0.25);border-color:#94a3b8;color:#e2e8f0;';
+        return `<span class="tag" style="${st}">${esc(p.verdict)}</span>`;
+      };
+      outBox.innerHTML = `
+        <div style="background:#070c18;border:1px solid rgba(251,191,36,0.45);border-radius:12px;padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div style="font-size:15px;font-weight:900;color:#fef3c7;">${data.source_type==='youtube'?'🎬':'📰'} 【${esc(data.speaker)}｜${esc(data.outlet)}】${esc(data.title)}</div>
+            <span style="font-size:11.5px;color:#6ee7b7;font-weight:800;">${data.saved_to_firebase ? '✅ 已存入名家勝率追蹤庫（基準日 ' + esc(data.recorded_date) + '）' : '📌 已完成籌碼驗屍'}</span>
+          </div>
+          ${(data.hot_themes||[]).length ? `<div style="margin-bottom:8px;">${data.hot_themes.map(t=>`<span class="tag" style="background:rgba(244,114,182,0.2);border-color:#f472b6;color:#fbcfe8;">#${esc(t)}</span>`).join(' ')}</div>` : ''}
+          <ul style="margin:6px 0 12px;padding-left:18px;font-size:12.5px;color:#e2e8f0;line-height:1.65;">
+            ${(data.key_theses||[]).map(t => `<li>${esc(t)}</li>`).join('')}
+          </ul>
+          ${(data.picks||[]).length ? `
+            <div style="font-size:12.5px;font-weight:900;color:#fde68a;margin-bottom:6px;">⚖️ 魔球 HQ 籌碼驗屍官・逐檔對照表（點擊個股開啟完整診斷卡）：</div>
+            <div style="overflow-x:auto;"><table>
+              <thead><tr><th>點名標的</th><th>講者方向與理由</th><th>建檔基準價</th><th>魔球籌碼驗屍官裁決</th><th>大戶／法人／主動ETF 底牌鐵證</th></tr></thead>
+              <tbody>${data.picks.map(p => `
+                <tr class="${p.market==='TW'?'click-row':''}" ${p.market==='TW'?`onclick="openBossStock('${esc(p.code)}')"`:''}>
+                  <td><strong>${esc(p.name)} (${esc(p.code)})</strong> <span style="font-size:10.5px;color:var(--muted);">${esc(p.market)}</span></td>
+                  <td style="white-space:normal;max-width:250px;">${p.stance==='bear'?'<span class="dn">🔻看空</span>':'<span class="up">🔺看好</span>'} ${esc(p.reason)}</td>
+                  <td><strong>${p.entry_price ? (p.market==='US'?'$':'') + p.entry_price : '--'}</strong> <span class="${(p.chg_pct||0)>=0?'up':'dn'}" style="font-size:11px;">(${(p.chg_pct||0)>=0?'+':''}${p.chg_pct||0}%)</span></td>
+                  <td>${vBadge(p)}</td>
+                  <td style="white-space:normal;max-width:340px;font-size:11.5px;color:#cbd5e1;">${esc(p.chip_summary || '')}</td>
+                </tr>`).join('')}</tbody>
+            </table></div>` : '<div style="font-size:12px;color:var(--muted);">本篇屬純總經趨勢分享，未直接點名個別股票。</div>'}
+        </div>`;
+      loadGuruTracks();
+    }
+
+    async function loadGuruTracks() {
+      const box = document.getElementById('guruTracksBox');
+      if (!box) return;
+      box.innerHTML = '⏳ 正在從 Firebase 讀取名家追蹤紀錄並以最新收盤價驗算勝率...';
+      const { data } = await bossFetch({ action: 'guru_list' });
+      if (!data || !data.ok) {
+        box.innerHTML = `<span style="color:#fde68a;">⚠️ ${esc((data && data.error) || '讀取失敗')}</span>`;
+        return;
+      }
+      const tracks = data.tracks || [];
+      const lb = data.leaderboard || [];
+      if (!tracks.length) {
+        box.innerHTML = '目前尚無歸檔紀錄。請於上方貼入任何一篇 2027 財經論壇網址或 YouTube 演講網址，即可開始累積您的專屬「神準大師 vs 冥燈實測排行榜」！';
+        return;
+      }
+      const lbHtml = lb.length ? `
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12.5px;font-weight:900;color:#fde68a;margin-bottom:6px;">🏅 講者／機構實測勝率與平均報酬排行榜</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${lb.map(s => {
+              const r = Number(s.avg_ret_pct || 0);
+              const icon = r >= 3 ? '🏆 神準' : r <= -3 ? '🕯️ 冥燈' : '⚖️ 觀察';
+              return `<div style="background:#080e1c;border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:12px;">
+                <strong>${icon} ${esc(s.speaker)}</strong> <span style="color:var(--muted);">(${s.track_count}場/${s.pick_count}檔)</span>｜
+                勝率 <strong>${s.win_rate !== null ? s.win_rate + '%' : '待開盤'}</strong>｜
+                均報酬 <strong class="${r>=0?'up':'dn'}">${r>=0?'+':''}${r}%</strong>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>` : '';
+
+      const rowsHtml = tracks.map(t => {
+        const avgStr = t.avg_ret_pct !== null
+          ? `<strong class="${t.avg_ret_pct>=0?'up':'dn'}">${t.avg_ret_pct>=0?'+':''}${t.avg_ret_pct}%</strong> (${t.win_picks}/${t.valid_picks}勝)`
+          : '<span style="color:var(--muted);">剛建檔待開盤</span>';
+        const picksPills = (t.picks || []).map(p => {
+          const retTxt = p.ret_pct !== null ? ` <strong class="${p.ret_pct>=0?'up':'dn'}">${p.ret_pct>=0?'+':''}${p.ret_pct}%</strong>` : '';
+          return `<span class="tag" style="cursor:pointer;" ${p.market==='TW'?`onclick="openBossStock('${esc(p.code)}')"`:''}>${p.stance==='bear'?'🔻':'🔺'}${esc(p.name)}(${esc(p.code)}) 基準${p.entry_price||'--'}➔現${p.cur_price||'--'}${retTxt}</span>`;
+        }).join(' ');
+        return `<tr>
+          <td style="white-space:nowrap;color:var(--muted);font-size:11.5px;">${esc(t.recorded_date)}</td>
+          <td><strong>${t.source_type==='youtube'?'🎬':'📰'} ${esc(t.speaker)}</strong><div style="font-size:11px;color:var(--muted);">${esc(t.outlet)}</div></td>
+          <td style="white-space:normal;max-width:260px;">${t.url ? `<a href="${esc(t.url)}" target="_blank" rel="noopener" style="color:#93c5fd;text-decoration:none;font-weight:700;">${esc(t.title)}</a>` : esc(t.title)}</td>
+          <td>${avgStr}</td>
+          <td style="white-space:normal;max-width:420px;">${picksPills || '<span style="color:var(--muted);">純總經觀點</span>'}</td>
+          <td><button class="sub-btn" style="color:#fca5a5;" onclick="doDeleteGuruTrack('${esc(t.track_id)}')">刪除</button></td>
+        </tr>`;
+      }).join('');
+
+      box.innerHTML = `${lbHtml}<div style="overflow-x:auto;"><table>
+        <thead><tr><th>建檔日</th><th>講者 / 頻道</th><th>論壇 / 影音標題</th><th>實測績效</th><th>點名標的（基準價 ➔ 最新價 ＆ 報酬％）</th><th>管理</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table></div>`;
+    }
+
+    async function doDeleteGuruTrack(track_id) {
+      if (!confirm('確定要刪除此筆名家觀點追蹤紀錄嗎？')) return;
+      const { data } = await bossFetch({ action: 'guru_delete', track_id });
+      if (!data || !data.ok) { alert((data && data.error) || '刪除失敗'); return; }
+      loadGuruTracks();
     }
 
     /* ==================== TAB 7: Firebase 會員序號 & 權限管理台 ==================== */

@@ -8,13 +8,14 @@
     },
     "api/line-hq-private.js": {
       "includeFiles": "data/*.json",
-      "maxDuration": 30
+      "maxDuration": 60
     },
     "api/public-portal.js": {
       "includeFiles": "data/ogdl_public_portal.json"
     },
     "api/boss-hq.js": {
-      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json,data/cloud_run_ledger.json}"
+      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json,data/us_line_bot_index.json,data/institutional_outlook.json,data/cloud_run_ledger.json}",
+      "maxDuration": 60
     }
   },
   "crons": [
