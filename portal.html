@@ -214,6 +214,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('overview', this)">🔥 產業資金熱力圖 ＆ 大盤</button>
+      <button class="tab-btn" id="tabBtnChainMap" onclick="switchTab('chainmap', this)" style="border-color:rgba(56,189,248,0.45);color:#bae6fd;">🗺️ 台股上下游產業鏈地圖</button>
       <button class="tab-btn" id="tabBtnStock" onclick="switchTab('stock', this)">🔍 個股大戶 ＆ 營收圖表透視</button>
       <button class="tab-btn" onclick="switchTab('punish', this)">🔒 處置出關倒數 ＆ 注意股</button>
       <button class="tab-btn" onclick="switchTab('events', this)">📢 申購抽籤・換股・除權息・董監表</button>
@@ -244,6 +245,13 @@
           <div class="panel-title">📅 台美總經 ＆ MOPS 官方指標龍頭法說會時程 (免費開放)</div>
         </div>
         <div id="calendarBody" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 1.5: 台股互動上下游產業鏈地圖（全圖＋3示範鏈免費；普通解鎖全13鏈；VIP解鎖大戶/營收溫度與同業籌碼PK表） -->
+    <section id="sec-chainmap" style="display:none;">
+      <div class="panel" id="portalChainMapBox">
+        <div style="color:var(--muted);padding:18px 0;">⏳ 正在載入台股互動上下游產業鏈地圖...</div>
       </div>
     </section>
 
@@ -293,6 +301,7 @@
             <tr><td>總經 ＆ MOPS 指標龍頭法說會行事曆</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>個股基礎收盤・20日互動走勢圖・3M高低區間條</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
             <tr><td>🎟️ 官方新股公開申購（股票抽籤）日程 ＆ 客觀市價差額表</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td><td class="dn">✔ 開放</td></tr>
+            <tr><td><strong>🗺️ 台股互動上下游產業鏈地圖 ＆ 公司白話角色抽屜</strong></td><td class="dn">✔ 全圖＋3示範鏈</td><td class="dn">✔ 全 13 鏈解鎖</td><td style="color:#fbbf24;font-weight:900;">👑 含大戶溫度＆同業PK</td></tr>
             <tr><td><strong>📈 近 5 日（週）／📆 近 20 日（月）產業輪動熱力圖</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>🔒 官方處置股「出關倒數」＆ 注意股完整明細</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
             <tr><td><strong>📢 官方已公告 ETF 換股過渡期 ＆ 證交所除權息預告表</strong></td><td style="color:#64748b;">🔒 鎖定</td><td class="dn">✔ 解鎖</td><td class="dn">✔ 解鎖</td></tr>
@@ -341,8 +350,10 @@
     <div style="margin-top:4px;">⚠️ 服務性質聲明：本網站為「公開財經數據自動化整理軟體工具」，所有圖表與數值均為客觀歷史統計，不具證券投資顧問資格，亦不構成任何有價證券之買賣推介或未來走勢預測。</div>
   </footer>
 
+  <script src="/supply-chain-map.js"></script>
   <script>
     let STATE = null;
+    let PORTAL_CHAIN_ROLE_LOADED = '';
     let HEAT_MODE = 'd1';
     let CB_SORT = 'premium';
     let CURRENT_STOCK = null;
@@ -767,12 +778,16 @@
       }
       if (CURRENT_STOCK) renderStockCard(CURRENT_STOCK);
       if (document.getElementById('sec-watchlist').style.display !== 'none') loadWatchlistWall();
+      if (document.getElementById('sec-chainmap').style.display !== 'none' || PORTAL_CHAIN_ROLE_LOADED) {
+        loadPortalChainMap(true);
+      }
     }
 
     function renderPermStrip(p) {
       const items = [
         ['今日產業熱力圖', true],
         ['新股申購抽籤表', true],
+        ['13大上下游產業鏈地圖', p.supply_chain_full],
         ['週/月輪動熱力圖', p.heatmap_5d || p.heatmap_20d],
         ['處置出關＆注意股', p.punish_detail],
         ['官方換股＆除權息', p.rebalance_exdiv],
@@ -1192,13 +1207,44 @@
       document.onclick = (e) => { if (!e.target.closest('.search-wrap')) dd.style.display = 'none'; };
     }
 
+    async function loadPortalChainMap(forceReload) {
+      const box = document.getElementById('portalChainMapBox');
+      if (!box || !STATE) return;
+      const curRoleKey = (STATE.member && STATE.member.role) || 'free';
+      if (!forceReload && PORTAL_CHAIN_ROLE_LOADED === curRoleKey && box.dataset.ready === '1') return;
+      box.innerHTML = '<div style="color:var(--muted);padding:18px 0;">⏳ 正在載入台股互動上下游產業鏈地圖...</div>';
+      const res = await apiCall({ action: 'supply_chain_map' });
+      if (!res || !res.ok || !res.map) {
+        box.innerHTML = `<div style="color:#fb7185;padding:14px;">⚠️ ${(res && res.error) || '產業鏈地圖載入失敗'}</div>`;
+        return;
+      }
+      PORTAL_CHAIN_ROLE_LOADED = curRoleKey;
+      box.dataset.ready = '1';
+      const p = res.perms || STATE.perms || {};
+      if (typeof window.initSupplyChainMap === 'function') {
+        window.initSupplyChainMap('portalChainMapBox', res.map, {
+          mode: 'portal',
+          perms: {
+            full_chains: Boolean(p.supply_chain_full),
+            chip_heat: Boolean(p.stock_deep_charts),
+            peer_pk: Boolean(p.stock_deep_charts),
+          },
+          fullSearchList: STATE.search_index || [],
+          onOpenDeepStock: (code) => selectStock(code),
+          onUnlockClick: () => openLoginModal(),
+        });
+      }
+    }
+
     function switchTab(id, btn) {
-      ['overview','stock','punish','events','watchlist'].forEach(k => {
-        document.getElementById('sec-' + k).style.display = k === id ? 'block' : 'none';
+      ['overview','chainmap','stock','punish','events','watchlist'].forEach(k => {
+        const el = document.getElementById('sec-' + k);
+        if (el) el.style.display = k === id ? 'block' : 'none';
       });
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (id === 'watchlist') loadWatchlistWall();
+      if (id === 'chainmap') loadPortalChainMap(false);
     }
 
     function openLoginModal() {

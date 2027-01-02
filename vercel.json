@@ -11,10 +11,10 @@
       "maxDuration": 60
     },
     "api/public-portal.js": {
-      "includeFiles": "data/ogdl_public_portal.json"
+      "includeFiles": "{data/ogdl_public_portal.json,data/supply_chain_public.json}"
     },
     "api/boss-hq.js": {
-      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json,data/us_line_bot_index.json,data/institutional_outlook.json,data/cloud_run_ledger.json}",
+      "includeFiles": "{api/_boss_data.json,data/line_bot_index.json,data/us_line_bot_index.json,data/ogdl_public_portal.json,data/sbl_daytrade_boss.json,data/supply_chain_boss.json,data/institutional_outlook.json,data/cloud_run_ledger.json}",
       "maxDuration": 60
     }
   },

@@ -45,6 +45,19 @@ let _ogdlCache = null;
 let _ogdlMtime = 0;
 let _sblBossCache = null;
 let _sblBossMtime = 0;
+let _bossChainCache = null;
+let _bossChainMtime = 0;
+
+function loadBossSupplyChainMap() {
+  const p = path.join(process.cwd(), "data", "supply_chain_boss.json");
+  if (!fs.existsSync(p)) return null;
+  const st = fs.statSync(p);
+  if (!_bossChainCache || st.mtimeMs !== _bossChainMtime) {
+    _bossChainCache = JSON.parse(fs.readFileSync(p, "utf-8"));
+    _bossChainMtime = st.mtimeMs;
+  }
+  return _bossChainCache;
+}
 
 function loadSblBossMap() {
   const p = path.join(process.cwd(), "data", "sbl_daytrade_boss.json");
@@ -108,6 +121,13 @@ module.exports = async (req, res) => {
   try {
     const action = String(body.action || "dashboard");
     const idx = loadFullTwIndex();
+
+    // 0. 🗺️ 總裁全武裝版「台股 13 大黃金上下游產業鏈地圖 ＋ 美股巨頭連動 ＋ 主動ETF鎖碼與買點位階」
+    if (action === "supply_chain_map") {
+      const map = loadBossSupplyChainMap();
+      if (!map) return res.status(200).json({ ok: false, error: "總裁版產業鏈地圖資料尚未建立" });
+      return res.status(200).json({ ok: true, map });
+    }
 
     // 1. 全武裝個股診斷卡（合併買賣目標價 + 15日收盤走勢 + TDCC 8週大戶剪刀口序列 + 月營收三期柱狀圖）
     if (action === "stock") {

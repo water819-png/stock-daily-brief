@@ -6,6 +6,8 @@ const { fetchRecentStockNews } = require("../lib/stock-why-mover");
 
 let _cachedPortal = null;
 let _cachedMtime = 0;
+let _cachedChainMap = null;
+let _cachedChainMtime = 0;
 
 function loadPublicPortalData() {
   const p = path.join(process.cwd(), "data", "ogdl_public_portal.json");
@@ -15,6 +17,72 @@ function loadPublicPortalData() {
     _cachedMtime = stat.mtimeMs;
   }
   return _cachedPortal;
+}
+
+function loadPublicSupplyChainMap() {
+  const p = path.join(process.cwd(), "data", "supply_chain_public.json");
+  if (!fs.existsSync(p)) return null;
+  const stat = fs.statSync(p);
+  if (!_cachedChainMap || stat.mtimeMs !== _cachedChainMtime) {
+    _cachedChainMap = JSON.parse(fs.readFileSync(p, "utf-8"));
+    _cachedChainMtime = stat.mtimeMs;
+  }
+  return _cachedChainMap;
+}
+
+function filterSupplyChainForTier(rawMap, perms) {
+  if (!rawMap) return null;
+  const allowFullChains = Boolean(perms.supply_chain_full);
+  const allowDeepChips = Boolean(perms.stock_deep_charts);
+
+  const overviewDomains = (rawMap.overview_domains || []).map((dom) => ({
+    ...dom,
+    clusters: (dom.clusters || []).map((cl) => ({
+      ...cl,
+      avg_yoy: allowDeepChips ? cl.avg_yoy : 0,
+      avg_whale: allowDeepChips ? cl.avg_whale : 0,
+    })),
+  }));
+
+  const chains = (rawMap.chains || []).map((ch) => {
+    const unlocked = allowFullChains || Boolean(ch.free_preview);
+    if (!unlocked) {
+      return {
+        id: ch.id,
+        name: ch.name,
+        full_title: ch.full_title,
+        domain: ch.domain,
+        free_preview: false,
+        locked: true,
+        summary: ch.summary,
+        tw_stock_count: ch.tw_stock_count,
+        avg_chg: ch.avg_chg,
+        nodes: [],
+        edges: [],
+      };
+    }
+    const nodes = (ch.nodes || []).map((nd) => ({
+      ...nd,
+      avg_yoy: allowDeepChips ? nd.avg_yoy : 0,
+      avg_whale: allowDeepChips ? nd.avg_whale : 0,
+      companies: (nd.companies || []).map((c) => {
+        if (!c.is_tw || allowDeepChips) return c;
+        const { w_d10, w10, fl, tl, ...rest } = c;
+        return rest;
+      }),
+    }));
+    return {
+      ...ch,
+      locked: false,
+      nodes,
+    };
+  });
+
+  return {
+    ...rawMap,
+    overview_domains: overviewDomains,
+    chains,
+  };
 }
 
 function safeMatch(input, secret) {
@@ -42,6 +110,7 @@ function getTierMatrix(role) {
   return {
     role,
     label: (ROLE_META[role] || ROLE_META.free).label,
+    supply_chain_full: role === "basic" || role === "vip" || role === "partner",
     heatmap_5d: role === "basic" || role === "vip",
     heatmap_20d: role === "basic" || role === "vip" || role === "partner",
     major_events: role === "basic" || role === "vip",
@@ -221,6 +290,18 @@ module.exports = async (req, res) => {
     }
 
     const perms = getTierMatrix(auth.role || "free");
+
+    if (action === "supply_chain_map") {
+      const rawMap = loadPublicSupplyChainMap();
+      if (!rawMap) {
+        return res.status(200).json({ ok: false, error: "產業鏈地圖資料包尚未就緒" });
+      }
+      return res.status(200).json({
+        ok: true,
+        perms,
+        map: filterSupplyChainForTier(rawMap, perms),
+      });
+    }
 
     if (action === "stock") {
       const q = String(body.code || "").trim().toUpperCase();

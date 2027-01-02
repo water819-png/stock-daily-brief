@@ -220,10 +220,11 @@
       <!-- 頂部全局大盤 KPI 戰情條 -->
       <div id="bossKpiStrip" class="kpi-strip"></div>
 
-      <!-- 8 大核心戰區分頁 -->
+      <!-- 核心戰區分頁 -->
       <div class="tabs">
         <button class="tab active" onclick="swBossTab('pulse', this)">⚡ 早盤・王牌・警報・勝率</button>
         <button class="tab" onclick="swBossTab('intraday', this)" style="border-color:rgba(56,189,248,0.45);color:#bae6fd;">📡 台股盤中即時榜 (權值50＋18族群)</button>
+        <button class="tab" onclick="swBossTab('chainmap', this)" style="border-color:rgba(52,211,153,0.5);color:#a7f3d0;">🗺️ 上下游產業鏈地圖 (全武裝)</button>
         <button class="tab" onclick="swBossTab('sector', this)">🔥 週月輪動 ＆ AI 14站全景</button>
         <button class="tab" onclick="swBossTab('resonance', this)">🎯 多維共振・K線型態圖・背離</button>
         <button class="tab" onclick="swBossTab('darkhorse', this)">🦄 黑馬2.0・軋空借券・董監・大戶</button>
@@ -235,6 +236,7 @@
 
       <section id="bsec-pulse"></section>
       <section id="bsec-intraday" style="display:none;"></section>
+      <section id="bsec-chainmap" style="display:none;"><div class="panel" id="bossChainMapPanel"><div style="color:var(--muted);padding:18px 0;">⏳ 正在載入全武裝台美上下游產業鏈地圖...</div></div></section>
       <section id="bsec-sector" style="display:none;"></section>
       <section id="bsec-resonance" style="display:none;"></section>
       <section id="bsec-darkhorse" style="display:none;"></section>
@@ -263,8 +265,10 @@
     </div>
   </div>
 
+  <script src="/supply-chain-map.js"></script>
   <script>
     const PW_KEY = 'mb_boss_cloud_pw';
+    let BOSS_CHAIN_READY = false;
     let BDATA = null;
     let TW_MAP = {};
     let RES_KEY = 'strong_leader';
@@ -395,15 +399,37 @@
       location.reload();
     }
 
+    async function loadBossChainMap() {
+      if (BOSS_CHAIN_READY) return;
+      const box = document.getElementById('bossChainMapPanel');
+      if (!box) return;
+      box.innerHTML = '<div style="color:var(--muted);padding:18px 0;">⏳ 正在載入全武裝台美上下游產業鏈地圖...</div>';
+      const { data } = await bossFetch({ action: 'supply_chain_map' });
+      if (!data || !data.ok || !data.map) {
+        box.innerHTML = `<div style="color:#fb7185;padding:14px;">⚠️ ${esc((data && data.error) || '產業鏈地圖載入失敗')}</div>`;
+        return;
+      }
+      BOSS_CHAIN_READY = true;
+      if (typeof window.initSupplyChainMap === 'function') {
+        window.initSupplyChainMap('bossChainMapPanel', data.map, {
+          mode: 'boss',
+          fullSearchList: (BDATA && BDATA.tw_search) || [],
+          onOpenDeepStock: (code) => openBossStock(code),
+        });
+      }
+    }
+
     function swBossTab(id, btn) {
-      ['pulse','intraday','sector','resonance','darkhorse','etfcbas','ushq','guru','members'].forEach(k => {
-        document.getElementById('bsec-' + k).style.display = k === id ? 'block' : 'none';
+      ['pulse','intraday','chainmap','sector','resonance','darkhorse','etfcbas','ushq','guru','members'].forEach(k => {
+        const el = document.getElementById('bsec-' + k);
+        if (el) el.style.display = k === id ? 'block' : 'none';
       });
       document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
       if (btn) btn.classList.add('active');
       if (id === 'members') loadFirebaseMembers();
       if (id === 'guru') loadGuruTracks();
       if (id === 'intraday' && !LIVE_TW_DATA) refreshTwIntraday();
+      if (id === 'chainmap') loadBossChainMap();
     }
 
     function zoomChart(url, cap, ev) {
