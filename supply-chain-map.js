@@ -191,6 +191,13 @@
             <div class="scm-canvas" id="${containerId}_canvas"></div>
             <aside class="scm-drawer" id="${containerId}_drawer" style="display:none;"></aside>
           </div>
+          ${
+            !isBoss
+              ? `<div style="margin-top:10px;padding:9px 12px;border-radius:9px;background:rgba(15,23,42,0.75);border:1px solid rgba(148,163,184,0.18);font-size:11.5px;color:#94a3b8;line-height:1.55;">
+                  ⚠️ <strong>公開資料彙整聲明</strong>：本產業鏈分類與公司業務簡介係依公開資訊觀測站（MOPS）、公司年報及公開法說會資料整理，僅供產業上下游結構查詢參考，不代表特定客戶訂單保證；所有價格、月營收與集保數值均源自 TWSE / TPEx / TDCC 政府開放資料（OGDL），不構成任何有價證券之買賣建議或投資價值評估。
+                </div>`
+              : ""
+          }
         </div>
       `;
 
@@ -489,8 +496,8 @@
           <div style="padding:46px 20px;text-align:center;max-width:520px;margin:30px auto;background:rgba(15,23,42,0.85);border:1px solid rgba(96,165,250,0.4);border-radius:14px;">
             <div style="font-size:12px;font-weight:900;color:#93c5fd;margin-bottom:6px;">🔵 普通會員 ／ 👑 VIP 會員解鎖供應鏈</div>
             <div style="font-size:18px;font-weight:900;color:#fde68a;margin-bottom:8px;">🔒 ${esc(ch.full_title)}</div>
-            <div style="font-size:13px;color:#cbd5e1;line-height:1.65;margin-bottom:16px;">${esc(ch.summary)}<br><span style="color:#94a3b8;font-size:12px;">（免費版已開放「AI 伺服器鏈」、「矽光子鏈」、「先進封裝鏈」3 條完整上下游地圖供體驗！）</span></div>
-            <button class="scm-btn" id="${containerId}_unlockBtn" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#0f172a;padding:9px 18px;font-size:13px;">🔑 輸入會員序號 / LINE ID 立即解鎖全部 13 條黃金供應鏈</button>
+            <div style="font-size:13px;color:#cbd5e1;line-height:1.65;margin-bottom:16px;">${esc(ch.summary)}<br><span style="color:#94a3b8;font-size:12px;">（免費版已開放「AI 伺服器鏈」、「矽光子鏈」、「先進封裝鏈」3 條完整上下游地圖供查詢！）</span></div>
+            <button class="scm-btn" id="${containerId}_unlockBtn" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:#0f172a;padding:9px 18px;font-size:13px;">🔑 輸入會員序號 / LINE ID 解鎖全部 13 條上下游產業鏈地圖</button>
           </div>`;
         const ub = document.getElementById(`${containerId}_unlockBtn`);
         if (ub && options.onUnlockClick) ub.onclick = options.onUnlockClick;
@@ -661,21 +668,21 @@
             .join("")}
         </div>`;
 
-      // 同位置競爭同業籌碼 & 營收 PK 表（VIP 與 Boss 解鎖）
+      // 同環節台股公司公開數據併排對照表（VIP 與 Boss 解鎖）
       const twPeers = (nd.companies || []).filter((c) => c.is_tw);
       let peerTableHtml = "";
       if (twPeers.length) {
         if (!perms.peer_pk) {
           peerTableHtml = `
             <div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(30,41,59,0.7);border:1px solid rgba(251,191,36,0.4);text-align:center;">
-              <div style="font-size:12.5px;font-weight:900;color:#fde68a;margin-bottom:4px;">👑 VIP 專屬：同位置 ${twPeers.length} 家競爭同業籌碼＆營收 PK 表</div>
-              <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;margin-bottom:8px;">直接併排同一供應鏈節點所有台廠的「集保千張大戶週增減、月營收 YoY、本益比與三大法人」，一眼辨別誰是真量產獲利龍頭！</div>
-              <button class="scm-btn" id="${containerId}_vipPkBtn" style="background:#f59e0b;color:#0f172a;border:none;">🔑 解鎖 VIP 同業大戶籌碼對照</button>
+              <div style="font-size:12.5px;font-weight:900;color:#fde68a;margin-bottom:4px;">👑 VIP 專屬：同環節 ${twPeers.length} 家台股公司公開數據併排對照表</div>
+              <div style="font-size:11.5px;color:#cbd5e1;line-height:1.5;margin-bottom:8px;">自動彙整同一供應鏈環節台股公司之「集保千張大戶週變化、月營收年增率、本益比與三大法人買賣超」，節省逐檔翻找公開報表的時間。</div>
+              <button class="scm-btn" id="${containerId}_vipPkBtn" style="background:#f59e0b;color:#0f172a;border:none;">🔑 解鎖 VIP 同環節公開數據對照表</button>
             </div>`;
         } else {
           peerTableHtml = `
             <div style="margin-top:12px;">
-              <div style="font-size:12px;font-weight:900;color:#fde68a;">⚖️ 在這個位置的台股同業籌碼 ＆ 營收對照 (${twPeers.length}家)</div>
+              <div style="font-size:12px;font-weight:900;color:#fde68a;">${isBoss ? "⚖️ 在這個位置的台股同業籌碼 ＆ 營收對照" : "📊 同環節台股公司公開數據併排對照"} (${twPeers.length}家)</div>
               <table class="scm-tbl">
                 <thead><tr><th>公司</th><th>收盤(漲跌)</th><th>營收YoY</th><th>千張大戶</th>${isBoss ? "<th>位階/ETF</th>" : "<th>PE</th>"}</tr></thead>
                 <tbody>

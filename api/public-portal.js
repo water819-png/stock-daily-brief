@@ -35,7 +35,7 @@ function filterSupplyChainForTier(rawMap, perms) {
   const allowFullChains = Boolean(perms.supply_chain_full);
   const allowDeepChips = Boolean(perms.stock_deep_charts);
 
-  const overviewDomains = (rawMap.overview_domains || []).map((dom) => ({
+  const overviewBlocks = (rawMap.overview_blocks || []).map((dom) => ({
     ...dom,
     clusters: (dom.clusters || []).map((cl) => ({
       ...cl,
@@ -80,7 +80,7 @@ function filterSupplyChainForTier(rawMap, perms) {
 
   return {
     ...rawMap,
-    overview_domains: overviewDomains,
+    overview_blocks: overviewBlocks,
     chains,
   };
 }
